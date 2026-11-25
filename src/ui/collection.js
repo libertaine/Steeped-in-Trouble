@@ -199,6 +199,8 @@ export function createCollectionUI({ doc, sessions, progress, presentation, sett
     const action = confirmAction; cancelConfirm(); action?.();
     if (!el('teaBreak').open) el('game').focus({ preventScroll: true });
   });
+  // Native buttons still get fresh Enter/Space activation. Auto-repeat must
+  // never dismiss a confirmation or launch a second session.
   const stopRepeat = (e) => { if (e.repeat && ['Enter', 'Space'].includes(e.code)) e.preventDefault(); };
   on(doc, 'keydown', stopRepeat);
   return {

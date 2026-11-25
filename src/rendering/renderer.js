@@ -1612,6 +1612,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     const age = card.life - card.time;
     const a = clamp(Math.min(age / 0.3, card.time / 0.6), 0, 1);
     const pop = reduced ? 1 : 1 + 0.18 * Math.max(0, 1 - age / 0.4);
+    // Lower than the tea card, clear of the HUD pills that overlay the top of the cup on small screens.
     const y0 = CY - 162;
     ctx.save();
     ctx.globalAlpha = a * 0.95;
@@ -2026,6 +2027,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     }
     const nameColor = confessed ? '#6d3588' : tone === 'trouble' ? '#8c2e1c' : '#18372a';
     text(name.toUpperCase(), nx, ny, 24, nameColor, 'center', 'Georgia,serif', 'bold ');
+    // Only the theatrical reveal belongs on the canvas. The final, readable
+    // explanation and choices live beside the cup after the glyph settles.
     const remark = confessed ? fx.fib.retraction : lying ? 'The leaves have never been more certain.' : real.quote;
     fitted(remark, CX, y0 + 65, 14.5, '#4d412d', w - 28, 'Georgia,serif', 'italic ');
     ctx.restore();

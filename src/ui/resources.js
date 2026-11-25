@@ -136,6 +136,8 @@ export function createResources(doc) {
   const announcements = [];
   function announceNext() {
     const region = doc.getElementById('resourceAnnouncement');
+    // Clear in a separate task so repeated identical messages are new live-
+    // region updates. Queue same-frame events instead of collapsing them.
     region.textContent = '';
     doc.defaultView.setTimeout(() => {
       region.textContent = announcements[0];
@@ -185,6 +187,7 @@ export function createResources(doc) {
       }[event.type];
       if (!feedback) return;
       const el = doc.getElementById(`resource${feedback[0]}`);
+      // Browser animation owns only a brief visual cue, never resource state.
       if (!doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         el.getAnimations?.().forEach((animation) => animation.cancel());
         el.animate?.([{ backgroundColor: 'rgba(218, 178, 96, 0.34)' }, { backgroundColor: 'transparent' }], { duration: 260 });
