@@ -176,7 +176,7 @@ function resolveTheme(options = {}) {
 
 export function createPorcelainPainter(ctx) {
   const shapes = new Map(); // `${id}:${seed}:${kind === 'chip'}` -> fractureShape()
-  const cupCache = new Map(); // `${theme}:${quality}:${scaleQ}` -> offscreen canvas
+  const cupCache = new Map(); // `${theme}:${quality}` -> { scaleQ, canvas }: one bake per glaze theme
 
   function shapeOf(f) {
     const key = `${f.id}:${f.seed}:${f.kind === 'chip'}`;
@@ -517,14 +517,17 @@ export function createPorcelainPainter(ctx) {
     const theme = resolveTheme(options);
     const quality = options.quality === 'low' ? 'low' : 'high';
     const res = quality === 'low' ? 1 : Math.max(1, Math.min(2, options.scale ?? 1));
-    const key = `${theme}:${quality}:${Math.round(res * 4)}`;
-    let sprite = cupCache.get(key);
-    if (!sprite) {
-      if (cupCache.size > 10) cupCache.clear();
-      sprite = bakeCup(theme, quality, res);
-      cupCache.set(key, sprite);
+    const scaleQ = Math.round(res * 4);
+    const key = `${theme}:${quality}`;
+    let entry = cupCache.get(key);
+    // Keep each theme's bake at the finest scale its canvas has needed: a smaller canvas reuses
+    // it, a larger one replaces it. Window drags and layout changes therefore never pile up
+    // full-canvas bitmaps or re-bake when moving between layouts (VIS-R1-06).
+    if (!entry || scaleQ > entry.scaleQ) {
+      entry = { scaleQ, canvas: bakeCup(theme, quality, res) };
+      cupCache.set(key, entry);
     }
-    return sprite;
+    return entry.canvas;
   }
 
   /** An open crack: deep espresso-umber fissure with raised glaze bevel (glowing amber when critical). */
