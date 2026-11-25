@@ -1615,13 +1615,15 @@ body.game-ui .resource-secondary #hudOmen:empty { display: none; }
   position: relative;
   min-width: 0;
   min-height: 0;
-  width: calc(100% - 14px);
-  height: calc(100% - 18px);
-  margin: 9px 14px 9px 0;
+  /* VIS-R2: a slimmer mat and padding give the reading back the room v0.23.0 had,
+     so the next fortune and the ants' caption lane still fit (VIS-R1-02/03). */
+  width: 100%;
+  height: calc(100% - 4px);
+  margin: 2px 0;
   display: flex;
   flex-direction: column;
-  padding: 16px 18px;
-  gap: 10px;
+  padding: 12px 14px;
+  gap: 8px;
   background: linear-gradient(160deg, #fbf5e4 0%, #f1e5c8 100%);
   border: 2px solid var(--parlor-brass);
   outline: 1px solid rgb(176 139 70 / .5);
@@ -1642,8 +1644,8 @@ body.game-ui .resource-secondary #hudOmen:empty { display: none; }
 }
 .reading-copy:focus-visible { outline: 2px solid var(--parlor-burgundy); outline-offset: -2px; }
 .reading-presentation h2 {
-  margin: 0 0 8px;
-  padding-bottom: 6px;
+  margin: 0 0 6px;
+  padding-bottom: 4px;
   border-bottom: 1px solid rgb(176 139 70 / .55);
   font: 800 24px/1.15 Georgia,'Palatino Linotype',serif;
   color: var(--parlor-green-deep);
@@ -1657,7 +1659,7 @@ body.game-ui .resource-secondary #hudOmen:empty { display: none; }
 }
 .reading-presentation p { margin: 4px 0 8px; color: var(--parlor-ink-soft); }
 .next-fortune {
-  padding: 10px 14px;
+  padding: 8px 12px;
   border: 1px solid rgb(176 139 70 / .6);
   border-left: 4px solid var(--parlor-burgundy);
   border-radius: 4px;
@@ -1760,7 +1762,9 @@ body.game-ui[data-phase="reading"] .playfield {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 body.game-ui[data-phase="reading"] .stage { grid-column: 1; grid-row: 2; }
-body.game-ui[data-phase="reading"] .action-dock { grid-column: 1; grid-row: 3; flex-direction: row; }
+body.game-ui[data-phase="reading"] .action-dock { grid-column: 1; grid-row: 3; flex-direction: row; padding-top: 2px; padding-bottom: 5px; }
+/* VIS-R2: a slimmer restock frame during the reading leaves the reading panel its v0.23.0 height. */
+body.game-ui[data-phase="reading"] .restock-offer { padding-top: 1px; padding-bottom: 1px; }
 body.game-ui[data-phase="reading"] #potNotice { display: none; }
 body.game-ui[data-reading-ready="true"] .stage {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1805,10 +1809,10 @@ body.game-ui[data-reading-ready="true"] #readingPresentation { grid-column: 2; g
   body.game-ui[data-reading-ready="true"] #readingPresentation {
     grid-column: 1;
     grid-row: 2;
-    width: calc(100% - 16px);
-    height: calc(100% - 10px);
-    margin: 4px 8px 6px;
-    padding: 8px 12px;
+    width: calc(100% - 6px);
+    height: calc(100% - 4px);
+    margin: 1px 3px 3px;
+    padding: 4px 8px;
   }
 }
 
@@ -1874,6 +1878,22 @@ body[data-onscreen-controls="hidden"] .header-actions { flex-wrap: wrap; justify
   body.game-ui .reading-presentation .upgrade-card { padding: 7px; }
   body.game-ui .reading-presentation .upgrade-card strong { font-size: 14px; }
   body.game-ui .reading-presentation .offer-head strong { font-size: 14px; }
+}
+/* VIS-R2: same type sizes, tighter spacing, so phones and short portrait windows show the
+   next fortune's name and effect above the upgrade offer, and keep the ants' lane, as
+   v0.23.0 did (VIS-R1-02/03). Tall tablets keep the roomier spacing. */
+@media (max-width: 600px), (max-height: 500px), (orientation: portrait) and (max-height: 960px) {
+  .reading-presentation h2 { padding-bottom: 3px; margin-bottom: 2px; }
+  .reading-presentation h3 { margin: 4px 0 2px; }
+  .reading-presentation p { margin: 3px 0 5px; }
+  .next-fortune { padding: 5px 10px; }
+  body.game-ui .reading-presentation #compactFortune { margin: 0 0 2px; }
+  body.game-ui .reading-presentation .offer-head { padding-bottom: 3px; }
+  body.game-ui .reading-presentation .offer-cards { margin-top: 5px; gap: 6px; }
+  body.game-ui .reading-presentation .upgrade-card { padding: 6px; gap: 6px; }
+  body.game-ui[data-phase="reading"] .action-dock { padding: 2px 8px 6px; }
+  body.game-ui[data-phase="reading"] .restock-offer { padding: 1px 6px; gap: 6px; }
+  body.game-ui[data-phase="reading"] .restock-btn { padding-left: 8px; padding-right: 8px; }
 }
 
 /* Quick sound switch. */
