@@ -192,9 +192,10 @@ canvas {
   z-index: 1;
 }
 
-/* Side-quest gallery framing so street/tray scenes sit in an antique parchment-and-brass mat. */
+/* Side-quest gallery framing so street/tray scenes sit in an antique parchment-and-brass mat.
+   The canvas keeps square corners: rounding the <canvas> makes Firefox clip it every frame,
+   and without GPU compositing that cut the side quests to 8-29 fps (VIS-R1-01). */
 body:is([data-mode="run"], [data-mode="pour"], [data-mode="breakout"], [data-mode="crossing"]) #game {
-  border-radius: 8px;
   box-shadow:
     0 14px 32px rgb(38 28 14 / .32),
     0 0 0 2px #f6eed8,
