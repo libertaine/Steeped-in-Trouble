@@ -561,7 +561,8 @@ body[data-touch="easy"][data-game-mode="arcade"] .easy-hint { display: none; }
   text-align: center;
   font-size: 11px;
   line-height: 1.4;
-  color: var(--parlor-ink-soft);
+  /* Full ink, not ink-soft: the tray over the linen left ink-soft at 4.4:1 (VIS-R1-05). */
+  color: var(--parlor-ink);
 }
 
 body:is([data-phase="grind"], [data-phase="manager"], [data-phase="chocolate"]) .easy-hint {
