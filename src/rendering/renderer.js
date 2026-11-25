@@ -205,42 +205,60 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     ctx.restore();
   }
 
-  function leafShape(x, y, size, rotation, color, opacity = 1) {
+  function leafShape(x, y, size, rotation, color, opacity = 1, urgent = 0) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rotation);
     ctx.globalAlpha = opacity;
-    ctx.fillStyle = color;
-    ctx.strokeStyle = '#112a20';
-    ctx.lineWidth = 1;
+    const fill = ctx.createLinearGradient(-size * 0.7, -size * 0.9, size * 0.7, size * 0.9);
+    fill.addColorStop(0, '#fff2c2');
+    fill.addColorStop(0.28, color);
+    fill.addColorStop(1, '#4b5b34');
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = urgent > 0 ? '#7a2512' : '#14261c';
+    ctx.lineWidth = urgent > 0 ? 1.45 : 1.1;
     ctx.beginPath();
     ctx.moveTo(0, -size);
-    ctx.bezierCurveTo(size * 0.86, -size * 0.4, size * 0.9, size * 0.65, 0, size);
-    ctx.bezierCurveTo(-size * 0.8, size * 0.53, -size * 0.9, -size * 0.4, 0, -size);
+    ctx.bezierCurveTo(size * 0.88, -size * 0.42, size * 0.92, size * 0.64, 0, size);
+    ctx.bezierCurveTo(-size * 0.82, size * 0.54, -size * 0.92, -size * 0.42, 0, -size);
     ctx.fill();
     ctx.stroke();
-    ctx.strokeStyle = '#f4e3aa70';
+    // Wet glossy sheen along the upper-left blade edge.
+    ctx.fillStyle = 'rgba(255, 250, 232, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(-size * 0.24, -size * 0.24, size * 0.22, size * 0.48, -0.25, 0, TAU);
+    ctx.fill();
+    // Midrib and delicate lateral botanical veins.
+    ctx.strokeStyle = 'rgba(252, 238, 192, 0.52)';
     ctx.lineWidth = 0.75;
     ctx.beginPath();
-    ctx.moveTo(0, -size * 0.83);
-    ctx.lineTo(0, size * 0.7);
+    ctx.moveTo(0, -size * 0.82);
+    ctx.lineTo(0, size * 0.74);
+    for (const vy of [-0.32, 0.08, 0.42]) {
+      ctx.moveTo(0, size * vy);
+      ctx.lineTo(size * 0.36, size * (vy - 0.2));
+      ctx.moveTo(0, size * vy);
+      ctx.lineTo(-size * 0.36, size * (vy - 0.2));
+    }
     ctx.stroke();
     ctx.restore();
   }
 
-  /** Lane guides float above the tea so the arena always stays readable. */
+  /** Delicate hand-etched cup guides & antique compass hub — readable without sci-fi sonar clutter. */
   function drawGuides() {
     for (let ring = 1; ring <= 4; ring++) {
-      circle(CX, CY, (ring * OUTER) / 4, '#f0e2bf', ring === 4 ? 1.5 : 0.7, false, ring === 4 ? 0.32 : 0.14);
+      circle(CX, CY, (ring * OUTER) / 4, '#f3e3bd', ring === 4 ? 1.2 : 0.65, false, ring === 4 ? 0.24 : 0.055);
     }
     for (let i = 0; i < LANES; i++) {
       const a = laneAngle(i);
-      line(polar(25, a), polar(OUTER - 3, a), '#ead9b2', 1, i % 2 === 0 ? 0.2 : 0.11);
-      const p = polar(OUTER + 17, a);
-      circle(p.x, p.y, 1.7, '#c7daba', 0, true, 0.55);
+      const major = i % 2 === 0;
+      line(polar(30, a), polar(OUTER - 4, a), '#efdcb3', major ? 0.85 : 0.6, major ? 0.12 : 0.065);
+      // Fine brass tick tucked just inside the porcelain lip.
+      line(polar(OUTER - 8, a), polar(OUTER - 2, a), '#f5dfb2', major ? 1.5 : 1, major ? 0.34 : 0.18);
     }
 
-    circle(CX, CY, 30, '#ddc18f', 1.4, false, 0.5);
+    // Antique steeped brass compass center ring.
+    circle(CX, CY, 30, '#e6ca91', 1.2, false, 0.32);
 
     ctx.save();
     ctx.beginPath();
@@ -248,6 +266,32 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     ctx.clip();
     ctx.fillStyle = gradients.glare;
     ctx.fillRect(CX - OUTER, CY - OUTER, OUTER * 2, OUTER * 2);
+    ctx.restore();
+  }
+
+  /** Subtle rising steam ribbons above the freshly poured cup (High quality, non-reduced motion). */
+  function drawAmbientSteam(reduced) {
+    if (reduced || renderer.quality !== 'high') return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 4; k++) {
+      const cycle = ((time * (0.14 + k * 0.025) + k * 0.27) % 1);
+      const env = Math.sin(Math.PI * cycle);
+      const x0 = CX + (k - 1.5) * 86 + Math.sin(time * 0.45 + k * 2.1) * 18;
+      const y0 = CY + 75 - cycle * 210;
+      const w = 22 + cycle * 28;
+      ctx.globalAlpha = 0.055 * env;
+      ctx.strokeStyle = '#fff9eb';
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + 55);
+      ctx.bezierCurveTo(
+        x0 + Math.sin(time * 0.9 + k) * 26, y0 + 18,
+        x0 - Math.cos(time * 0.8 + k * 1.4) * 26, y0 - 22,
+        x0 + Math.sin(time * 0.7 + k * 2) * 18, y0 - 60,
+      );
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -415,53 +459,87 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     const a = clamp(Math.min(age / 0.25, discovery.time / 0.6), 0, 1);
     const y0 = CY - 248;
     ctx.save();
-    ctx.globalAlpha = a * 0.9;
-    ctx.fillStyle = '#10271e';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(CX - 200, y0, 400, 70, 10);
-    else ctx.rect(CX - 200, y0, 400, 70);
+    ctx.globalAlpha = a * 0.96;
+    ctx.shadowColor = 'rgba(20, 12, 5, 0.32)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 5;
+    ctx.fillStyle = '#faf2df';
+    cardPath(CX - 204, y0, 408, 72, 12);
     ctx.fill();
-    ctx.strokeStyle = `hsl(${(time * 160) % 360}, 80%, 75%)`;
-    ctx.lineWidth = 1.2;
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = '#b98b34';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = `hsl(${(time * 140) % 360}, 65%, 52%)`;
+    ctx.lineWidth = 1;
+    cardPath(CX - 199, y0 + 4.5, 398, 63, 8);
     ctx.stroke();
     ctx.globalAlpha = a;
-    const pop = 1 + 0.25 * Math.max(0, 1 - age / 0.3);
-    text('UNEXPECTED BREW DISCOVERED!', CX, y0 + 15, 11, '#e2d4ff', 'center', MONO);
-    text(combo.name, CX, y0 + 36, 21 * pop, '#f5dfb6');
-    text(combo.words, CX, y0 + 57, 12, '#cbdcd0', 'center', 'Georgia,serif', 'italic ');
+    const pop = 1 + 0.22 * Math.max(0, 1 - age / 0.3);
+    text('✦ UNEXPECTED BREW DISCOVERED ✦', CX, y0 + 16, 10.5, '#7c5318', 'center', MONO, 'bold ');
+    text(combo.name, CX, y0 + 37, 21 * pop, '#18372a', 'center', 'Georgia,serif', 'bold ');
+    text(combo.words, CX, y0 + 58, 12.5, '#4b5a4c', 'center', 'Georgia,serif', 'italic ');
     ctx.restore();
   }
 
-  /** The spoon's outline, in its own coordinates (the tip points out of the cup). */
-  function spoonPath() {
+  /** Sculpted heirloom Victorian teaspoon silhouette (concave bowl inward over tea, fiddle handle outward). */
+  function spoonHandlePath() {
     ctx.beginPath();
-    ctx.moveTo(0, -21);
-    ctx.lineTo(12, 9);
-    ctx.quadraticCurveTo(0, 20, -12, 9);
+    ctx.moveTo(-2.4, -3.5);
+    ctx.bezierCurveTo(-2.1, -13, -4.6, -21, -5.2, -26.5);
+    ctx.bezierCurveTo(-5.5, -31.5, 5.5, -31.5, 5.2, -26.5);
+    ctx.bezierCurveTo(4.6, -21, 2.1, -13, 2.4, -3.5);
     ctx.closePath();
   }
 
-  /** How the spoon looks: silver, polished silver, or gold. */
+  function spoonBowlPath(sugarLevel = 0) {
+    const bw = 10.4 + 1.15 * sugarLevel;
+    const bh = 13.8 + 1.15 * sugarLevel;
+    const cy = 8.4 + 0.5 * sugarLevel;
+    ctx.beginPath();
+    ctx.moveTo(0, cy - bh);
+    ctx.bezierCurveTo(bw * 1.12, cy - bh * 0.65, bw * 1.12, cy + bh * 0.72, 0, cy + bh);
+    ctx.bezierCurveTo(-bw * 1.12, cy + bh * 0.72, -bw * 1.12, cy - bh * 0.65, 0, cy - bh);
+    ctx.closePath();
+  }
+
+  /** How the spoon looks: heirloom sterling silver, mirror-polished silver, or 24k burnished gold. */
   function spoonLook(state) {
     if (state.goldenSpoon > 0) {
-      return { fill: '#ffe08a', edge: '#5a3c06', glow: GOLD, blur: 30, bowl: '#c08a1e', golden: true };
+      return {
+        hi: '#fff8d4',
+        fill: '#f2c654',
+        lo: '#a87414',
+        edge: '#4d3105',
+        glow: GOLD,
+        blur: 24,
+        bowlHi: '#d49d2a',
+        bowlLo: '#7e540c',
+        ribbon: '#b92d23',
+        ribbonHi: '#f06a5c',
+        golden: true,
+      };
     }
     const shine = state.spoon.polished;
     return {
-      fill: ['#e5f4e8', '#eefaf3', '#f6fdf9', '#ffffff'][shine],
-      edge: '#132b2c',
-      glow: shine ? '#d9fff4' : '#b4fae5',
-      blur: 17 + 6 * shine,
-      bowl: '#56847a',
+      hi: '#ffffff',
+      fill: ['#dde7e5', '#e9f2f0', '#f4faf8', '#ffffff'][shine],
+      lo: ['#8a9da0', '#96aab0', '#a4b8be', '#b3c6cc'][shine],
+      edge: '#1e3332',
+      glow: shine ? '#e4fff7' : '#c6f0e4',
+      blur: 14 + 5 * shine,
+      bowlHi: ['#b2c4c4', '#c2d4d5', '#d0e2e2', '#dff0f0'][shine],
+      bowlLo: ['#566c6d', '#627a7b', '#6d8789', '#7b9698'][shine],
+      ribbon: '#c63b2f',
+      ribbonHi: '#ee6f5f',
       golden: false,
     };
   }
 
   /**
-   * One spoon at an angle on the rim, dressed in its upgrades: a brighter
-   * finish and a travelling glint (Polished Spoon), engraved chevrons (Quick
-   * Stir), a deeper bowl with sugar in it (Sugar Scoop), strainer holes
-   * (Strainer Attachment), and a filigree handle once it has a few of them.
+   * Sculpted heirloom teaspoon perched on the porcelain rim, dressed in its
+   * upgrades and wearing a small crimson hero ribbon around its slender neck.
    */
   function drawSpoonAt(state, angle, size, look, opacity = 1) {
     const { spoon } = state;
@@ -473,81 +551,166 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     ctx.scale(size, size);
 
     const total = spoon.polished + spoon.quickStir + spoon.sugarScoop + spoon.strainer;
-    if (total >= 3 || look.golden) {
-      ctx.strokeStyle = look.fill;
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(0, -20);
-      ctx.bezierCurveTo(-7, -27, 6, -31, 0, -37);
-      if (total >= 6 || look.golden) ctx.arc(-3, -38, 3, 0, TAU * 0.9);
-      ctx.stroke();
+    const metalHi = look.hi ?? '#ffffff';
+    const metalMid = look.fill;
+    const metalLo = look.lo ?? look.bowl;
+
+    // Grounded porcelain contact shadow beneath the spoon.
+    if (opacity > 0.45) {
+      ctx.save();
+      ctx.translate(2.5, 4);
+      ctx.globalAlpha = opacity * 0.34;
+      ctx.fillStyle = '#181008';
+      spoonHandlePath();
+      ctx.fill();
+      spoonBowlPath(spoon.sugarScoop);
+      ctx.fill();
+      ctx.restore();
     }
 
-    ctx.shadowColor = look.glow;
-    ctx.shadowBlur = look.blur;
-    ctx.fillStyle = look.fill;
-    ctx.strokeStyle = look.edge;
-    ctx.lineWidth = 2;
-    spoonPath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    if (spoon.polished || look.golden) {
-      // A glint sweeps across the bowl every couple of seconds.
+    // Ornate Victorian scroll filigree finial at the handle end once upgraded.
+    if (total >= 3 || look.golden) {
       ctx.save();
-      spoonPath();
-      ctx.clip();
-      const sweep = ((time * 0.55 + angle * 0.1) % 1) * 46 - 23;
-      ctx.globalAlpha = opacity * (look.golden ? 0.85 : 0.35 + 0.15 * spoon.polished);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = look.golden ? '#ffe89c' : metalMid;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(sweep - 6, 18);
-      ctx.lineTo(sweep + 6, -22);
+      ctx.moveTo(0, -29);
+      ctx.bezierCurveTo(-7.5, -34, 6.5, -39, 0, -44);
+      if (total >= 6 || look.golden) ctx.arc(-2.6, -45, 2.8, 0, TAU * 0.88);
       ctx.stroke();
       ctx.restore();
     }
 
+    // Metallic gradient across the sculpted handle and bowl.
+    const grad = ctx.createLinearGradient(-11, -18, 12, 18);
+    grad.addColorStop(0, metalHi);
+    grad.addColorStop(0.45, metalMid);
+    grad.addColorStop(1, metalLo);
+
+    if (renderer.quality === 'high' && look.blur) {
+      ctx.shadowColor = look.glow;
+      ctx.shadowBlur = look.blur;
+    }
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = look.edge;
+    ctx.lineWidth = 1.6;
+
+    // Handle first, then bowl overlapping cleanly at the neck.
+    spoonHandlePath();
+    ctx.fill();
+    ctx.stroke();
+
+    spoonBowlPath(spoon.sugarScoop);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Concave hollow inside the spoon bowl (shaded opposite the top-left light).
+    const bowlW = 6.2 + 1.05 * spoon.sugarScoop;
+    const bowlH = 9.2 + 1.05 * spoon.sugarScoop;
+    const bowlY = 8.8 + 0.55 * spoon.sugarScoop;
+    const hollow = ctx.createLinearGradient(-bowlW, bowlY - bowlH, bowlW, bowlY + bowlH);
+    hollow.addColorStop(0, look.bowlLo ?? look.bowl);
+    hollow.addColorStop(0.55, look.bowlHi ?? look.bowl);
+    hollow.addColorStop(1, metalHi);
+    ctx.fillStyle = hollow;
+    ctx.beginPath();
+    ctx.ellipse(0, bowlY, bowlW, bowlH, 0, 0, TAU);
+    ctx.fill();
+
+    // Crisp specular crescent highlight along the left lip of the spoon bowl & handle ridge.
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-1.3, -26);
+    ctx.lineTo(-0.8, -8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-1.8, bowlY - 1.5, bowlW * 0.72, Math.PI * 0.85, Math.PI * 1.5);
+    ctx.stroke();
+
+    // Polished Spoon: travelling mirror-chrome gleam across the bowl.
+    if (spoon.polished || look.golden) {
+      ctx.save();
+      spoonBowlPath(spoon.sugarScoop);
+      ctx.clip();
+      const sweep = ((time * 0.55 + angle * 0.1) % 1) * 44 - 22;
+      ctx.globalAlpha = opacity * (look.golden ? 0.88 : 0.4 + 0.16 * spoon.polished);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(sweep - 7, bowlY + 15);
+      ctx.lineTo(sweep + 7, bowlY - 15);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Quick Stir: engraved speed flutes down the handle.
     if (spoon.quickStir) {
-      ctx.strokeStyle = look.golden ? '#8a6212' : '#3d6b63';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = look.golden ? '#7b530b' : '#3a615b';
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
       for (let k = 0; k < spoon.quickStir; k++) {
-        const y = -14 + k * 4.2;
-        ctx.moveTo(-3.2, y + 2.4);
+        const y = -25 + k * 4.2;
+        ctx.moveTo(-2.7, y + 2.2);
         ctx.lineTo(0, y);
-        ctx.lineTo(3.2, y + 2.4);
+        ctx.lineTo(2.7, y + 2.2);
       }
       ctx.stroke();
     }
 
-    const bowlW = 4.5 + 1.3 * spoon.sugarScoop;
-    const bowlH = 8 + 1.6 * spoon.sugarScoop;
-    ctx.fillStyle = look.bowl;
-    ctx.beginPath();
-    ctx.ellipse(0, 3 + spoon.sugarScoop * 0.8, bowlW, bowlH, 0, 0, TAU);
-    ctx.fill();
+    // Sugar Scoop: sparkling golden-white sugar crystals nestled inside the concave bowl.
     if (spoon.sugarScoop) {
-      ctx.fillStyle = '#fff6d8';
-      for (let k = 0; k < spoon.sugarScoop * 2 + 1; k++) {
-        const a = k * 2.4 + time * 0.7;
-        ctx.fillRect(Math.cos(a) * bowlW * 0.45 - 1, 5 + Math.sin(a) * bowlH * 0.4 - 1, 2, 2);
+      for (let k = 0; k < spoon.sugarScoop * 3 + 2; k++) {
+        const a = k * 2.3 + time * 0.55;
+        const rx = Math.cos(a) * bowlW * 0.48;
+        const ry = bowlY + Math.sin(a) * bowlH * 0.42;
+        ctx.fillStyle = k % 2 ? '#fffdf2' : '#ffe394';
+        ctx.fillRect(rx - 1.1, ry - 1.1, 2.2, 2.2);
       }
     }
+
+    // Strainer Attachment: pierced silver filigree collar and fine dark mesh perforations.
     if (spoon.strainer) {
-      ctx.strokeStyle = look.golden ? '#fff1b0' : '#dfe9ec';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = look.golden ? '#fff4be' : '#f4fbff';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.ellipse(0, 3 + spoon.sugarScoop * 0.8, bowlW + 1.6, bowlH + 1.6, 0, 0, TAU);
+      ctx.ellipse(0, bowlY, bowlW + 1.5, bowlH + 1.5, 0, 0, TAU);
       ctx.stroke();
-      ctx.fillStyle = '#0f2622';
+      ctx.fillStyle = '#142622';
       const holes = spoon.strainer * 3;
       for (let k = 0; k < holes; k++) {
         const row = Math.floor(k / 3);
-        circleAt((k % 3 - 1) * 2.2, -1.5 + row * 4.5 + (k % 3 === 1 ? 1 : 0), 0.85);
+        circleAt((k % 3 - 1) * 2.4, bowlY - 4 + row * 4.2 + (k % 3 === 1 ? 0.9 : 0), 0.9);
       }
+    }
+
+    // Iconic miniature crimson hero scarf-ribbon tied neatly around the spoon's neck.
+    if (look.ribbon) {
+      const flutter = Math.sin(time * 7 + angle * 2) * 1.4;
+      ctx.fillStyle = look.ribbon;
+      ctx.strokeStyle = '#5f1712';
+      ctx.lineWidth = 0.85;
+      // Fluttering scarf tails sweeping gently behind the neck.
+      ctx.beginPath();
+      ctx.moveTo(2.4, -5.5);
+      ctx.quadraticCurveTo(9.5, -8.5 + flutter, 11.2, -13.5 + flutter);
+      ctx.lineTo(7.4, -12.6 + flutter * 0.6);
+      ctx.quadraticCurveTo(6.5, -7.8, 2.1, -3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Neck band & tiny brass clasp dot.
+      ctx.fillStyle = look.ribbonHi;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-3.5, -7.2, 7, 3.6, 1.8);
+      else ctx.rect(-3.5, -7.2, 7, 3.6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f2c85b';
+      circleAt(0, -5.4, 1.15);
     }
     ctx.restore();
   }
@@ -576,9 +739,9 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     ctx.globalAlpha = Math.min(1, im.opacity * 2);
     for (const x of [-3.6, 3.6]) {
       ctx.fillStyle = '#ffffff';
-      circleAt(x, -9, 3);
+      circleAt(x, 6.5, 3);
       ctx.fillStyle = '#1b1430';
-      circleAt(x + 1.1 * im.look, -9.2, 1.3);
+      circleAt(x + 1.1 * im.look, 6.2, 1.35);
     }
     ctx.restore();
     for (const p of im.puffs) {
@@ -619,7 +782,15 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   function drawRewindMark(rewind) {
     if (!rewind.icon || rewind.tint <= 0.01) return;
     const label = { rewind: '◀◀ REW', pause: '❚❚', forward: '▶▶ FF' }[rewind.icon];
-    text(label, 42, 58, 22, TAPE, 'left', MONO, 'bold ');
+    ctx.save();
+    ctx.fillStyle = 'rgba(16, 33, 30, 0.9)';
+    cardPath(28, 38, 128, 38, 8);
+    ctx.fill();
+    ctx.strokeStyle = TAPE;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    text(label, 42, 58, 20, TAPE, 'left', MONO, 'bold ');
+    ctx.restore();
   }
 
   function drawPlayer(state, fx) {
@@ -940,9 +1111,18 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   function drawPopups(popups) {
     for (const p of popups) {
       const u = 1 - p.time / p.life;
+      const px = Math.round(13 + 3.5 * (1 - u));
       ctx.save();
-      ctx.globalAlpha = Math.min(1, (1 - u) * 1.6);
-      text(p.text, p.x, p.y, 14 + 4 * (1 - u), p.color, 'center', MONO, 'bold ');
+      ctx.globalAlpha = Math.min(1, (1 - u) * 1.7);
+      ctx.font = `bold ${px}px ${MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(16, 26, 20, 0.85)';
+      ctx.strokeText(p.text, p.x, p.y);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, p.y);
       ctx.restore();
     }
   }
@@ -1054,26 +1234,33 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     ctx.restore();
   }
 
-  /** A big moment in the hot chocolate, announced at the top of the cup. */
+  /** A big moment announced at the top of the cup: dark engraved brass plaque stays legible even while fading over dark coffee. */
   function drawBanner(banner, reduced = false) {
     if (!banner) return;
     const age = banner.life - banner.time;
     const a = clamp(Math.min(age / 0.2, banner.time / 0.6), 0, 1);
-    const y0 = CY - 250;
-    const pop = reduced ? 1 : 1 + 0.3 * Math.max(0, 1 - age / 0.35);
+    const y0 = CY - 252;
+    const pop = reduced ? 1 : 1 + 0.22 * Math.max(0, 1 - age / 0.35);
     ctx.save();
-    ctx.globalAlpha = a * 0.92;
-    ctx.fillStyle = '#2a1209';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(CX - 210, y0, 420, 66, 10);
-    else ctx.rect(CX - 210, y0, 420, 66);
+    ctx.globalAlpha = a * 0.95;
+    ctx.shadowColor = 'rgba(10, 6, 2, 0.48)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 5;
+    ctx.fillStyle = '#1b2b22';
+    cardPath(CX - 216, y0, 432, 68, 12);
     ctx.fill();
-    ctx.strokeStyle = '#ffd6f0';
-    ctx.lineWidth = 1.3;
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = '#dfb256';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(223, 178, 86, 0.36)';
+    ctx.lineWidth = 1;
+    cardPath(CX - 210, y0 + 5, 420, 58, 8);
     ctx.stroke();
     ctx.globalAlpha = a;
-    text(banner.title, CX, y0 + 25, 22 * pop, '#fff4e6', 'center', 'Georgia,serif', 'bold ');
-    text(banner.words, CX, y0 + 50, 13, '#f3d6b0', 'center', 'Georgia,serif', 'italic ');
+    text(banner.title, CX, y0 + 25, 21 * pop, '#ffeab0', 'center', 'Georgia,serif', 'bold ');
+    text(banner.words, CX, y0 + 50, 13, '#f0e2c4', 'center', 'Georgia,serif', 'italic ');
     ctx.restore();
   }
 
@@ -1167,6 +1354,10 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       + (giggling ? Math.sin(time * 22 + e.wiggle) * 0.45 * lively : 0);
     // A soft shadow lifts the leaf off the tea so it never melts into the currents.
     circle(p.x + 1.5, p.y + 2.5, scale * 1.15, '#0c0501', 0, true, e.alpha * 0.4);
+    const urgent = clamp((e.radius - OUTER * 0.78) / (OUTER * 0.2), 0, 1);
+    if (urgent > 0.05) {
+      circle(p.x, p.y, scale + 5.5, '#ff8e52', 1.4, false, e.alpha * urgent * 0.55);
+    }
     if (e.kind === 'darter') {
       const stage = e.dart?.stage;
       const crouch = stage === 'warning';
@@ -1184,7 +1375,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         circle(p.x, p.y, scale + 4, DART, 0.65, false, e.alpha * 0.3);
       }
     } else if (e.kind === 'wanderer') {
-      leafShape(p.x, p.y, scale, rotation, '#dcc29a', e.alpha);
+      leafShape(p.x, p.y, scale, rotation, '#dcc29a', e.alpha, urgent);
       // A curling tendril at its stem, and a lavender edge, mark a wanderer.
       ctx.save();
       ctx.globalAlpha = e.alpha * 0.8;
@@ -1205,13 +1396,13 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     } else if (e.kind === 'puffball') {
       drawPuffball(e, p, lively);
     } else if (e.kind === 'sprout') {
-      leafShape(p.x, p.y, scale, rotation, '#d9cf9c', e.alpha);
+      leafShape(p.x, p.y, scale, rotation, '#d9cf9c', e.alpha, urgent);
       // A tiny cap on the stem: it came out of a puffball.
       const cap = polar(e.radius - scale * 0.9, e.angle);
       circle(cap.x, cap.y, 3.2, PUFF_SPOTS, 0, true, e.alpha);
       circle(p.x, p.y, scale + 3.5, RIPE, 0.9, false, e.alpha * 0.5);
     } else {
-      leafShape(p.x, p.y, scale, rotation, '#dcb877', e.alpha);
+      leafShape(p.x, p.y, scale, rotation, '#dcb877', e.alpha, urgent);
       circle(p.x, p.y, scale + 4, '#ead199', 0.65, false, e.alpha * 0.3);
     }
     if (giggling) {
@@ -1347,22 +1538,29 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     const bob = reduced || renderer.quality !== 'high' ? 0 : 1;
     // While the cup breathes, the little caps swell and settle with it.
     const swell = reduced ? 1 : 1 + 0.2 * breath;
+    // Soft shadow on the saucer rim beneath each toadstool.
     for (let k = 0; k < 6; k++) {
       const a = 0.35 + (k * TAU) / 6 + (k % 2) * 0.17;
       const lean = Math.sin(time * 1.3 + k) * 0.12 * bob;
-      const foot = polar(OUTER + 36, a);
-      const head = polar(OUTER + 44 + (k % 3) * 2, a);
-      line(foot, head, '#efe2d4', 2.2, 0.85);
+      const foot = polar(OUTER + 33, a);
+      const head = polar(OUTER + 42 + (k % 3) * 2, a);
+      circle(foot.x + 2, foot.y + 3, 5, '#302218', 0, true, 0.24);
+      line(foot, head, '#efe2d4', 2.8, 0.95);
+      line(foot, head, '#a89082', 1, 0.45);
       ctx.save();
       ctx.translate(head.x, head.y);
       ctx.rotate(a + Math.PI / 2 + lean);
       ctx.scale(swell, swell);
-      ctx.fillStyle = k % 2 ? '#c9a2e8' : '#e7b0cf';
+      ctx.fillStyle = k % 2 ? '#a97cd0' : '#d682a8';
+      ctx.strokeStyle = '#4e2e4c';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 6.5 + (k % 3), 4.2, 0, Math.PI, TAU);
+      ctx.ellipse(0, 0, 7 + (k % 3), 4.6, 0, Math.PI, TAU);
+      ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#fff6ee';
-      for (const [x, y, r] of [[-2, -2, 1.1], [2.4, -1.4, 0.9]]) {
+      ctx.stroke();
+      ctx.fillStyle = '#fff8f0';
+      for (const [x, y, r] of [[-2.2, -2.1, 1.2], [2.4, -1.5, 0.95]]) {
         ctx.beginPath();
         ctx.arc(x, y, r, 0, TAU);
         ctx.fill();
@@ -1413,28 +1611,29 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     if (!chapter) return;
     const age = card.life - card.time;
     const a = clamp(Math.min(age / 0.3, card.time / 0.6), 0, 1);
-    const pop = reduced ? 1 : 1 + 0.2 * Math.max(0, 1 - age / 0.4);
-    // Lower than the tea card, clear of the HUD pills that overlay the top of the cup on small screens.
-    const y0 = CY - 160;
+    const pop = reduced ? 1 : 1 + 0.18 * Math.max(0, 1 - age / 0.4);
+    const y0 = CY - 162;
     ctx.save();
-    ctx.globalAlpha = a * 0.9;
-    ctx.fillStyle = '#1d1608';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(CX - 190, y0, 380, 86, 12);
-    else ctx.rect(CX - 190, y0, 380, 86);
+    ctx.globalAlpha = a * 0.95;
+    ctx.fillStyle = '#faf2df';
+    cardPath(CX - 196, y0, 392, 88, 12);
     ctx.fill();
-    ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#c49438';
+    ctx.lineWidth = 2;
     if (renderer.quality === 'high' && !reduced) {
       ctx.shadowColor = GOLD;
-      ctx.shadowBlur = 8 + 6 * Math.sin(time * 3);
+      ctx.shadowBlur = 10 + 5 * Math.sin(time * 3);
     }
     ctx.stroke();
     ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(196, 148, 56, 0.45)';
+    ctx.lineWidth = 1;
+    cardPath(CX - 190, y0 + 5, 380, 78, 8);
+    ctx.stroke();
     ctx.globalAlpha = a;
-    text(`CHAPTER ${card.chapter} · ${chapter.name.toUpperCase()}`, CX, y0 + 15, 10, GOLD, 'center', MONO);
-    text('THE NEXT BREW AWAITS', CX, y0 + 43, 24 * pop, '#fff4e0', 'center', 'Georgia,serif', 'bold ');
-    text('New teas are on the shelf.', CX, y0 + 69, 13, '#e8dcc0', 'center', 'Georgia,serif', 'italic ');
+    text(`CHAPTER ${card.chapter} · ${chapter.name.toUpperCase()}`, CX, y0 + 17, 10, '#84591a', 'center', MONO, 'bold ');
+    text('THE NEXT BREW AWAITS', CX, y0 + 45, 23 * pop, '#18372a', 'center', 'Georgia,serif', 'bold ');
+    text('New teas are on the shelf.', CX, y0 + 70, 13, '#58442c', 'center', 'Georgia,serif', 'italic ');
     ctx.restore();
   }
 
@@ -1470,22 +1669,24 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     if (!tea) return;
     const age = card.life - card.time;
     const a = clamp(Math.min(age / 0.25, card.time / 0.5), 0, 1);
-    const pop = reduced ? 1 : 1 + 0.18 * Math.max(0, 1 - age / 0.3);
+    const pop = reduced ? 1 : 1 + 0.15 * Math.max(0, 1 - age / 0.3);
     const y0 = CY - 236;
     ctx.save();
-    ctx.globalAlpha = a * 0.88;
-    ctx.fillStyle = '#10211d';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(CX - 165, y0, 330, 72, 12);
-    else ctx.rect(CX - 165, y0, 330, 72);
+    ctx.globalAlpha = a * 0.94;
+    ctx.fillStyle = '#faf3e2';
+    cardPath(CX - 170, y0, 340, 74, 12);
     ctx.fill();
+    ctx.strokeStyle = '#b98d3a';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
     ctx.strokeStyle = tea.color;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1;
+    cardPath(CX - 165, y0 + 4.5, 330, 65, 8);
     ctx.stroke();
     ctx.globalAlpha = a;
-    text(card.debut ? '✦ NEW ON THE SHELF ✦' : 'NOW BREWING', CX, y0 + 14, 10, tea.color, 'center', MONO);
-    text(tea.name, CX, y0 + 35, 22 * pop, '#fff4e0', 'center', 'Georgia,serif', 'bold ');
-    text(`“${tea.quip}”`, CX, y0 + 58, 13, '#e8dcc0', 'center', 'Georgia,serif', 'italic ');
+    text(card.debut ? '✦ NEW ON THE SHELF ✦' : 'NOW BREWING', CX, y0 + 15, 10, '#7c5318', 'center', MONO, 'bold ');
+    text(tea.name, CX, y0 + 36, 22 * pop, '#18372a', 'center', 'Georgia,serif', 'bold ');
+    text(`“${tea.quip}”`, CX, y0 + 59, 13, '#4f4635', 'center', 'Georgia,serif', 'italic ');
     ctx.restore();
   }
 
@@ -1553,47 +1754,95 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     });
   }
 
+  /** Volumetric teardrop steam plume pointing inward toward the cup center. */
+  function drawSteamPlume(x, y, angle, scale, coreColor, haloColor, trailLen) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    // Soft trailing vapor wake behind the dart (positive x is outward toward the rim).
+    const trail = ctx.createLinearGradient(-4, 0, trailLen, 0);
+    trail.addColorStop(0, haloColor);
+    trail.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.strokeStyle = trail;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 5.4 * scale;
+    ctx.globalAlpha = 0.42;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(trailLen, 0);
+    ctx.stroke();
+
+    // Two tiny billowing vapor puffs along the wake.
+    ctx.fillStyle = haloColor;
+    ctx.globalAlpha = 0.28;
+    circleAt(trailLen * 0.42, Math.sin(time * 24 + y) * 1.8, 3.2 * scale);
+    ctx.globalAlpha = 0.16;
+    circleAt(trailLen * 0.78, -Math.sin(time * 20 + x) * 2.2, 2.3 * scale);
+
+    // Volumetric teardrop steam head pointing inward (-x).
+    ctx.globalAlpha = 0.96;
+    ctx.fillStyle = haloColor;
+    ctx.beginPath();
+    ctx.moveTo(-7.2 * scale, 0);
+    ctx.bezierCurveTo(-3.2 * scale, -5.2 * scale, 4.5 * scale, -4.4 * scale, 7.6 * scale, 0);
+    ctx.bezierCurveTo(4.5 * scale, 4.4 * scale, -3.2 * scale, 5.2 * scale, -7.2 * scale, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pearly luminous inner core.
+    ctx.fillStyle = coreColor;
+    ctx.beginPath();
+    ctx.ellipse(-1.4 * scale, 0, 3.8 * scale, 2.2 * scale, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawShot(s, polish) {
     const p = polar(s.radius, s.angle);
     // Carried on by the cream: a pale streak behind the dart.
-    if (s.cream) line(p, polar(s.radius + 30, s.angle - s.veer * 0.06), '#f6efe2', 4, 0.5);
+    if (s.cream) line(p, polar(s.radius + 32, s.angle - s.veer * 0.06), '#f6efe2', 4.5, 0.55);
     if (s.golden && !s.sugar) {
-      line(p, polar(s.radius + 16 + 6 * polish, s.angle), '#ffe9a0', 3, 0.45);
-      ctx.save();
-      ctx.shadowColor = GOLD;
-      ctx.shadowBlur = 12;
-      circle(p.x, p.y, 4.5, '#fff2b8', 0, true, 1);
-      ctx.restore();
-      circle(p.x, p.y, 9, GOLD, 1.2, false, 0.55);
-      if (s.veer) circle(p.x, p.y, 1.6, '#ffffff', 0, true, 0.6 + 0.4 * Math.sin(time * 25 + s.veer));
+      if (renderer.quality === 'high') {
+        ctx.save();
+        ctx.shadowColor = GOLD;
+        ctx.shadowBlur = 14;
+        drawSteamPlume(p.x, p.y, s.angle, 1.15, '#ffffff', '#ffe494', 24 + 6 * polish);
+        ctx.restore();
+      } else {
+        drawSteamPlume(p.x, p.y, s.angle, 1.15, '#ffffff', '#ffe494', 22 + 5 * polish);
+      }
+      if (s.veer) circle(p.x, p.y, 1.8, '#ffffff', 0, true, 0.7 + 0.3 * Math.sin(time * 25 + s.veer));
     } else if (s.nova) {
-      // Steam Nova: each lane's dart takes its own colour of the rainbow.
       const hue = ((s.angle / TAU) * 360 + time * 120) % 360;
-      line(p, polar(s.radius + 22 + 6 * polish, s.angle), `hsl(${hue}, 100%, 78%)`, 3, 0.5);
-      circle(p.x, p.y, 4.5, `hsl(${hue}, 100%, 88%)`, 0, true, 1);
-      circle(p.x, p.y, 9, `hsl(${hue}, 100%, 65%)`, 1.2, false, 0.6);
+      drawSteamPlume(p.x, p.y, s.angle, 1.2, '#ffffff', `hsl(${hue}, 100%, 78%)`, 28 + 6 * polish);
     } else if (s.sugar) {
-      line(p, polar(Math.min(OUTER - 8, s.radius + 26), s.angle), '#ffe694', 3.4, 0.52);
-      circle(p.x, p.y, 11, '#f5c74a', 1.4, false, 0.55);
+      line(p, polar(Math.min(OUTER - 8, s.radius + 30), s.angle), '#ffe89c', 3.8, 0.58);
+      circle(p.x, p.y, 11.5, '#f5c74a', 1.3, false, 0.5);
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.rotate(s.angle + Math.PI / 4 + time * 4);
+      ctx.rotate(s.angle + Math.PI / 4 + time * 4.5);
+      if (renderer.quality === 'high') {
+        ctx.shadowColor = '#ffe484';
+        ctx.shadowBlur = 14;
+      }
+      // Faceted sparkling crystal cube.
       ctx.fillStyle = '#fff9df';
-      ctx.strokeStyle = '#f2c13e';
-      ctx.lineWidth = 1.4;
-      ctx.shadowColor = '#ffe484';
-      ctx.shadowBlur = 16;
-      ctx.fillRect(-5.5, -5.5, 11, 11);
-      ctx.strokeRect(-5.5, -5.5, 11, 11);
+      ctx.strokeStyle = '#c88c1e';
+      ctx.lineWidth = 1.3;
+      ctx.fillRect(-5.8, -5.8, 11.6, 11.6);
+      ctx.strokeRect(-5.8, -5.8, 11.6, 11.6);
+      ctx.fillStyle = '#f8d264';
+      ctx.beginPath();
+      ctx.moveTo(0, -5.4); ctx.lineTo(5.4, 0); ctx.lineTo(0, 5.4); ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-2.4, -2.4, 4.8, 4.8);
+      ctx.fillRect(-2.6, -2.6, 4.4, 4.4);
       ctx.restore();
     } else {
-      // Polished Spoon: brighter darts with luminous trails.
-      if (polish) line(p, polar(s.radius + 8 + 8 * polish, s.angle), '#e4fff7', 2.4, 0.18 + 0.1 * polish);
-      circle(p.x, p.y, 4 + 0.3 * polish, polish ? '#e9fff8' : '#cbfff2', 0, true, 0.9);
-      circle(p.x, p.y, 9, '#b2eac7', 1, false, 0.3 + 0.1 * polish);
-      if (s.veer) circle(p.x, p.y, 1.6, '#ffffff', 0, true, 0.6 + 0.4 * Math.sin(time * 25 + s.veer));
+      const scale = 1 + 0.08 * polish;
+      const trail = 15 + 7 * polish;
+      drawSteamPlume(p.x, p.y, s.angle, scale, '#ffffff', polish ? '#dcfff4' : '#c8f6ea', trail);
+      if (s.veer) circle(p.x, p.y, 1.7, '#ffffff', 0, true, 0.7 + 0.3 * Math.sin(time * 25 + s.veer));
     }
   }
 
@@ -1608,6 +1857,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
 
   function drawResidue(state) {
     const { residue, phase } = state;
+    const points = phase === PHASE.READING ? [] : null;
     for (let i = 0; i < residue.length; i++) {
       const leaf = residue[i];
       const start = polar(leaf.radius, leaf.angle);
@@ -1623,12 +1873,12 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         y = start.y + (CY + g.y - start.y) * smooth;
         size += 1.7 * smooth;
         opacity = 0.7 + 0.28 * smooth;
-        // On the reveal, each leaf lights up in turn, a ripple running along the glyph.
         const lit = clamp((state.readingTime - revealAt) * 3 - (i / residue.length) * 1.5, 0, 1);
+        points.push({ x, y, lit });
         if (lit > 0) {
           const f = FORTUNES[readingFortune(state)];
           const twinkle = 0.75 + 0.25 * Math.sin(time * 4 + i);
-          circle(x, y, size * 1.9, f.color, 0, true, 0.16 * lit * twinkle);
+          circle(x, y, size * 2.1, f.color, 0, true, 0.18 * lit * twinkle);
           color = f.color;
           opacity = 0.98;
         }
@@ -1637,6 +1887,28 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       }
       leafShape(x, y, size, leaf.spin + time * 0.13, color, opacity);
     }
+    // Shimmering golden tasseography constellation threads linking the revealed fortune glyph.
+    if (points && points.length > 1 && state.readingTime > revealAt) {
+      const f = FORTUNES[readingFortune(state)];
+      const alpha = clamp((state.readingTime - revealAt) / 0.8, 0, 1);
+      ctx.save();
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([4, 5]);
+      ctx.lineDashOffset = -time * 10;
+      ctx.globalAlpha = 0.38 * alpha;
+      ctx.beginPath();
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1];
+        const b = points[i];
+        if (Math.hypot(b.x - a.x, b.y - a.y) < 110) {
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   /** The fortune the reading currently shows (The Leaves Lie poses as The Crown at first). */
@@ -1644,14 +1916,28 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     return state.nextFortune === 'lie' && state.readingTime < lieRetractAt ? 'crown' : state.nextFortune;
   }
 
-  /** A short message under the cup: fortune quotes, golden cube news, pranks. */
+  /** Engraved parlor ribbon nameplate beneath the saucer — high contrast over sunlit linen. */
   function drawWhisper(whisper) {
     if (!whisper) return;
     const age = whisper.life - whisper.time;
     const alpha = clamp(Math.min(age / 0.3, whisper.time / 0.6), 0, 1);
+    const y = H - 30 + 4 * (1 - Math.min(1, age / 0.3));
     ctx.save();
     ctx.globalAlpha = alpha;
-    text(whisper.text, CX, H - 32 + 4 * (1 - Math.min(1, age / 0.3)), 17, whisper.color, 'center', 'Georgia,serif', 'italic ');
+    ctx.font = 'italic 16px Georgia,serif';
+    const textW = Math.min(W - 84, Math.max(210, ctx.measureText(whisper.text).width + 38));
+    ctx.shadowColor = 'rgba(26, 17, 8, 0.25)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = 'rgba(20, 44, 34, 0.93)';
+    cardPath(CX - textW / 2, y - 16, textW, 32, 16);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = 'rgba(206, 166, 84, 0.78)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    fitted(whisper.text, CX, y, 16, whisper.color, textW - 28, 'Georgia,serif', 'italic ');
     ctx.restore();
   }
 
@@ -1686,25 +1972,34 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     const y0 = CY + 140;
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.fillStyle = '#10271ee6';
+    ctx.shadowColor = 'rgba(18, 10, 4, 0.34)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 5;
+    ctx.fillStyle = 'rgba(250, 243, 224, 0.96)';
     cardPath(x0, y0, w, h, 12);
     ctx.fill();
-    // Good omens glow gold, troublesome ones smoulder, odd ones shift colour.
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    // Good omens glow gold, troublesome ones smoulder crimson-amber, odd ones shift colour.
     const tone = lying && t < lieRetractAt ? 'good' : f.tone;
-    const edge = tone === 'trouble' ? '#e88a62' : tone === 'odd' ? `hsl(${(time * 90) % 360},70%,78%)` : '#e8c77a';
+    const edge = tone === 'trouble' ? '#b8482a' : tone === 'odd' ? `hsl(${(time * 90) % 360},55%,48%)` : '#b98932';
     ctx.strokeStyle = edge;
-    ctx.lineWidth = 1.2;
-    ctx.globalAlpha = a * (0.55 + 0.25 * Math.sin(time * 3));
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = a * (0.7 + 0.25 * Math.sin(time * 3));
     ctx.stroke();
-    // A shimmer sweeps once across the card as it appears.
+    ctx.strokeStyle = 'rgba(185, 137, 50, 0.42)';
+    ctx.lineWidth = 1;
+    cardPath(x0 + 5, y0 + 5, w - 10, h - 10, 8);
+    ctx.stroke();
+    // A warm gold shimmer sweeps once across the parchment as it appears.
     const sweep = (t - revealAt) / 0.7;
     if (sweep > 0 && sweep < 1) {
       ctx.clip();
       const sx = x0 - 60 + (w + 120) * sweep;
       const band = ctx.createLinearGradient(sx - 50, 0, sx + 50, 0);
-      band.addColorStop(0, 'rgba(255,240,200,0)');
-      band.addColorStop(0.5, 'rgba(255,240,200,0.22)');
-      band.addColorStop(1, 'rgba(255,240,200,0)');
+      band.addColorStop(0, 'rgba(232,188,88,0)');
+      band.addColorStop(0.5, 'rgba(232,188,88,0.28)');
+      band.addColorStop(1, 'rgba(232,188,88,0)');
       ctx.globalAlpha = a;
       ctx.fillStyle = band;
       ctx.fillRect(x0, y0, w, h);
@@ -1717,29 +2012,77 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     const real = FORTUNES[state.nextFortune];
     const heading = lying ? (confessed ? 'NEXT CUP · THE LEAVES… RECONSIDER' : 'NEXT CUP · THE LEAVES FORETELL')
       : real.subtitle ? `NEXT CUP · ${real.subtitle.toUpperCase()}` : 'NEXT CUP';
-    text(heading, CX, y0 + 16, 11, '#bcdbbc', 'center', MONO);
+    text(heading, CX, y0 + 17, 10.5, '#7a551c', 'center', MONO, 'bold ');
     const name = lying && !confessed ? fx.fib.claim : real.name;
     let nx = CX;
     let ny = y0 + 42;
     if (fx.glitch > 0) {
       nx += (Math.random() - 0.5) * 10 * fx.glitch;
       ny += (Math.random() - 0.5) * 6 * fx.glitch;
-      text(name.toUpperCase(), nx + 3, ny, 25, '#ff6fd0');
-      text(name.toUpperCase(), nx - 3, ny, 25, '#5fe3ff');
+      text(name.toUpperCase(), nx + 3, ny, 24, '#c83a94', 'center', 'Georgia,serif', 'bold ');
+      text(name.toUpperCase(), nx - 3, ny, 24, '#1b89a8', 'center', 'Georgia,serif', 'bold ');
     } else if (tone === 'trouble') {
       nx += Math.sin(time * 37) * 0.8; // a faint, ominous tremble
     }
-    const nameColor = confessed ? `hsl(${(time * 90) % 360},65%,80%)` : lying ? FORTUNES.crown.color : f.color;
-    text(name.toUpperCase(), nx, ny, 25, nameColor);
-    // Only the theatrical reveal belongs on the canvas. The final, readable
-    // explanation and choices live beside the cup after the glyph settles.
+    const nameColor = confessed ? '#6d3588' : tone === 'trouble' ? '#8c2e1c' : '#18372a';
+    text(name.toUpperCase(), nx, ny, 24, nameColor, 'center', 'Georgia,serif', 'bold ');
     const remark = confessed ? fx.fib.retraction : lying ? 'The leaves have never been more certain.' : real.quote;
-    fitted(remark, CX, y0 + 66, 15, '#f1e4c4', w - 28, 'Georgia,serif', 'italic ');
+    fitted(remark, CX, y0 + 65, 14.5, '#4d412d', w - 28, 'Georgia,serif', 'italic ');
     ctx.restore();
   }
 
+  /** Tactile typed particle painter: sparks, fluttering leaves, porcelain shards, vapor puffs, tea droplets. */
   function drawParticles(particles) {
-    for (const p of particles) circle(p.x, p.y, p.size, p.color, 0, true, p.time / p.life);
+    for (const p of particles) {
+      const fade = clamp(p.time / p.life, 0, 1);
+      const kind = p.kind;
+      if (!kind || kind === 'droplet') {
+        circle(p.x, p.y, p.size * (0.45 + 0.55 * fade), p.color, 0, true, fade);
+      } else if (kind === 'spark') {
+        const s = p.size * (0.65 + 0.55 * fade);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot ?? 0) * 0.5);
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 1.9); ctx.lineTo(s * 0.42, -s * 0.42);
+        ctx.lineTo(s * 1.9, 0); ctx.lineTo(s * 0.42, s * 0.42);
+        ctx.lineTo(0, s * 1.9); ctx.lineTo(-s * 0.42, s * 0.42);
+        ctx.lineTo(-s * 1.9, 0); ctx.lineTo(-s * 0.42, -s * 0.42);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else if (kind === 'leaf') {
+        const s = p.size * 1.15;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot ?? 0);
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s * 0.65, s * 1.25, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      } else if (kind === 'shard') {
+        const s = p.size * 1.3;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot ?? 0);
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = '#6c563f';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(0, -s); ctx.lineTo(s * 0.9, s * 0.5); ctx.lineTo(-s * 0.7, s * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (kind === 'puff') {
+        circle(p.x, p.y, p.size * (1.45 - 0.45 * fade), p.color, 0, true, fade * 0.52);
+      }
+    }
   }
 
   function drawOverlay(state, fx) {
@@ -1749,23 +2092,61 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     const broken = state.phase === PHASE.GAME_OVER && fx.shatter && !fx.tea?.reduced
       ? clamp((fx.shatter.age - 0.9) / 0.4, 0, 1) : 1;
     if (copy && broken > 0) {
+      const isOver = Boolean(copy.score);
       ctx.save();
       ctx.globalAlpha = broken;
-      ctx.fillStyle = 'rgba(12,27,24,.67)';
+      // Heirloom cream-parchment teacup coaster medallion with double antique brass filigree.
+      ctx.shadowColor = 'rgba(18, 12, 6, 0.36)';
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 7;
+      const med = ctx.createRadialGradient(CX - 48, CY - 56, 20, CX, CY, 194);
+      med.addColorStop(0, 'rgba(253, 249, 238, 0.96)');
+      med.addColorStop(0.75, 'rgba(246, 237, 216, 0.95)');
+      med.addColorStop(1, 'rgba(232, 218, 188, 0.94)');
+      ctx.fillStyle = med;
       ctx.beginPath();
-      ctx.arc(CX, CY, 191, 0, TAU);
+      ctx.arc(CX, CY, 192, 0, TAU);
       ctx.fill();
-      circle(CX, CY, 190, '#c2dbb3', 1, false, 0.42);
-      text(copy.heading, CX, CY - 58, 14, copy.score ? '#ffcf8a' : '#d3e9d9', 'center', 'ui-monospace,monospace');
-      if (copy.score) {
-        fitted(copy.title.toUpperCase(), CX, CY - 22, 26, '#f5dfb6', 340);
-        fitted(copy.line(state), CX, CY + 12, 14, '#d1dec8', 330, 'Georgia,serif', 'italic ');
-        text(copy.score(state), CX, CY + 42, 15, '#f1e4c4');
-        text(copy.hint, CX, CY + 72, 13, '#bad8c9', 'center', 'ui-monospace,monospace');
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = isOver ? '#a44332' : '#b78934';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      circle(CX, CY, 184, isOver ? '#c46c56' : '#c69d4c', 1.1, false, 0.72);
+      // Four tiny brass compass diamonds on the medallion frame.
+      ctx.fillStyle = isOver ? '#a44332' : '#b78934';
+      for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+        const d = polar(184, a);
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 2.8, 0, TAU);
+        ctx.fill();
+      }
+      // Subtle botanical rule divider beneath the heading.
+      ctx.strokeStyle = isOver ? 'rgba(164, 67, 50, 0.35)' : 'rgba(183, 137, 52, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(CX - 72, CY - 42);
+      ctx.lineTo(CX + 72, CY - 42);
+      ctx.stroke();
+
+      text(copy.heading, CX, CY - 60, 12.5, isOver ? '#923022' : '#7b551a', 'center', MONO, 'bold ');
+      if (isOver) {
+        fitted(copy.title.toUpperCase(), CX, CY - 18, 24, '#1b3529', 326, 'Georgia,serif', 'bold ');
+        fitted(copy.line(state), CX, CY + 14, 14, '#54422c', 320, 'Georgia,serif', 'italic ');
+        text(copy.score(state), CX, CY + 45, 16, '#18372a', 'center', 'Georgia,serif', 'bold ');
+        ctx.fillStyle = '#294c3b';
+        cardPath(CX - 118, CY + 66, 236, 28, 14);
+        ctx.fill();
+        text(copy.hint, CX, CY + 80, 11.5, '#f8eed5', 'center', MONO, 'bold ');
       } else {
-        text(copy.title, CX, CY - 10, 30, '#f5dfb6');
-        text(copy.line(state), CX, CY + 31, 15, '#d1dec8');
-        text(copy.hint, CX, CY + 63, 13, '#bad8c9', 'center', 'ui-monospace,monospace');
+        text(copy.title, CX, CY - 8, 30, '#18372a', 'center', 'Georgia,serif', 'bold ');
+        text(copy.line(state), CX, CY + 31, 15, '#4b4535', 'center', 'Georgia,serif', 'italic ');
+        if (copy.hint) {
+          ctx.fillStyle = '#294c3b';
+          cardPath(CX - 126, CY + 55, 252, 30, 15);
+          ctx.fill();
+          text(copy.hint, CX, CY + 70, 12, '#f8eed5', 'center', MONO, 'bold ');
+        }
       }
       ctx.restore();
     }
@@ -1839,9 +2220,21 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       trackAim(state, dt);
       const reduced = !!fx.tea?.reduced;
       const over = state.phase === PHASE.GAME_OVER;
-      // The porcelain remembers: the whole cup, or at the end of a pot its pieces.
-      if (over) porcelain.drawShattered(state, fx.shatter?.age ?? Infinity, reduced);
-      else porcelain.drawCup();
+      const havoc = havocInProgress(state);
+      const grind = grindInProgress(state);
+      const manager = managerInProgress(state);
+      const cupStyle = {
+        mode: state.mode,
+        tea: state.tea,
+        havoc: !!havoc,
+        grind: !!grind,
+        manager: !!manager,
+        quality: renderer.quality,
+        scale: canvas.width / W,
+      };
+      // The porcelain remembers: the sculpted heirloom bone-china cup, or at the end its shards.
+      if (over) porcelain.drawShattered(state, fx.shatter?.age ?? Infinity, reduced, cupStyle);
+      else porcelain.drawCup(cupStyle);
       const happening = strange?.kind ?? null;
       const breathing = happening === 'breathing' ? strange.breathing : null;
       if (fx.tea) tea.paint(fx.tea, state, { quality: renderer.quality, scale: canvas.width / W, breathing });
@@ -1851,9 +2244,6 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
         porcelain.drawFractures(state, fx, cup);
         porcelain.drawWarning(state, cup);
       }
-      const havoc = havocInProgress(state);
-      const grind = grindInProgress(state);
-      const manager = managerInProgress(state);
       const boss = grind || manager;
       const inPlay = !havoc && !boss && (state.phase === PHASE.PLAYING || state.phase === PHASE.PAUSED);
       const live = inPlay || !!havoc || !!boss;
@@ -1897,7 +2287,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       drawGlints(fx.glints ?? []);
       if (inPlay) drawRebounds(fx.rebounds ?? []);
       drawParticles(fx.particles);
-      if (havoc || boss) drawPopups(fx.popups ?? []);
+      if (inPlay || havoc || boss) drawPopups(fx.popups ?? []);
+      if (!over && !boss) drawAmbientSteam(reduced);
       if (happening === 'rewind') drawRewindTint(strange.rewind, reduced);
       ctx.restore();
       if (happening === 'rewind') drawRewindMark(strange.rewind);

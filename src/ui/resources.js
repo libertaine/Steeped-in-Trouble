@@ -14,9 +14,50 @@ import { crossingInProgress, TRAFFIC_ROWS } from '../gameplay/crossingStreet.js'
 
 const escape = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const svg = (body) => `<svg viewBox="0 0 48 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-export const cupIcon = svg('<path d="M8 15h28v16a14 14 0 0 1-28 0zM36 18h4a7 7 0 0 1 0 14h-4M5 47h35"/>');
-const cube = (full) => svg(`<path fill="${full ? '#fff1c4' : 'none'}" d="m24 5 18 10v22L24 47 6 37V15z"/><path d="m6 15 18 10 18-10M24 25v22" stroke="#ab9e7b"/>`);
-const mesh = svg('<path d="M7 17q17-14 34 0v8q-17 23-34 0zM24 36v13"/><path d="m11 16 22 15M18 13l20 13M9 24l16-11M15 30l18-17M22 34l18-15" stroke="#a9bacb" stroke-width="1"/>');
+
+/** Condition-aware porcelain teacup icon: clean ivory, cracked fissures, amber warning, or Kintsugi gold. */
+function cupIconFor(conditionId = 'stable', hasSeams = false) {
+  const crackPath = conditionId === 'cracked'
+    ? '<path d="M18 15l-3 7 4 5-2 6" stroke="#2c1910" stroke-width="1.9" stroke-linecap="round"/>'
+    : conditionId === 'critical'
+      ? '<path d="M16 15l-3 8 4 5-3 7M29 15l2 6-3 5 2 6" stroke="#ffae42" stroke-width="2.1" stroke-linecap="round"/>'
+      : conditionId === 'shattered'
+        ? '<path d="M14 15l5 16M30 15l-5 15M22 22l4 13" stroke="#ff9668" stroke-width="2" stroke-linecap="round"/>'
+        : '';
+  const goldPath = conditionId === 'reinforced' || hasSeams
+    ? '<path d="M27 16l-2 6 3 5-2 5" stroke="#ffd86b" stroke-width="1.9" stroke-linecap="round"/>'
+    : '';
+  const bodyFill = conditionId === 'critical' ? '#fae3c6' : '#f7f0dc';
+  const rimStroke = conditionId === 'reinforced' ? '#ffe08a' : '#c9a659';
+  return svg(
+    `<ellipse cx="22" cy="46.5" rx="18" ry="3.2" fill="#d9cca9" stroke="${rimStroke}" stroke-width="1.5"/>`
+    + `<path d="M35 19h4.5a6.5 6.5 0 0 1 0 13H35" stroke="#efe6ce" stroke-width="2.4"/>`
+    + `<path d="M8 15h28v15a14 14 0 0 1-28 0z" fill="${bodyFill}" stroke="#354e41" stroke-width="1.8"/>`
+    + `<ellipse cx="22" cy="15" rx="14" ry="3.4" fill="#a86a2a" stroke="${rimStroke}" stroke-width="1.6"/>`
+    + `<path d="M10 24q12 5 24 0" stroke="#53725b" stroke-width="1.5" opacity=".75"/>`
+    + goldPath + crackPath,
+  );
+}
+
+export const cupIcon = cupIconFor('stable', false);
+
+const cube = (full) => svg(
+  full
+    ? '<path fill="#fffbee" stroke="#a68a4c" stroke-width="1.6" d="m24 5 18 10-18 10L6 15z"/>'
+      + '<path fill="#efe3c2" stroke="#a68a4c" stroke-width="1.6" d="M6 15l18 10v22L6 37z"/>'
+      + '<path fill="#d8c89e" stroke="#a68a4c" stroke-width="1.6" d="M42 15 24 25v22l18-10z"/>'
+      + '<path d="m14 14 10 5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>'
+    : '<path fill="none" stroke="#859c90" stroke-width="1.8" stroke-dasharray="3 2" d="m24 5 18 10v22L24 47 6 37V15z"/>'
+      + '<path d="m6 15 18 10 18-10M24 25v22" stroke="#647c71" stroke-width="1.3"/>',
+);
+
+const mesh = svg(
+  '<path d="M24 36v13" stroke="#d5e2df" stroke-width="3" stroke-linecap="round"/>'
+  + '<path d="M7 18q17-12 34 0v6q-17 21-34 0z" fill="#233b32" stroke="#e4ece9" stroke-width="2"/>'
+  + '<path d="m11 17 22 14M18 14l19 12M9 24l16-10M15 30l18-16M22 33l17-14" stroke="#b6ccc6" stroke-width="1.15"/>'
+  + '<ellipse cx="24" cy="18" rx="17" ry="4" stroke="#e6c474" stroke-width="1.4"/>',
+);
+
 const seconds = (n) => `${Math.max(0, Math.ceil(n - 1e-6))}s`;
 const stat = (label, value) => ({ label, value: String(value) });
 const inventory = (kind, label, current, capacity, note = '') => ({ kind, label, current, capacity, note, value: `${current}/${capacity}` });
@@ -75,7 +116,14 @@ function illustration(item) {
   const { kind, current: n, capacity: cap } = item;
   if (kind === 'milk') {
     const height = 28 * Math.min(1, Math.max(0, n / cap));
-    return svg(`<defs><clipPath id="hud-jug"><path d="M12 14h21l4 29Q24 51 9 43z"/></clipPath></defs><rect x="7" y="${46 - height}" width="32" height="${height}" fill="#d4ecff" stroke="none" clip-path="url(#hud-jug)"/><path d="M12 14 7 8h26v6l4 29Q24 51 9 43zM36 17h5q9 12-3 18M12 5h20"/>`);
+    return svg(
+      '<defs><clipPath id="hud-jug"><path d="M12 14h21l4 29Q24 51 9 43z"/></clipPath></defs>'
+      + '<path d="M12 14 7 8h26v6l4 29Q24 51 9 43z" fill="#223b32" stroke="none"/>'
+      + `<rect x="7" y="${46 - height}" width="32" height="${height}" fill="#f7f1e0" stroke="none" clip-path="url(#hud-jug)"/>`
+      + (height > 2 ? `<ellipse cx="23" cy="${46 - height}" rx="12" ry="2.2" fill="#ffffff" stroke="none" clip-path="url(#hud-jug)"/>` : '')
+      + '<path d="M12 14 7 8h26v6l4 29Q24 51 9 43zM36 17h5q9 12-3 18" stroke="#e4dbc4" stroke-width="1.9"/>'
+      + '<path d="M12 14h21" stroke="#c9a659" stroke-width="1.5"/>',
+    );
   }
   if (kind === 'sugar') return `<span class="resource-cubes" aria-hidden="true">${n > 4 ? `${cube(true)}×${n}` : Array.from({ length: Math.max(1, n) }, () => cube(n > 0)).join('')}</span>`;
   return `<span class="resource-strainer" aria-hidden="true">${mesh}<span class="catch-pips">${n > 8 ? `×${n}` : '<i></i>'.repeat(n)}</span></span>`;
@@ -88,8 +136,6 @@ export function createResources(doc) {
   const announcements = [];
   function announceNext() {
     const region = doc.getElementById('resourceAnnouncement');
-    // Clear in a separate task so repeated identical messages are new live-
-    // region updates. Queue same-frame events instead of collapsing them.
     region.textContent = '';
     doc.defaultView.setTimeout(() => {
       region.textContent = announcements[0];
@@ -110,7 +156,8 @@ export function createResources(doc) {
       const v = resourceView(s, text);
       if (root.dataset.normal !== String(v.normal)) root.dataset.normal = String(v.normal);
       if (root.dataset.condition !== v.condition.id) root.dataset.condition = v.condition.id;
-      write('resourceCupIcon', v.normal ? cupIcon : '', true);
+      const hasSeams = !!s.porcelain?.fractures?.some((f) => f.kind === 'seam');
+      write('resourceCupIcon', v.normal ? cupIconFor(v.condition.id, hasSeams) : '', true);
       write('resourceTitle', v.title);
       write('spillMargin', v.normal ? v.margin : 'Normal pot suspended');
       write('resourceProgressLabel', v.progress ? `${v.progressLabel} ${v.progress.map((n) => Math.round(n)).join('/')}` : '');
@@ -138,10 +185,9 @@ export function createResources(doc) {
       }[event.type];
       if (!feedback) return;
       const el = doc.getElementById(`resource${feedback[0]}`);
-      // Browser animation owns only a brief visual cue, never resource state.
       if (!doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         el.getAnimations?.().forEach((animation) => animation.cancel());
-        el.animate?.([{ backgroundColor: '#587064' }, { backgroundColor: 'transparent' }], { duration: 220 });
+        el.animate?.([{ backgroundColor: 'rgba(218, 178, 96, 0.34)' }, { backgroundColor: 'transparent' }], { duration: 260 });
       }
       announcements.push(feedback[1]);
       if (announcements.length === 1) announceNext();

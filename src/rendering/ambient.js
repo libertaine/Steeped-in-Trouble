@@ -2110,8 +2110,10 @@ export function createColony({ random = createRandom(), tuning = AMBIENT } = {})
 const CRUMB_POINTS = 7; // corners of a crumb's irregular outline
 
 const BODY = '#7a4a2c';
-const LEGS = '#5e3820';
-const SHINE = '#b07a4e';
+const BODY_SHADE = '#442412';
+const LEGS = '#2c160a';
+const SHINE = '#d49a60';
+const ANT_SHADOW = 'rgba(28, 18, 9, 0.28)';
 const LEG_REACH = [3.8, 0.5, -4.2]; // resting foot positions along the body: front, middle, rear
 
 /**
@@ -2123,9 +2125,23 @@ export function drawAnt(ctx, { x, y, heading, gait = 0, moving = true, twitch = 
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(heading);
+  // Subtle tabletop contact shadow under the body (computed in local frame to keep single ctx.save).
+  if (quality !== 'low') {
+    const ch = Math.cos(heading), sh = Math.sin(heading);
+    const ox = 0.7 * ch + 1.0 * sh;
+    const oy = -0.7 * sh + 1.0 * ch;
+    ctx.fillStyle = ANT_SHADOW;
+    ctx.beginPath();
+    ctx.ellipse(-3.9 + ox, oy, 2.9, 2.0, 0, 0, TAU);
+    ctx.moveTo(1.2 + ox, oy);
+    ctx.ellipse(0.2 + ox, oy, 1.4, 1.0, 0, 0, TAU);
+    ctx.moveTo(4.6 + ox, oy);
+    ctx.ellipse(3.6 + ox, oy, 1.2, 1.1, 0, 0, TAU);
+    ctx.fill();
+  }
   ctx.strokeStyle = LEGS;
   ctx.lineCap = 'round';
-  ctx.lineWidth = 0.9;
+  ctx.lineWidth = 0.95;
   const swing = moving ? Math.sin(gait) : 0;
   ctx.beginPath();
   // Three legs a side from the thorax, front ones reaching forward and rear
@@ -2163,18 +2179,23 @@ export function drawAnt(ctx, { x, y, heading, gait = 0, moving = true, twitch = 
   ctx.ellipse(3.7, 0, 1.3, 1.25, 0, 0, TAU); // head
   ctx.fill();
   if (quality !== 'low') {
+    ctx.strokeStyle = BODY_SHADE;
+    ctx.lineWidth = 0.55;
+    ctx.stroke();
     ctx.fillStyle = SHINE;
-    ctx.globalAlpha = 0.45;
+    ctx.globalAlpha = 0.58;
     ctx.beginPath();
-    ctx.ellipse(-4.3, -0.8, 1.2, 0.6, -0.2, 0, TAU);
+    ctx.ellipse(-4.3, -0.75, 1.25, 0.62, -0.2, 0, TAU);
+    ctx.moveTo(4.1, -0.45);
+    ctx.ellipse(3.5, -0.45, 0.55, 0.35, -0.2, 0, TAU);
     ctx.fill();
   }
   ctx.restore();
 }
 
-const CRUMB = '#c99a5b';
-const CRUMB_SHADE = '#9c6f3c';
-const CRUMB_LIGHT = '#e8c88f';
+const CRUMB = '#b97e38';
+const CRUMB_SHADE = '#6e4214';
+const CRUMB_LIGHT = '#f6d898';
 
 /**
  * Paint a crumb at (x, y), turned by `angle`, at `alpha`: a small irregular
@@ -2216,10 +2237,10 @@ export function drawCrumb(ctx, { x, y, angle = 0, alpha = 1, shape = null }, { q
 }
 
 const SUGAR = '#fbf7ee';
-const SUGAR_SIDE = '#d9cfbd';
-const SUGAR_EDGE = '#b5a993';
-const SUGAR_GRAIN = '#e4dccd';
-const SUGAR_SHADOW = '#3b2a1c';
+const SUGAR_SIDE = '#cbbca0';
+const SUGAR_EDGE = '#8d7d62';
+const SUGAR_GRAIN = '#e0d3bc';
+const SUGAR_SHADOW = '#2d1c0d';
 const DEPTH_X = 1.1, DEPTH_Y = 2.4; // its sides show toward the bottom right: light from the top left
 // Sugar grains on the top face, in the cube's own frame (shares of its half side): x, y.
 const GRAINS = Object.freeze([-0.45, -0.3, 0.3, 0.2, -0.1, 0.5, 0.55, -0.5]);

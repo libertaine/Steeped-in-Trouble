@@ -55,13 +55,22 @@ export function createRunPainter(ctx, { text, circle, highQuality, compact }) {
     else ctx.rect(x, y, w, h);
   }
 
-  function panel(x, y, w, h, edge = '#e8c77a', fill = '#10271ee8') {
+  function panel(x, y, w, h, edge = '#c89b3c', fill = '#153227f0') {
     ctx.save();
+    ctx.shadowColor = 'rgba(14, 18, 14, 0.32)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 5;
     ctx.fillStyle = fill;
     roundRect(x, y, w, h, 14);
     ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
     ctx.strokeStyle = edge;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(232, 199, 122, 0.35)';
+    ctx.lineWidth = 1;
+    roundRect(x + 5, y + 5, w - 10, h - 10, 10);
     ctx.stroke();
     ctx.restore();
   }
@@ -70,14 +79,14 @@ export function createRunPainter(ctx, { text, circle, highQuality, compact }) {
 
   function drawSky(time) {
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
-    sky.addColorStop(0, '#1f3d3f');
-    sky.addColorStop(0.65, '#4d7a70');
-    sky.addColorStop(1, '#b9c99a');
+    sky.addColorStop(0, '#2a5252');
+    sky.addColorStop(0.55, '#6a9685');
+    sky.addColorStop(1, '#ebd49d');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
-    // A low, friendly sun.
-    circle(760, 170, 46, '#f6dc9a', 0, true, 0.85);
-    circle(760, 170, 70, '#f6dc9a', 0, true, 0.12 + 0.03 * Math.sin(time * 1.5));
+    // Warm golden-hour parlor sun.
+    circle(760, 168, 46, '#ffe5a3', 0, true, 0.9);
+    circle(760, 168, 76, '#ffe5a3', 0, true, 0.14 + 0.03 * Math.sin(time * 1.5));
   }
 
   function drawClouds(distance) {
@@ -518,6 +527,21 @@ export function createRunPainter(ctx, { text, circle, highQuality, compact }) {
       ctx.beginPath();
       ctx.ellipse(foot.x + 3, foot.y, 6, 3.5, 0, 0, Math.PI * 2);
       ctx.fill();
+    }
+    // Hero crimson cape billowing behind the running spoon (unifies with Title Hero & teacup ribbon).
+    if (!scorched) {
+      const flutter = Math.sin(time * 14) * 3.5;
+      ctx.fillStyle = '#c94032';
+      ctx.strokeStyle = '#681a14';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-2, -37);
+      ctx.quadraticCurveTo(-18, -33 + flutter * 0.5, -26, -21 + flutter);
+      ctx.lineTo(-14, -18 + flutter * 0.4);
+      ctx.quadraticCurveTo(-8, -28, -2, -32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     }
     // The handle, and two little arms pumping.
     ctx.strokeStyle = SILVER;
