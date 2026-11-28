@@ -28,9 +28,11 @@ All notable changes to this project are documented here. The project uses
   ants have the same room to appear. The Easy Touch hint uses the main ink.
 - Gameplay, balance, controls, saves (schema 6), records and analytics are
   unchanged from 0.23.0. Saved pots and records continue in both directions.
-- Two browser tests were corrected: the Tea Break header test checks its
-  one-row layout instead of a fixed height, and a Crossing the Street test waits
-  until the result accepts Enter.
+- Four browser tests were corrected: the Tea Break header test checks its
+  one-row layout instead of a fixed height, a Crossing the Street test waits
+  until the result accepts Enter, a Training Cup test installs its test clock
+  before opening training from the Tea Break, and a held-input Other Jobs test
+  lets the cup run one frame before pausing.
 - 0.24.0 was intentionally skipped after a roadmap change. There is no 0.24.0
   release or tag.
 
