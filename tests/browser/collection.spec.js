@@ -124,7 +124,12 @@ test('clearing a saved pot from the initial Tea Break restores the first-cup cho
 
 test('held input from a collection or practice never becomes steam or teacup steering', async ({ page, problems }) => {
   await openGame(page, '&seed=42');
-  await page.locator('#mainBtn').click(); await page.evaluate(() => window.__TEACUP__.game.pause());
+  await page.locator('#mainBtn').click();
+  // Every playing frame stores the angle in [0, 2π), so the first one turns the start angle -π/2
+  // into 3π/2 without moving the spoon. Let it run before pausing; otherwise the comparison below
+  // depends on whether a frame happened to land between the click and the pause.
+  await page.waitForFunction(() => window.__TEACUP__.game.state.angle >= 0);
+  await page.evaluate(() => window.__TEACUP__.game.pause());
   await openCollection(page, 'menu');
   await page.keyboard.down('ArrowLeft'); await page.keyboard.down('Space');
   await page.locator('[data-job="crossingStreet"]').click();
