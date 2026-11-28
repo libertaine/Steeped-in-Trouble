@@ -50,8 +50,14 @@ test('title and instructions offer optional training; Escape restores an existin
   await page.keyboard.press('Escape'); await page.locator('#closeBreak').click();
   await page.locator('#mainBtn').click(); await checkpointRound(page);
   const before = await page.evaluate(() => ({ state: structuredClone(window.__TEACUP__.game.state), rng: window.__TEACUP__.game.exportRandom(), saved: localStorage.getItem('steeped-in-trouble:pot-save') }));
-  await page.locator('#menuBtn').click(); await page.locator('#breakTrainingBtn').click();
-  await trainingClock(page); await move(page); await steam(page); await milk(page); await sugar(page); await practice(page);
+  // Install the training clock before opening training, as startTraining does. The game loop only
+  // follows the fake clock after its already-scheduled native frame fires, which happens during
+  // the click. Installed after the click, the first held key relied on the next native frame
+  // landing within about 20 ms of the Tea Break closing.
+  await page.locator('#menuBtn').click(); await trainingClock(page);
+  await page.locator('#breakTrainingBtn').click(); await page.clock.runFor(50);
+  await expect(page.locator('#trainingHeading')).toHaveText('FIRST, THE SPOON.');
+  await move(page); await steam(page); await milk(page); await sugar(page); await practice(page);
   await page.locator('#trainingStart').click(); await page.clock.runFor(50);
   const after = await page.evaluate(() => ({ state: structuredClone(window.__TEACUP__.game.state), rng: window.__TEACUP__.game.exportRandom(), saved: localStorage.getItem('steeped-in-trouble:pot-save') }));
   // A reading's presentation clock can advance after returning, but no pot decision is made.
