@@ -213,7 +213,7 @@ export function createEffects({ random = Math.random } = {}) {
     fx.whisper = null;
   }
 
-  function burst(count, radius, angle, color, life, speed = 1, [sizeMin, sizeMax] = [1, 3.3]) {
+  function burst(count, radius, angle, color, life, speed = 1, [sizeMin, sizeMax] = [1, 3.3], kind = 'droplet') {
     for (let i = 0; i < count; i++) {
       const p = toCanvasPoint(radius(), angle());
       const lifetime = typeof life === 'function' ? life() : life;
@@ -226,6 +226,9 @@ export function createEffects({ random = Math.random } = {}) {
         life: lifetime,
         color: typeof color === 'function' ? color(i) : color,
         size: rnd(sizeMin, sizeMax),
+        kind,
+        rot: rnd(0, TAU),
+        vrot: rnd(-6, 6),
       });
     }
   }
@@ -284,6 +287,7 @@ export function createEffects({ random = Math.random } = {}) {
         x: x + rnd(-spread, spread), y: y + rnd(-spread * 0.6, spread * 0.6),
         vx: rnd(-40, 40) * speed, vy: rnd(-70, -10) * speed, time: life, life,
         color: ['#b08a6a', '#d8c0a8', '#8a6a52', '#e8dccb'][i % 4], size: rnd(3, 8),
+        kind: 'puff', rot: rnd(0, TAU), vrot: rnd(-2, 2),
       });
     }
   }
@@ -302,7 +306,7 @@ export function createEffects({ random = Math.random } = {}) {
   /** Spoon sparkles: silver, or gold. */
   function spoonBurst(count, angle, colors, speed = 1.4) {
     burst(count, () => SPOON_RADIUS + rnd(-10, 6), () => angle + rnd(-0.08, 0.08),
-      (i) => colors[i % colors.length], () => rnd(0.4, 1.1), speed);
+      (i) => colors[i % colors.length], () => rnd(0.4, 1.1), speed, [1.2, 3.2], 'spark');
   }
 
   const handlers = {
@@ -436,7 +440,11 @@ export function createEffects({ random = Math.random } = {}) {
       golden = null;
       const big = event.reward === 'jackpot';
       burst(big ? 70 : 36, () => event.radius + rnd(-8, 8), () => event.angle + rnd(-0.06, 0.06),
-        (i) => (i % 3 ? GOLD : '#fff8e2'), () => rnd(0.5, big ? 1.6 : 1.1), big ? 3 : 2);
+        (i) => (i % 3 ? GOLD : '#fff8e2'), () => rnd(0.5, big ? 1.6 : 1.1), big ? 3 : 2, [1.6, 3.8], 'spark');
+      if (event.points) popup(`+${event.points}`, event.radius, event.angle, GOLD, 1.15);
+      else if (event.reward === 'goldenSpoon') popup('GOLDEN SPOON!', event.radius, event.angle, GOLD, 1.2);
+      else if (event.reward === 'life') popup('+1 CUP', event.radius, event.angle, '#a5e8bc', 1.15);
+      else if (event.reward === 'sugar') popup('+1 SUGAR', event.radius, event.angle, '#fff0b2', 1.15);
       say(GOLDEN_WORDS[event.reward](event), { color: GOLD, life: big ? 4.5 : 3.4 });
     },
     goldenGone({ radius, angle }) {
@@ -528,10 +536,11 @@ export function createEffects({ random = Math.random } = {}) {
       fx.glints.push({ angle, time: 1.1, life: 1.1 });
       // The leaf breaks into fragments, and a little tea splashes off the mesh.
       burst(18, () => RIM - rnd(2, 10), () => angle + rnd(-0.06, 0.06),
-        (i) => (i % 2 ? '#dcb877' : '#819c6b'), () => rnd(0.5, 1.1), 1.4, [2, 4.2]);
+        (i) => (i % 2 ? '#dcb877' : '#819c6b'), () => rnd(0.5, 1.1), 1.4, [2, 4.2], 'leaf');
       burst(16, () => RIM - 2, () => angle + rnd(-0.12, 0.12), (i) => (i % 3 ? '#c98a45' : '#f0c070'),
-        () => rnd(0.4, 0.8), 2.4, [1.5, 3.4]);
-      burst(8, () => RIM + 4, () => angle + rnd(-0.3, 0.3), '#f4fbff', () => rnd(0.2, 0.5), 0.6);
+        () => rnd(0.4, 0.8), 2.4, [1.5, 3.4], 'droplet');
+      burst(8, () => RIM + 4, () => angle + rnd(-0.3, 0.3), '#f4fbff', () => rnd(0.2, 0.5), 0.6, [1.4, 3], 'spark');
+      popup('STRAINED!', RIM - 28, angle, '#eef7fa', 0.95);
       if (!strained) {
         strained = true;
         say('Caught by the tea strainer! It is ready again every cup.', { color: '#e4eef0' });
@@ -544,7 +553,8 @@ export function createEffects({ random = Math.random } = {}) {
       const calm = tea.liquid.reduced;
       fx.rebounds.push({ kind: 'bounce', angle, radius, time: 0.55, life: 0.55 });
       burst(calm ? 5 : 12, () => RIM - rnd(4, 16), () => angle + rnd(-0.07, 0.07), (i) => (i % 2 ? KARMA : '#fff4fb'),
-        () => rnd(0.3, 0.6), calm ? 0.5 : 1.3, [1, 2.4]);
+        () => rnd(0.3, 0.6), calm ? 0.5 : 1.3, [1.2, 2.8], 'spark');
+      popup('KARMA!', RIM - 28, angle, KARMA, 0.85);
       if (!explained.has('karma')) explainOnce('karma', 'INSTANT KARMA! The rim sends each leaf back once. If it returns: poof.', KARMA);
       else if (!fx.whisper && !queue.length && random() < 0.25) say(pick(KARMA_REMARKS), { color: KARMA, life: 1.6 });
     },
@@ -579,20 +589,20 @@ export function createEffects({ random = Math.random } = {}) {
       spoonBurst(18, angle, ['#b39a5a', '#e4f2ee'], 1);
       say('The gold wears off. Still a fine spoon.', { color: '#c9b27a', life: 2.6 });
     },
-    kill({ radius, angle, by, giggling = false }) {
+    kill({ radius, angle, by, sugar = false, giggling = false }) {
       if (by === 'wake') {
         // Churned out over the rim by the Silver Tornado.
         burst(14, () => radius + rnd(-4, 10), () => angle + rnd(-0.08, 0.08),
-          (i) => (i % 2 ? '#ffffff' : '#cfe6e8'), () => rnd(0.3, 0.7), 2);
+          (i) => (i % 2 ? '#ffffff' : '#cfe6e8'), () => rnd(0.3, 0.7), 2, [1.4, 3.4], 'droplet');
       } else if (by === 'splash') {
         burst(16, () => radius + rnd(-8, 8), () => angle + rnd(-0.07, 0.07),
-          (i) => (i % 2 ? GOLD : '#fff8e2'), () => rnd(0.3, 0.8), 1.6);
+          (i) => (i % 2 ? GOLD : '#fff8e2'), () => rnd(0.3, 0.8), 1.6, [1.5, 3.6], 'spark');
       } else {
         burst(9, () => radius + rnd(-8, 8), () => angle + rnd(-0.07, 0.07),
-          (i) => (i % 3 === 0 ? '#efe4b4' : '#b4dcc0'), () => rnd(0.25, 0.7));
+          (i) => (i % 3 === 0 ? '#f0de9e' : '#a8d4ad'), () => rnd(0.25, 0.7), 1.05, [1.6, 3.6], sugar ? 'spark' : 'leaf');
       }
       // A giggling leaf goes out laughing: a little extra teal confetti.
-      if (giggling) burst(8, () => radius + rnd(-6, 6), () => angle + rnd(-0.1, 0.1), () => SPORE_TEAL, () => rnd(0.3, 0.6), 1.3);
+      if (giggling) burst(8, () => radius + rnd(-6, 6), () => angle + rnd(-0.1, 0.1), () => SPORE_TEAL, () => rnd(0.3, 0.6), 1.3, [1.4, 3.2], 'spark');
     },
     discover({ id }) {
       fx.discovery = { id, time: 4, life: 4 };
@@ -601,11 +611,11 @@ export function createEffects({ random = Math.random } = {}) {
     },
     escape({ angle, lives = CONFIG.lives, fracture = null }) {
       fx.flash = 0.5;
-      burst(20, () => CONFIG.arena.rimRadius, () => angle + rnd(-0.1, 0.1), '#e6ad82', 0.7);
+      burst(20, () => CONFIG.arena.rimRadius, () => angle + rnd(-0.1, 0.1), '#e6ad82', 0.7, 1.1, [1.5, 3.5], 'droplet');
       // The porcelain answers: a flash along the new fracture, and a few flakes of glaze.
       if (fracture) fx.impacts.push({ id: fracture.id, time: 0.7, life: 0.7 });
-      burst(10, () => RIM + rnd(14, 44), () => angle + rnd(-0.05, 0.05), (i) => (i % 2 ? '#eee8ce' : '#8fae92'),
-        () => rnd(0.3, 0.7), 0.9, [1, 2.4]);
+      burst(10, () => RIM + rnd(14, 36), () => angle + rnd(-0.05, 0.05), (i) => (i % 2 ? '#f7f1e2' : '#d6c7aa'),
+        () => rnd(0.3, 0.7), 1.1, [1.6, 3.4], 'shard');
       if (lives >= CONFIG.lives) say('A chip in the glaze. The cup holds steady.', { color: '#e4eef0', life: 2.6 });
       else if (lives === CONFIG.lives - 1) say('The porcelain cracks.', { color: '#e6ad82', life: 2.4 });
       else if (lives === 1) say('STRUCTURAL FAILURE IMMINENT. One more spill and the cup breaks.', { color: AMBER, life: 3.6 });
@@ -614,8 +624,9 @@ export function createEffects({ random = Math.random } = {}) {
     mend({ id, angle, source }) {
       // Gold runs into the crack.
       fx.mends.push({ id, time: 1.6, life: 1.6 });
-      burst(26, () => RIM + rnd(-8, 46), () => angle + rnd(-0.06, 0.06), (i) => (i % 3 ? GOLD : '#fff8e2'),
-        () => rnd(0.5, 1.2), 0.8, [1, 2.6]);
+      burst(26, () => RIM + rnd(-8, 40), () => angle + rnd(-0.06, 0.06), (i) => (i % 3 ? GOLD : '#fff8e2'),
+        () => rnd(0.5, 1.2), 0.9, [1.4, 3.2], 'spark');
+      popup('KINTSUGI!', RIM - 20, angle, GOLD, 1.15);
       // The golden cube and the Perfect Brew announce their own rewards.
       if (source === 'goldenLeaf') say('Kintsugi: the crack is filled with gold. The cup is stronger for it.', { color: GOLD, life: 3.6 });
     },
@@ -1094,10 +1105,14 @@ export function createEffects({ random = Math.random } = {}) {
       }
 
       const { particles } = fx;
+      const drag = Math.exp(-dt * 1.4);
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx * dt;
         p.y += p.vy * dt;
+        p.vx *= drag;
+        p.vy *= drag;
+        if (p.vrot) p.rot = (p.rot ?? 0) + p.vrot * dt;
         p.time -= dt;
         if (p.time <= 0) particles.splice(i, 1);
       }

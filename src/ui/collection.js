@@ -8,34 +8,127 @@ const JOBS = {
   crossingStreet: ['Crossing the Street', "Why did the spoon cross the road? Nobody knows. But apparently, it's our problem now."],
 };
 
-// Small original Canvas vignettes, in the same ink and mint as the cup.
+// Full-color illustrated miniature tea-tin postcards for each adventure.
 function illustrate(canvas, id) {
   const c = canvas.getContext('2d');
-  c.lineWidth = 2; c.strokeStyle = '#b4e9cf'; c.fillStyle = '#b4e9cf';
-  const line = (x, y, x2, y2) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); };
-  const spoon = (x, y, angle = 0) => {
-    c.save(); c.translate(x, y); c.rotate(angle);
-    c.beginPath(); c.ellipse(0, -17, 7, 11, 0, 0, Math.PI * 2); c.stroke();
-    line(0, -6, 0, 23); c.restore();
+  const W = canvas.width, H = canvas.height;
+  const line = (x, y, x2, y2, color, width = 2) => {
+    c.strokeStyle = color; c.lineWidth = width; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
   };
+  const spoon = (x, y, angle = 0, scale = 1) => {
+    c.save(); c.translate(x, y); c.rotate(angle); c.scale(scale, scale);
+    line(0, -4, 0, 20, '#cfd8d4', 4.5);
+    line(-1, -4, -1, 18, '#ffffff', 1.4);
+    const g = c.createRadialGradient(-2, -16, 1, 0, -13, 12);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#d8e3df'); g.addColorStop(1, '#7a948c');
+    c.fillStyle = g; c.strokeStyle = '#253c32'; c.lineWidth = 1.6;
+    c.beginPath(); c.ellipse(0, -13, 7, 10.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#253c32';
+    c.beginPath(); c.arc(-2, -14, 1.2, 0, Math.PI * 2); c.arc(2.5, -14, 1.2, 0, Math.PI * 2); c.fill();
+    // Tiny crimson cape
+    c.fillStyle = '#993a41';
+    c.beginPath(); c.moveTo(-2, -2); c.lineTo(-14, 7); c.lineTo(-10, 12); c.lineTo(-1, 3); c.closePath(); c.fill();
+    c.restore();
+  };
+
+  c.save();
   if (id === 'teaRun') {
-    line(10, 69, 290, 69); spoon(91, 40, 0.5);
-    line(88, 62, 71, 69); line(88, 62, 106, 68);
-    c.strokeRect(185, 45, 23, 23); line(30, 30, 62, 30); line(40, 41, 63, 41);
-    c.fillText('TEA →', 234, 35);
+    const sky = c.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#365e57'); sky.addColorStop(0.65, '#89a78e'); sky.addColorStop(1, '#e8d7a6');
+    c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#fae1a2'; c.beginPath(); c.arc(255, 22, 14, 0, Math.PI * 2); c.fill();
+    // Cozy shop silhouettes
+    c.fillStyle = '#5c7c66'; c.fillRect(14, 28, 72, 42);
+    c.fillStyle = '#8b5c49'; c.fillRect(96, 36, 70, 34);
+    c.fillStyle = '#7b482e'; c.fillRect(210, 18, 78, 52);
+    c.fillStyle = '#1b3a2c'; c.fillRect(218, 24, 62, 14);
+    c.fillStyle = '#f6dc9a'; c.font = 'bold 8px ui-monospace,monospace'; c.textAlign = 'center';
+    c.fillText('TEA SHOP', 249, 34);
+    c.fillStyle = '#ffe9a8'; c.fillRect(240, 44, 18, 26);
+    c.fillStyle = '#bdb79d'; c.fillRect(0, 70, W, 20);
+    c.fillStyle = '#2d3b37'; c.fillRect(0, 81, W, 9);
+    // Sugar cube obstacle
+    c.fillStyle = '#fff9eb'; c.strokeStyle = '#a48d61'; c.lineWidth = 1.5;
+    c.fillRect(172, 50, 20, 20); c.strokeRect(172, 50, 20, 20);
+    line(178, 57, 180, 57, '#3a2a20', 2); line(185, 57, 187, 57, '#3a2a20', 2);
+    // Sprinting spoon
+    line(82, 62, 69, 69, '#c7d2ce', 2.4); line(82, 62, 96, 68, '#c7d2ce', 2.4);
+    c.fillStyle = '#d94538'; c.fillRect(63, 67, 8, 4); c.fillRect(93, 66, 8, 4);
+    spoon(84, 42, 0.32, 0.95);
+    line(36, 34, 60, 34, '#fff8e2', 1.5); line(42, 43, 62, 43, '#fff8e2', 1.2);
   } else if (id === 'dailyPour') {
-    for (const x of [80, 134]) { c.beginPath(); c.arc(x, 63, 18, 0, Math.PI * 2); c.stroke(); }
-    line(80, 63, 108, 34); line(108, 34, 134, 63); line(80, 63, 134, 63); spoon(110, 22, 0.35);
-    c.strokeRect(199, 18, 32, 14); line(173, 39, 190, 28); line(247, 67, 247, 42); c.strokeRect(235, 30, 29, 13);
+    const sky = c.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#9fc4b6'); sky.addColorStop(1, '#f4e6be');
+    c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#8fa974'; c.fillRect(0, 54, W, 20);
+    c.fillStyle = '#47615a'; c.fillRect(0, 72, W, 18);
+    // House & mailbox
+    c.fillStyle = '#d29b70'; c.fillRect(184, 24, 72, 34);
+    c.fillStyle = '#52695c'; c.beginPath(); c.moveTo(176, 26); c.lineTo(220, 8); c.lineTo(264, 26); c.closePath(); c.fill();
+    c.fillStyle = '#365a52'; c.fillRect(212, 34, 16, 24);
+    c.fillStyle = '#6c5c46'; c.fillRect(246, 54, 4, 18);
+    c.fillStyle = '#3e6e65'; c.fillRect(236, 46, 22, 11);
+    line(252, 47, 252, 39, '#c95e42', 2.4);
+    // Bicycle & spoon rider
+    for (const wx of [76, 128]) {
+      c.strokeStyle = '#1b362e'; c.lineWidth = 3.5;
+      c.beginPath(); c.arc(wx, 67, 15, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#c8d7c5'; c.lineWidth = 1.2;
+      c.beginPath(); c.arc(wx, 67, 12, 0, Math.PI * 2); c.stroke();
+    }
+    line(76, 67, 102, 42, '#dca954', 3); line(102, 42, 128, 67, '#dca954', 3); line(76, 67, 128, 67, '#dca954', 2.6);
+    line(128, 67, 116, 36, '#dca954', 3);
+    spoon(100, 32, 0.24, 0.85);
+    // Flying newspaper
+    c.save(); c.translate(166, 28); c.rotate(-0.28);
+    c.fillStyle = '#fff9e8'; c.strokeStyle = '#243a31'; c.lineWidth = 1.3;
+    c.fillRect(-13, -7, 26, 14); c.strokeRect(-13, -7, 26, 14);
+    line(-9, -2, 9, -2, '#243a31', 1.6); line(-9, 3, 6, 3, '#6b8072', 1);
+    c.restore();
   } else if (id === 'biscuitBreakout') {
-    c.strokeStyle = '#e3c486';
-    for (let r = 0; r < 2; r++) for (let x = 0; x < 6; x++) c.strokeRect(37 + x * 39, 8 + r * 18, 32, 13);
-    c.strokeStyle = '#b4e9cf'; c.strokeRect(166, 52, 9, 9); line(170, 49, 186, 35); spoon(130, 73, Math.PI / 2);
+    c.fillStyle = '#7a5034'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#1f4d42'; c.fillRect(10, 6, W - 20, H - 12);
+    c.fillStyle = 'rgba(255,255,255,0.06)';
+    for (let x = 10; x < W - 10; x += 28) c.fillRect(x, 6, 14, H - 12);
+    for (let y = 6; y < H - 6; y += 28) c.fillRect(10, y, W - 20, 14);
+    const tones = ['#dfb06b', '#6d4126', '#f0d69b'];
+    for (let r = 0; r < 2; r++) {
+      for (let col = 0; col < 6; col++) {
+        c.fillStyle = tones[(r + col) % 3];
+        c.strokeStyle = '#53351d'; c.lineWidth = 1.2;
+        c.fillRect(24 + col * 43, 12 + r * 18, 36, 13);
+        c.strokeRect(24 + col * 43, 12 + r * 18, 36, 13);
+      }
+    }
+    // Sugar cube & spoon paddle
+    c.fillStyle = '#fffdf4'; c.strokeStyle = '#a48d61'; c.lineWidth = 1.2;
+    c.fillRect(166, 48, 10, 10); c.strokeRect(166, 48, 10, 10);
+    line(171, 46, 186, 33, '#ffe49e', 1.5);
+    const g = c.createLinearGradient(110, 74, 175, 74);
+    g.addColorStop(0, '#8ba39d'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, '#8ba39d');
+    c.fillStyle = g; c.strokeStyle = '#253c32'; c.lineWidth = 1.3;
+    c.beginPath(); c.ellipse(142, 74, 30, 6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
   } else {
-    for (const y of [18, 44, 70]) for (let x = 14; x < 290; x += 35) line(x, y, x + 16, y);
-    c.strokeStyle = '#e3c486'; c.strokeRect(58, 23, 45, 14); c.strokeRect(207, 51, 53, 14);
-    c.strokeStyle = '#b4e9cf'; spoon(149, 50, 0.2); c.fillText('TEA', 248, 12);
+    // Crossing the Street
+    c.fillStyle = '#2e6b54'; c.fillRect(0, 0, W, 18);
+    c.fillStyle = '#f5edd6'; c.fillRect(92, 3, 116, 12);
+    c.fillStyle = '#2e6b54'; c.font = 'bold 8px Georgia,serif'; c.textAlign = 'center';
+    c.fillText('STEEP STREET TEAS', 150, 12);
+    c.fillStyle = '#384042'; c.fillRect(0, 18, W, 58);
+    c.fillStyle = '#527e49'; c.fillRect(0, 44, W, 10);
+    c.fillStyle = '#c4baa3'; c.fillRect(0, 76, W, 14);
+    for (const y of [31, 65]) for (let x = 10; x < W; x += 32) line(x, y, x + 15, y, '#efe7cf', 1.6);
+    // Cars & milk truck
+    c.fillStyle = '#d9534a'; c.fillRect(42, 22, 42, 16); c.fillStyle = '#9cc9d6'; c.fillRect(70, 25, 8, 10);
+    c.fillStyle = '#fbfbf6'; c.fillRect(190, 56, 62, 16); c.fillStyle = '#3a6ea5'; c.fillRect(236, 56, 18, 16);
+    c.fillStyle = '#1f2526'; c.beginPath(); c.arc(204, 62, 3, 0, Math.PI * 2); c.arc(218, 66, 3.5, 0, Math.PI * 2); c.fill();
+    spoon(146, 54, 0.12, 0.72);
   }
+  // Engraved vintage frame border
+  c.strokeStyle = '#b18f4b'; c.lineWidth = 2;
+  c.strokeRect(1, 1, W - 2, H - 2);
+  c.restore();
 }
 
 export function createCollectionUI({ doc, sessions, progress, presentation, settleInput, getMode = () => undefined, onActivate = () => {}, onOpen = () => {} }) {

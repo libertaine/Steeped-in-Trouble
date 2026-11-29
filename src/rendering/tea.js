@@ -1394,8 +1394,44 @@ export function createTeaPainter(main) {
       ctx.globalAlpha = h.alpha * (1 + 0.3 * Math.sin(t * 0.7 + h.r) + 0.4 * liquid.agitation) * (1 + 2.2 * liquid.choco);
       ctx.drawImage(highlightSprites[i], p.x - h.size, p.y - h.size, h.size * 2, h.size * 2);
     });
+    // Curved parlor window-pane specular arc gliding across the sunlit upper-left meniscus.
+    if (detail.bloom) {
+      const sway = liquid.reduced ? 0 : 0.06 * Math.sin(t * 0.42);
+      ctx.strokeStyle = '#fff5dc';
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.085 + 0.03 * liquid.choco;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(CX, CY, RIM - 28, -2.55 + sway, -2.02 + sway);
+      ctx.stroke();
+      ctx.globalAlpha = 0.06 + 0.02 * liquid.choco;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(CX, CY, RIM - 44, -2.42 - sway, -2.14 - sway);
+      ctx.stroke();
+    }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /** Submerged antique porcelain cup-bottom floral mark, faintly visible through translucent tea. */
+  function drawCupBottomMedallion(liquid) {
+    const clarity = clamp(1 - liquid.choco * 1.15 - liquid.milkiness * 0.75, 0, 1);
+    if (clarity <= 0.05) return;
+    ctx.save();
+    ctx.globalAlpha = 0.045 * clarity;
+    ctx.strokeStyle = '#f3ddb0';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU;
+      const p0 = polar(10, a);
+      const p1 = polar(28, a);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /** Recolour the tea, keeping its light and shade, so the leaves stay readable. */
@@ -1564,6 +1600,7 @@ export function createTeaPainter(main) {
         ctx.globalAlpha = 1;
       }
       drawBlobs(liquid);
+      drawCupBottomMedallion(liquid);
       drawStrands(liquid, false);
       if (detail.bloom) {
         // Paint the light currents on their own layer, then add it back twice:

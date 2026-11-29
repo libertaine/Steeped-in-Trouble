@@ -3,6 +3,42 @@
 All notable changes to this project are documented here. The project uses
 [semantic versioning](https://semver.org/).
 
+## [0.25.0] - 2026-11-28 — The Heirloom Parlor
+
+- Redrew the game's presentation as an heirloom parlor tabletop. The title
+  screen has new medallion artwork and refined tea-tin lettering. The cup and
+  saucer are bone china, with a glaze for each mode, Hot Chocolate Havoc and
+  each boss; cracks, seams, chips, the Golden Leaf and the shatter match it.
+- Restyled the tea leaves, which gain a warm ring as they near the rim, the
+  teaspoon and its crimson ribbon, steam shots, particles and popups. The
+  tea has a soft highlight, and discovery, chapter, tea and fortune cards are
+  parchment. A revealed reading links its leaves with faint threads in the
+  fortune's colour. On High graphics without reduced motion, faint steam rises
+  above the cup. Ants cast a small shadow except on Low graphics.
+- Restyled The Daily Grind and The Mycelium Manager. The Grind's warning
+  wedges keep their existing size and timing.
+- The HUD, upgrade and restock choices, reading panel, Tea Break, controls and
+  The Spoon's Other Jobs use parchment and brass. The HUD cup icon shows the
+  cup's condition, the four Other Jobs have illustrated postcards, and the side
+  quests share the palette.
+- Side-quest canvases keep square corners: rounded ones made Firefox without
+  hardware acceleration clip every frame and run the side quests slowly.
+- The new styling keeps 0.23.0's layout room: on phones, a reading with an
+  upgrade offer still shows the next fortune and its effect, and between-cup
+  ants have the same room to appear. The Easy Touch hint uses the main ink.
+- Gameplay, balance, controls, saves (schema 6), records and analytics are
+  unchanged from 0.23.0. Saved pots and records continue in both directions.
+- Four browser tests were corrected: the Tea Break header test checks its
+  one-row layout instead of a fixed height, a Crossing the Street test waits
+  until the result accepts Enter, a Training Cup test installs its test clock
+  before opening training from the Tea Break, and a held-input Other Jobs test
+  lets the cup run one frame before pausing.
+- 0.24.0 was intentionally skipped after a roadmap change. There is no 0.24.0
+  release or tag.
+
+See [release notes](docs/releases/v0.25.0.md). The historical decorative
+crumb-timing issue remains open in [#51](https://github.com/libertaine/Steeped-in-Trouble/issues/51).
+
 ## [0.23.0] - 2026-11-15 — Chill, Arcade and Tea Cash
 
 - Added Chill and Arcade selection before a new pot, with mode locked during

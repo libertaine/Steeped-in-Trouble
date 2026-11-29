@@ -308,6 +308,9 @@ export function createCrossingPainter(ctx, { compact = () => false } = {}) {
       ctx.fillStyle = side > 0 ? '#e0483a' : '#c23a2e';
       ctx.beginPath(); ctx.ellipse(side * 8, -2 - tuck * 3, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
     }
+    // Small crimson hero scarf at the spoon's neck.
+    ctx.fillStyle = '#c94032';
+    ctx.beginPath(); ctx.roundRect(-5, -40, 10, 4.5, 2); ctx.fill();
     ctx.strokeStyle = SILVER; ctx.lineWidth = 7;
     ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(0, -40); ctx.stroke();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
@@ -458,7 +461,17 @@ export function createCrossingPainter(ctx, { compact = () => false } = {}) {
   }
 
   function card(y0, h) {
-    box(90, y0, 740, h, '#fff0ccef', 14);
+    box(90, y0, 740, h, '#fbf3dfee', 14);
+    ctx.strokeStyle = '#c49438';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(90, y0, 740, h, 14);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(196, 148, 56, 0.4)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(96, y0 + 6, 728, h - 12, 10);
+    ctx.stroke();
   }
 
   function overlay(m, paused) {

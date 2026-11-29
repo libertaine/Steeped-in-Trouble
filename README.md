@@ -16,35 +16,21 @@ adventures and unexpected humor keep finding their way into the pot.
 does not show all current features.*
 Prefer a still image? [See a screenshot](docs/images/screenshot.png).
 
-## 0.23.0 — Chill, Arcade and Tea Cash
+## 0.25.0 — The Heirloom Parlor
 
-Choose **Chill** or **Arcade** mode, with seven-lane Sugar, persistent supplies
-and separate mode records. Arcade always
-keeps the kettle on: Heat carries forward automatically at each Day boundary.
-Chill retains Fresh Brew and Keep the Kettle On, with Auto Steam available.
-Auto Steam is disabled in Arcade, including with Easy Touch.
+The tabletop has been redrawn as an heirloom parlor: a bone-china cup and
+saucer glazed for each mode and boss, new title medallion artwork, restyled
+leaves, teaspoon and steam, and parchment-and-brass styling for the HUD,
+choices, readings, the Tea Break and The Spoon's Other Jobs. The bosses and
+side quests share the new look.
 
-Both modes start with 2 Milk and 1 Sugar. Milk carries between cups and gains
-1 after every normal cup in Chill, or every 2 in Arcade. Sugar carries too;
-it has no automatic full refill each round. Spend Tea Cash at a reading, once
-the supply bar appears and before choosing an upgrade: **10 for +1 Milk**,
-**25 for +1 Sugar** (<kbd>B</kbd> / <kbd>N</kbd> or the buttons), subject to
-inventory capacity. <kbd>Q</kbd> and <kbd>E</kbd> stay Milk and Sugar.
-Bosses use the supplies you carry in; beating one pays Tea Cash (15 for a
-milestone, 10 for a rematch) and +1 Sugar, plus +1 Milk for a milestone.
-Every reward stops at capacity.
-Ants can now stay active around upgrade and restock decisions where space permits.
+How the game plays has not changed. Chill and Arcade, carried Milk and Sugar,
+Tea Cash supplies at readings, the Training Cup and the single responsive
+layout work as in [0.23.0](docs/releases/v0.23.0.md), and saved pots and
+records carry straight over. There is no 0.24.0: that version number was
+skipped after a roadmap change.
 
-Earlier saves migrate in memory: Auto Steam pots become Chill, manual-steam
-pots become Arcade. The saved mode resumes with the pot. Completed cups and
-finished-pot records stay separate for each mode; the Other Jobs record book
-remains separate. Development-injected scenarios cannot write these records
-or replace/clear a normal saved pot.
-
-The Training Cup and the single responsive layout remain available. Earlier
-saved pots continue through migration.
-
-See the [release notes](docs/releases/v0.23.0.md),
+See the [release notes](docs/releases/v0.25.0.md),
 [changelog](CHANGELOG.md) and
 [past releases](https://github.com/libertaine/Steeped-in-Trouble/releases).
 

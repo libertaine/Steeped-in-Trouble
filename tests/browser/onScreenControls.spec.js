@@ -103,13 +103,24 @@ test('the Tea Break header stays on one row on a desktop, its buttons at the rig
   await openGame(page);
   await page.locator('#menuBtn').click();
   await expect(page.locator('#teaBreak')).toBeVisible();
+  // The header's total height is a styling value (64 px in 0.23.0, 69 px with the 0.25.0 parlor
+  // padding and rule), so the test checks what it is for instead: one row whose height is its
+  // tallest item, the title sharing the buttons' row on one unclipped line, in order, flush right.
   const head = await page.locator('.break-head').evaluate((e) => {
     const box = e.getBoundingClientRect();
-    const [title, sound, close] = ['#teaBreakTitle', '#breakSoundBtn', '#closeBreak'].map((s) => e.querySelector(s).getBoundingClientRect());
-    return { height: box.height, closeHeight: close.height, soundHeight: sound.height, titleOnOneLine: title.height < close.height,
+    const cs = getComputedStyle(e);
+    const content = box.height - ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+      .reduce((sum, key) => sum + parseFloat(cs[key]), 0);
+    const titleEl = e.querySelector('#teaBreakTitle');
+    const [title, sound, close] = [titleEl, e.querySelector('#breakSoundBtn'), e.querySelector('#closeBreak')].map((x) => x.getBoundingClientRect());
+    return { oneRow: content <= Math.max(title.height, sound.height, close.height) + 0.5,
+      sharedRow: [title, sound].every((r) => r.top >= close.top - 0.5 && r.bottom <= close.bottom + 0.5),
+      closeHeight: close.height, soundHeight: sound.height, titleOnOneLine: title.height < close.height,
+      unclipped: titleEl.scrollWidth <= titleEl.clientWidth && e.scrollWidth <= e.clientWidth,
       inOrder: title.left < sound.left && sound.right < close.left, atRight: Math.abs(close.right - box.right) < 0.5 };
   });
-  expect(head).toEqual({ height: 64, closeHeight: 44, soundHeight: 44, titleOnOneLine: true, inOrder: true, atRight: true });
+  expect(head).toEqual({ oneRow: true, sharedRow: true, closeHeight: 44, soundHeight: 44, titleOnOneLine: true,
+    unclipped: true, inOrder: true, atRight: true });
   expect(await page.locator('#teaBreak').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
   expect(problems).toEqual([]);
 });

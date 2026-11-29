@@ -98,7 +98,7 @@ export function createGrindPainter(ctx, { circle, text, laneBeam, highQuality })
 
   // ── Beneath the machine ────────────────────────────────────────────────
 
-  /** The pressure warnings: the threatened lanes glow red, faster as the burst nears. */
+  /** The pressure warnings: hazard-striped red-amber wedges, pulsing faster as the burst nears. */
   function drawWarnings(g, time) {
     const lanes = threatenedLanes(g);
     const a = g.attack;
@@ -108,24 +108,43 @@ export function createGrindPainter(ctx, { circle, text, laneBeam, highQuality })
     ctx.save();
     for (const lane of lanes) {
       const angle = laneAngle(lane);
-      ctx.globalAlpha = (0.1 + 0.2 * u) * blink;
+      const from = angle - LANE_STEP * 0.42;
+      const to = angle + LANE_STEP * 0.42;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(CX, CY, OUTER - 3, from, to);
+      ctx.arc(CX, CY, G.bodyRadius, to, from, true);
+      ctx.closePath();
+      ctx.globalAlpha = (0.12 + 0.24 * u) * blink;
       ctx.fillStyle = DANGER;
-      ctx.beginPath();
-      ctx.arc(CX, CY, OUTER - 3, angle - LANE_STEP * 0.42, angle + LANE_STEP * 0.42);
-      ctx.arc(CX, CY, G.bodyRadius, angle + LANE_STEP * 0.42, angle - LANE_STEP * 0.42, true);
-      ctx.closePath();
       ctx.fill();
-      // A warning triangle where the jet will hit the rim.
+      ctx.clip();
+      ctx.globalAlpha = (0.24 + 0.2 * u) * blink;
+      ctx.strokeStyle = '#ffcf94';
+      ctx.lineWidth = 1.6;
+      for (let r = G.bodyRadius + 12; r < OUTER; r += 18) {
+        const p0 = polar(r, from);
+        const p1 = polar(r + 12, to);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+      // A brass-rimmed warning triangle where the scalding jet will strike the porcelain.
       const p = polar(OUTER - 26, angle);
-      ctx.globalAlpha = 0.55 + 0.45 * blink;
-      ctx.fillStyle = '#ffd0b8';
+      ctx.globalAlpha = 0.65 + 0.35 * blink;
+      ctx.fillStyle = '#fff0d8';
+      ctx.strokeStyle = '#a8220c';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y - 8);
-      ctx.lineTo(p.x + 7, p.y + 5);
-      ctx.lineTo(p.x - 7, p.y + 5);
+      ctx.moveTo(p.x, p.y - 9);
+      ctx.lineTo(p.x + 8, p.y + 6);
+      ctx.lineTo(p.x - 8, p.y + 6);
       ctx.closePath();
       ctx.fill();
-      text('!', p.x, p.y + 1, 9, '#b0200a', 'center', MONO, 'bold ');
+      ctx.stroke();
+      text('!', p.x, p.y + 1, 9.5, '#a8220c', 'center', MONO, 'bold ');
     }
     ctx.restore();
   }
@@ -387,64 +406,105 @@ export function createGrindPainter(ctx, { circle, text, laneBeam, highQuality })
     ctx.fill();
     ctx.restore();
 
-    // The body: copper, rounded, riveted, and getting redder.
-    const copper = ctx.createLinearGradient(-50, 0, 50, 0);
-    copper.addColorStop(0, '#6a3018');
-    copper.addColorStop(0.25, '#d98b4f');
-    copper.addColorStop(0.45, '#f4bb84');
-    copper.addColorStop(0.7, '#b4602e');
-    copper.addColorStop(1, '#5a2812');
+    // The body: hammered Italian copper boiler, riveted, glowing red-hot under pressure.
+    const copper = ctx.createLinearGradient(-52, -10, 52, 10);
+    copper.addColorStop(0, '#4f200d');
+    copper.addColorStop(0.2, '#b96432');
+    copper.addColorStop(0.38, '#f8cc96');
+    copper.addColorStop(0.55, '#c8723a');
+    copper.addColorStop(0.82, '#863c1a');
+    copper.addColorStop(1, '#441a0a');
     ctx.fillStyle = copper;
-    ctx.strokeStyle = '#3a1608';
-    ctx.lineWidth = 2;
-    roundRect(-50, -44, 100, 84, 13);
+    ctx.strokeStyle = '#2d1005';
+    ctx.lineWidth = 2.2;
+    roundRect(-50, -44, 100, 84, 14);
     ctx.fill();
     ctx.stroke();
-    const heat = 0.3 * f + 0.45 * flinch + 0.25 * p;
+
+    // Brushed vertical specular gleam & recessed glowing boiler grille slats on the flanks.
+    ctx.save();
+    ctx.globalAlpha = look.alpha * 0.24;
+    ctx.fillStyle = '#fff5e0';
+    roundRect(-28, -33, 12, 62, 6);
+    ctx.fill();
+    ctx.globalAlpha = look.alpha * 0.85;
+    for (const side of [-1, 1]) {
+      for (let s = 0; s < 3; s++) {
+        const sy = 5 + s * 6;
+        ctx.fillStyle = '#280d05';
+        roundRect(side * 34 - 7, sy, 14, 3.2, 1.5);
+        ctx.fill();
+        if (f + p > 0.15) {
+          ctx.fillStyle = `rgba(255, 118, 42, ${clamp(0.3 + 0.65 * (f + p), 0, 0.95)})`;
+          roundRect(side * 34 - 5, sy + 0.6, 10, 2, 1);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+
+    const heat = 0.28 * f + 0.42 * flinch + 0.25 * p;
     if (heat > 0.02) {
       ctx.globalAlpha = look.alpha * heat;
       ctx.fillStyle = '#ff2a0a';
-      roundRect(-50, -44, 100, 84, 13);
+      roundRect(-50, -44, 100, 84, 14);
       ctx.fill();
       ctx.globalAlpha = look.alpha;
     }
 
-    // Chrome bands with rivets.
-    for (const [y, h] of [[-44, 9], [30, 10]]) {
+    // Brushed chrome & brass collar bands with rivets.
+    for (const [y, h] of [[-44, 10], [30, 10]]) {
       ctx.fillStyle = chrome(-50, 50);
       roundRect(-50, y, 100, h, 4);
       ctx.fill();
-      ctx.fillStyle = '#4a5458';
+      ctx.strokeStyle = '#3b4346';
+      ctx.lineWidth = 1;
+      ctx.stroke();
       for (let x = -40; x <= 40; x += 16) {
-        ctx.beginPath();
-        ctx.arc(x, y + h / 2, 1.3, 0, TAU);
-        ctx.fill();
+        ctx.fillStyle = '#2d3538';
+        ctx.beginPath(); ctx.arc(x, y + h / 2, 1.8, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#f2f7f8';
+        ctx.beginPath(); ctx.arc(x - 0.5, y + h / 2 - 0.5, 0.7, 0, TAU); ctx.fill();
       }
     }
 
     // Steam vents, puffing harder as the pressure rises.
     for (const side of [-1, 1]) {
       ctx.fillStyle = chrome(side * 32 - 5, side * 32 + 5);
-      ctx.fillRect(side * 32 - 4, -56, 8, 13);
+      roundRect(side * 32 - 4.5, -57, 9, 14, 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3b4346';
+      ctx.lineWidth = 1;
+      ctx.stroke();
       for (let k = 0; k < 3; k++) {
         const u = (time * (0.9 + 1.4 * (f + p)) + k / 3 + (side > 0 ? 0.5 : 0)) % 1;
-        circle(side * 32 + Math.sin(u * 5 + k) * 4, -60 - u * (26 + 20 * p), 2.5 + u * (5 + 5 * p), '#efe6da', 0, true,
-          (0.2 + 0.35 * f + 0.4 * p) * (1 - u) * look.alpha);
+        circle(side * 32 + Math.sin(u * 5 + k) * 4, -60 - u * (26 + 20 * p), 2.8 + u * (5.5 + 5 * p), '#f5ede0', 0, true,
+          (0.22 + 0.35 * f + 0.4 * p) * (1 - u) * look.alpha);
       }
     }
 
-    // A cup-warmer rail, with two little cups that rattle.
-    ctx.strokeStyle = '#c3cdd0';
-    ctx.lineWidth = 2;
+    // A brass-tipped cup-warmer rail, with two tiny bone-china demitasse cups that rattle.
+    ctx.strokeStyle = '#d6c188';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(-20, -50);
-    ctx.lineTo(20, -50);
+    ctx.moveTo(-22, -50);
+    ctx.lineTo(22, -50);
     ctx.stroke();
     for (const x of [-11, 9]) {
       const rattle = Math.sin(time * 33 + x) * (0.6 + 2.4 * f);
-      ctx.fillStyle = '#f4efe6';
-      roundRect(x - 5 + rattle * 0.3, -58 - Math.abs(rattle) * 0.4, 10, 8, 2);
+      const cxCup = x + rattle * 0.3;
+      const cyCup = -58 - Math.abs(rattle) * 0.4;
+      ctx.fillStyle = '#fbf5e8';
+      ctx.strokeStyle = '#9a8464';
+      ctx.lineWidth = 1;
+      roundRect(cxCup - 5, cyCup, 10, 8.5, 2.5);
       ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#c89b3c';
+      ctx.beginPath();
+      ctx.moveTo(cxCup - 4.5, cyCup + 2);
+      ctx.lineTo(cxCup + 4.5, cyCup + 2);
+      ctx.stroke();
     }
 
     drawGauge(g, f, p, time, look.dead);
@@ -531,12 +591,18 @@ export function createGrindPainter(ctx, { circle, text, laneBeam, highQuality })
     ctx.stroke();
     ctx.restore();
 
-    // Scalds: three little cups, bottom left. A scalded one tips over and steams.
+    // Scalds: three porcelain cups on a dark-walnut brass coaster plaque, bottom left.
     const x0 = 50;
     const y0 = 714;
     ctx.save();
     ctx.globalAlpha = appear;
-    text('SCALDS', x0 + 36, y0 - 28, 13, '#f0c4a8', 'center', MONO, 'bold ');
+    ctx.fillStyle = 'rgba(26, 13, 7, 0.88)';
+    roundRect(x0 - 24, y0 - 44, 122, 68, 12);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(217, 164, 100, 0.65)';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    text('SCALDS', x0 + 36, y0 - 28, 12, '#f4d3b0', 'center', MONO, 'bold ');
     for (let i = 0; i < G.scalds; i++) {
       const hit = i < g.scalds;
       const x = x0 + i * 36;

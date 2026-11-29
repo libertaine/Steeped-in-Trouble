@@ -241,6 +241,15 @@ export function createPourPainter(ctx, { compact = () => false } = {}) {
     line([[pedal[0] - 6, pedal[1]], [pedal[0] + 6, pedal[1]]], INK, 4);
     const silver = ctx.createLinearGradient(-25, 0, 10, 0);
     silver.addColorStop(0, '#7b9995'); silver.addColorStop(0.5, '#f5fbeb'); silver.addColorStop(1, '#91a9a0');
+    // Crimson hero scarf streaming behind the cycling spoon.
+    ctx.fillStyle = '#c94032';
+    ctx.beginPath();
+    ctx.moveTo(-19, 520);
+    ctx.quadraticCurveTo(-36, 518 + Math.sin(t * 14) * 3, -46, 527 + Math.sin(t * 14) * 4);
+    ctx.lineTo(-34, 531 + Math.sin(t * 14) * 2);
+    ctx.quadraticCurveTo(-24, 525, -17, 526);
+    ctx.closePath();
+    ctx.fill();
     line([[-18, 518], [-12, 560]], silver, 9);
     ctx.save(); ctx.translate(-21, 496); ctx.rotate(-0.16);
     ellipse(0, 0, 16, 25, silver);

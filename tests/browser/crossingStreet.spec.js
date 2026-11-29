@@ -182,6 +182,12 @@ test('pause, Tea Break and backgrounding freeze the street; held keys never leak
   await page.keyboard.press('KeyP');
   await advanceStreet(page, 41);
   expect((await street(page)).stage).toBe('outro');
+  // The result refuses Enter for its first outroMin seconds. Wait for that window to pass rather
+  // than relying on how much real play time happened to accumulate earlier in this test.
+  await page.waitForFunction(() => {
+    const { game, config } = window.__TEACUP__;
+    return game.state.crossingStreet.time >= config.crossingStreet.outroMin;
+  });
   // Leave with an arrow and Space still held: neither may turn or steam in the next cup.
   await page.evaluate(() => document.activeElement?.blur());
   await key(page, 'ArrowLeft'); await key(page, 'Space');

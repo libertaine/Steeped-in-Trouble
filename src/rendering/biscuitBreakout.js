@@ -59,23 +59,29 @@ export function createBreakoutPainter(ctx, { compact = () => false } = {}) {
   }
 
   function tray() {
-    ctx.fillStyle = '#0f241d';
+    // Sunlit woven parlor tablecloth around the walnut biscuit tray.
+    const table = ctx.createRadialGradient(W / 2, H / 2, 180, W / 2, H / 2, 620);
+    table.addColorStop(0, '#e5dbc5');
+    table.addColorStop(1, '#cfc0a0');
+    ctx.fillStyle = table;
     ctx.fillRect(0, 0, W, H);
-    // The tray: a wooden rim around a checked tea towel.
-    box(A.left - 22, A.top - 14, A.right - A.left + 44, H - A.top + 30, '#7a5034', 18);
-    box(A.left - 12, A.top - 6, A.right - A.left + 24, H - A.top + 30, '#946540', 12);
-    box(A.left, A.top, A.right - A.left, A.bottom - A.top + 30, '#1d4a40');
+    // Tray drop shadow onto the linen.
+    box(A.left - 16, A.top - 8, A.right - A.left + 44, H - A.top + 32, 'rgba(34, 22, 10, 0.24)', 18);
+    // The tray: a rich walnut wooden rim with brass corner accents around a checked tea towel.
+    box(A.left - 22, A.top - 14, A.right - A.left + 44, H - A.top + 30, '#5f3b22', 18);
+    box(A.left - 14, A.top - 7, A.right - A.left + 28, H - A.top + 30, '#855534', 12);
+    box(A.left, A.top, A.right - A.left, A.bottom - A.top + 30, '#204e42');
     ctx.save();
     ctx.beginPath();
     ctx.rect(A.left, A.top, A.right - A.left, A.bottom - A.top + 30);
     ctx.clip();
-    ctx.fillStyle = '#ffffff0b';
+    ctx.fillStyle = '#ffffff0d';
     for (let x = A.left; x < A.right; x += 60) ctx.fillRect(x, A.top, 30, A.bottom - A.top + 30);
     for (let y = A.top; y < A.bottom + 30; y += 60) ctx.fillRect(A.left, y, A.right - A.left, 30);
     ctx.restore();
-    // Polished side rails and the top rail the cube bounces off.
+    // Burnished brass inner tray rails.
     const rail = ctx.createLinearGradient(0, A.top, 0, A.bottom);
-    rail.addColorStop(0, '#dfe9e3'); rail.addColorStop(0.5, '#93aaa1'); rail.addColorStop(1, '#5d7570');
+    rail.addColorStop(0, '#f3dfa8'); rail.addColorStop(0.5, '#c69844'); rail.addColorStop(1, '#855e1e');
     ctx.fillStyle = rail;
     ctx.fillRect(A.left - 6, A.top - 6, 6, A.bottom - A.top + 36);
     ctx.fillRect(A.right, A.top - 6, 6, A.bottom - A.top + 36);
@@ -83,7 +89,7 @@ export function createBreakoutPainter(ctx, { compact = () => false } = {}) {
     // The failure line: where a cube drops off the tray.
     ctx.save();
     ctx.setLineDash([10, 10]);
-    ctx.strokeStyle = '#e6ad8255';
+    ctx.strokeStyle = '#e6ad8266';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(A.left, A.bottom); ctx.lineTo(A.right, A.bottom); ctx.stroke();
     ctx.restore();
@@ -159,6 +165,9 @@ export function createBreakoutPainter(ctx, { compact = () => false } = {}) {
     ctx.beginPath(); ctx.ellipse(x, y, halfWidth, halfHeight + 3, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#c5d7ce';
     ctx.beginPath(); ctx.ellipse(x, y + 1, halfWidth - 10, halfHeight - 3, 0, 0, Math.PI * 2); ctx.fill();
+    // Crimson hero ribbon accent on the handle neck.
+    ctx.strokeStyle = '#c94032'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x + halfWidth * 0.72, y + 6); ctx.lineTo(x + halfWidth * 0.85, y + 18); ctx.stroke();
     ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(x - 14, y - 3, halfWidth * 0.45, 3, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
   }
@@ -182,9 +191,10 @@ export function createBreakoutPainter(ctx, { compact = () => false } = {}) {
    * leaves room for the talking biscuit.
    */
   function header(m) {
-    box(0, 0, W, A.top - 18, '#10271e');
+    box(0, 0, W, A.top - 18, '#17362b');
+    box(0, A.top - 21, W, 3, '#c69844');
     const share = Math.max(0, 1 - m.clock / P.duration);
-    box(A.left, 64, A.right - A.left, 6, '#ffffff1a', 3);
+    box(A.left, 64, A.right - A.left, 6, '#ffffff22', 3);
     box(A.left, 64, (A.right - A.left) * share, 6, share < 10 / P.duration ? '#ffb08a' : '#f5d18a', 3);
   }
 

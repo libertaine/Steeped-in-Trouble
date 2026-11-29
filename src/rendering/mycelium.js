@@ -190,21 +190,30 @@ export function createManagerPainter(ctx, { circle, text, highQuality }) {
     ctx.restore();
   }
 
-  /** A memo: a round paper puffball with a folded sheet inside. */
+  /** A memo: a shaded paper puffball with an origami sheet and red URGENT header. */
   function drawMemo(memo, time, reduced) {
     const p = polar(memo.radius, memo.angle);
     const s = M.memoSize;
     const bob = reduced ? 0 : Math.sin(time * 4 + memo.id) * 1.5;
     ctx.save();
     ctx.translate(p.x, p.y + bob);
-    ctx.fillStyle = PAPER;
+    // Soft liquid shadow.
+    ctx.fillStyle = 'rgba(10, 14, 10, 0.36)';
+    ctx.beginPath();
+    ctx.arc(2, 3, s, 0, TAU);
+    ctx.fill();
+    const grad = ctx.createRadialGradient(-3, -4, 1, 0, 0, s);
+    grad.addColorStop(0, '#fffdf5');
+    grad.addColorStop(0.7, PAPER);
+    grad.addColorStop(1, '#cfc2a2');
+    ctx.fillStyle = grad;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.arc(0, 0, s, 0, TAU);
     ctx.fill();
     ctx.stroke();
-    // The sheet, with its corner folded and three lines of very important text.
+    // Folded office memo sheet with red top header stripe.
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.moveTo(-6, -7);
@@ -215,9 +224,11 @@ export function createManagerPainter(ctx, { circle, text, highQuality }) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = '#c84232';
+    ctx.fillRect(-5, -5.5, 7.5, 2);
     ctx.strokeStyle = '#9a8a66';
     ctx.lineWidth = 1;
-    for (const y of [-2, 1, 4]) {
+    for (const y of [-1, 2, 5]) {
       ctx.beginPath();
       ctx.moveTo(-4, y);
       ctx.lineTo(4, y);
@@ -226,7 +237,7 @@ export function createManagerPainter(ctx, { circle, text, highQuality }) {
     ctx.restore();
   }
 
-  /** Sticky notes on the rim: yellow squares with a pin. */
+  /** Sticky notes on the rim: curled canary squares with porcelain shadow and glossy pushpin. */
   function drawNotes(m) {
     for (const lane of m.notes) {
       const angle = laneAngle(lane);
@@ -234,14 +245,22 @@ export function createManagerPainter(ctx, { circle, text, highQuality }) {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(angle + Math.PI / 2 + ((lane % 3) - 1) * 0.12);
+      ctx.fillStyle = 'rgba(20, 14, 6, 0.32)';
+      ctx.fillRect(-7, -6, 18, 18);
       ctx.fillStyle = NOTE;
       ctx.strokeStyle = '#a88a1a';
       ctx.lineWidth = 1.2;
       ctx.fillRect(-9, -9, 18, 18);
       ctx.strokeRect(-9, -9, 18, 18);
-      ctx.fillStyle = '#d0403a';
+      ctx.fillStyle = '#f2c83c';
+      ctx.fillRect(-8, 5, 16, 3);
+      ctx.fillStyle = '#c93832';
       ctx.beginPath();
-      ctx.arc(0, -6, 2.4, 0, TAU);
+      ctx.arc(0, -6, 2.6, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#ffd2ce';
+      ctx.beginPath();
+      ctx.arc(-0.8, -6.8, 0.9, 0, TAU);
       ctx.fill();
       ctx.restore();
     }
@@ -268,31 +287,50 @@ export function createManagerPainter(ctx, { circle, text, highQuality }) {
     ctx.translate(CX + wobble, CY + look.sink);
     ctx.scale(look.scale, look.scale);
     ctx.rotate(look.wilt * 0.4);
-    // Stem (with a collared shirt).
-    ctx.fillStyle = '#efe6d4';
-    ctx.strokeStyle = '#7a6a52';
+    // Grounded liquid shadow beneath the stem.
+    ctx.fillStyle = 'rgba(8, 12, 8, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(3, 56, 40, 12, 0, 0, TAU);
+    ctx.fill();
+    // Stem (shaded starched collared shirt).
+    const stemGrad = ctx.createLinearGradient(-26, 0, 26, 0);
+    stemGrad.addColorStop(0, '#c8bca2');
+    stemGrad.addColorStop(0.35, '#fbf4e6');
+    stemGrad.addColorStop(0.75, '#ebe0cb');
+    stemGrad.addColorStop(1, '#b8ab92');
+    ctx.fillStyle = stemGrad;
+    ctx.strokeStyle = '#62523d';
     ctx.lineWidth = 2;
     roundRect(-26, -6, 52, 62, 14);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#d8e4f0';
+    ctx.fillStyle = '#dde9f4';
     ctx.beginPath();
-    ctx.moveTo(-14, -2);
-    ctx.lineTo(0, 10);
-    ctx.lineTo(14, -2);
+    ctx.moveTo(-16, -2);
+    ctx.lineTo(0, 11);
+    ctx.lineTo(16, -2);
     ctx.closePath();
     ctx.fill();
-    // Tie.
-    ctx.fillStyle = '#5a7ac8';
+    ctx.strokeStyle = '#8fa4b8';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // Corporate striped tie.
+    ctx.fillStyle = '#4868b8';
     ctx.beginPath();
     ctx.moveTo(0, 6);
-    ctx.lineTo(-5, 14);
-    ctx.lineTo(0, 34);
-    ctx.lineTo(5, 14);
+    ctx.lineTo(-5.5, 14);
+    ctx.lineTo(0, 35);
+    ctx.lineTo(5.5, 14);
     ctx.closePath();
     ctx.fill();
-    // Lanyard and badge.
-    ctx.strokeStyle = '#3a7adf';
+    ctx.strokeStyle = '#89a8ec';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-3, 14); ctx.lineTo(3, 18);
+    ctx.moveTo(-2.5, 21); ctx.lineTo(2.5, 25);
+    ctx.stroke();
+    // Lanyard and ID badge.
+    ctx.strokeStyle = '#2d68c8';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(-18, -4);
@@ -301,24 +339,27 @@ export function createManagerPainter(ctx, { circle, text, highQuality }) {
     ctx.lineTo(-6, 30);
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#3a7adf';
+    ctx.strokeStyle = '#2d68c8';
     ctx.lineWidth = 1.5;
     roundRect(-17, 30, 16, 12, 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#3a7adf';
+    ctx.fillStyle = '#2d68c8';
     ctx.fillRect(-15, 32, 12, 3);
     // Clipboard, held up when a meeting is called.
     const raised = m.meeting?.stage === 'warn' ? 1 : 0;
     ctx.save();
     ctx.translate(34, 18 - 16 * raised);
     ctx.rotate(0.2 - 0.25 * raised);
-    ctx.fillStyle = '#b07a42';
+    ctx.fillStyle = '#9a6532';
+    ctx.strokeStyle = '#5a3616';
+    ctx.lineWidth = 1.2;
     roundRect(-12, -16, 24, 32, 3);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.stroke();
+    ctx.fillStyle = '#fffdf6';
     ctx.fillRect(-9, -11, 18, 24);
-    ctx.fillStyle = '#9aa0a6';
+    ctx.fillStyle = '#b4bcc2';
     ctx.fillRect(-5, -18, 10, 5);
     ctx.strokeStyle = '#9a8a66';
     ctx.lineWidth = 1;
@@ -329,10 +370,25 @@ export function createManagerPainter(ctx, { circle, text, highQuality }) {
       ctx.stroke();
     }
     ctx.restore();
-    // Cap, darker and redder as it gets annoyed.
-    const cap = f > 0.5 ? '#9a4a62' : CAP;
-    ctx.fillStyle = cap;
-    ctx.strokeStyle = '#4a2a3a';
+    // Velvety radial-shaded mushroom cap with underside gills.
+    ctx.fillStyle = '#d4c3b0';
+    ctx.beginPath();
+    ctx.ellipse(0, -10, 58, 11, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(102, 74, 62, 0.45)';
+    ctx.lineWidth = 1;
+    for (let g = -50; g <= 50; g += 10) {
+      ctx.beginPath();
+      ctx.moveTo(g * 0.4, -8);
+      ctx.lineTo(g, -13);
+      ctx.stroke();
+    }
+    const capGrad = ctx.createRadialGradient(-18, -34, 8, 0, -18, 66);
+    capGrad.addColorStop(0, f > 0.5 ? '#cc6c84' : '#b782a6');
+    capGrad.addColorStop(0.55, f > 0.5 ? '#96425c' : CAP);
+    capGrad.addColorStop(1, f > 0.5 ? '#582032' : '#4f2d44');
+    ctx.fillStyle = capGrad;
+    ctx.strokeStyle = '#381d2c';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.ellipse(0, -14, 62, 40, 0, Math.PI, 0);
@@ -341,19 +397,29 @@ export function createManagerPainter(ctx, { circle, text, highQuality }) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    for (const [x, y, r] of [[-30, -32, 8], [4, -44, 10], [32, -28, 7], [-8, -22, 5]]) circle(x, y, r, '#f4e8f0', 0, true, 0.9);
-    // Face: spectacles, and eyebrows that disapprove more as it goes.
-    ctx.strokeStyle = '#2a1a22';
-    ctx.lineWidth = 1.8;
+    for (const [x, y, r] of [[-30, -32, 8], [4, -44, 10], [32, -28, 7], [-8, -22, 5]]) {
+      circle(x, y, r, '#faf0f4', 0, true, 0.92);
+      circle(x - r * 0.25, y - r * 0.25, r * 0.35, '#ffffff', 0, true, 0.7);
+    }
+    // Face: gold-rimmed spectacles with tiny lens glint, and disapproving eyebrows.
+    ctx.strokeStyle = '#c89b3c';
+    ctx.lineWidth = 2;
     for (const x of [-10, 10]) {
+      ctx.fillStyle = 'rgba(232, 246, 255, 0.28)';
       ctx.beginPath();
-      ctx.arc(x, 4, 6, 0, TAU);
+      ctx.arc(x, 4, 6.2, 0, TAU);
+      ctx.fill();
       ctx.stroke();
-      circle(x, 4, 2, '#2a1a22', 0, true, 1);
+      circle(x, 4, 2.1, '#24151d', 0, true, 1);
+      circle(x - 2, 2, 1.1, '#ffffff', 0, true, 0.75);
     }
     ctx.beginPath();
     ctx.moveTo(-4, 4);
     ctx.lineTo(4, 4);
+    ctx.stroke();
+    ctx.strokeStyle = '#2a1a22';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
     ctx.moveTo(-16, -5 + 3 * f);
     ctx.lineTo(-5, -5 - 2 * f);
     ctx.moveTo(16, -5 + 3 * f);
@@ -396,12 +462,18 @@ export function createManagerPainter(ctx, { circle, text, highQuality }) {
     ctx.stroke();
     ctx.restore();
 
-    // Scalds, as in The Daily Grind: three little cups, bottom left.
+    // Scalds, as in The Daily Grind: three porcelain cups on a botanical plaque, bottom left.
     const x0 = 50;
     const y0 = 714;
     ctx.save();
     ctx.globalAlpha = appear;
-    text('SCALDS', x0 + 36, y0 - 28, 13, '#e8d8f4', 'center', MONO, 'bold ');
+    ctx.fillStyle = 'rgba(16, 26, 20, 0.88)';
+    roundRect(x0 - 24, y0 - 44, 122, 68, 12);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(155, 232, 192, 0.55)';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    text('SCALDS', x0 + 36, y0 - 28, 12, '#e8d8f4', 'center', MONO, 'bold ');
     for (let i = 0; i < G.scalds; i++) {
       const hit = i < m.scalds;
       ctx.save();

@@ -1,4 +1,7 @@
-/* Styles carried over from the 0.1 prototype, reformatted for readability, plus later additions. */
+/* Heirloom Parlor Tabletop — Unified visual makeover stylesheet.
+ * Brings the vintage illustrated tea-tin aesthetic across the entire experience:
+ * sunlit woven-linen tabletop, engraved botanical-green & brass apothecary HUD,
+ * tasseography parchment reading cards, and atmospheric Chill/Arcade/Boss moods. */
 
 :root {
   color-scheme: dark;
@@ -8,6 +11,19 @@
   --gold: #e3c486;
   --edge: #34483f;
   --panel: #14221e;
+
+  /* Parlor & Tea-Tin tokens */
+  --parlor-cream: #f5edd6;
+  --parlor-cream-hi: #fbf6e8;
+  --parlor-cream-soft: #ebe0c4;
+  --parlor-ink: #1e372b;
+  --parlor-ink-soft: #465e50;
+  --parlor-green: #294c3b;
+  --parlor-green-deep: #183026;
+  --parlor-burgundy: #7e333c;
+  --parlor-brass: #b08b46;
+  --parlor-brass-hi: #d8b56a;
+  --parlor-brass-soft: #c9ae72;
 }
 
 /*
@@ -50,14 +66,16 @@ body[data-day-fade="on"] {
 }
 
 .brand {
-  font: small-caps 700 clamp(25px,3vw,39px)/1.1 Georgia,serif;
-  letter-spacing: .045em;
-  color: #f1dfbd;
+  font: small-caps 700 clamp(25px,3vw,39px)/1.08 Georgia,'Palatino Linotype',serif;
+  letter-spacing: .055em;
+  color: #f4e3c0;
+  text-shadow: 0 2px 6px rgb(4 12 9 / .55);
 }
 
 .brand em {
   font-style: italic;
-  color: #b5e1c5;
+  color: #d6b66f;
+  padding: 0 2px;
 }
 
 .kicker {
@@ -69,10 +87,10 @@ body[data-day-fade="on"] {
 }
 
 .version {
-  border: 1px solid #6a846d66;
+  border: 1px solid #b5924c77;
   border-radius: 999px;
   padding: 8px 11px;
-  color: #bbd3c2;
+  color: #e4d4b0;
   font: 11px ui-monospace,monospace;
   white-space: nowrap;
 }
@@ -87,13 +105,82 @@ main {
   align-items: start;
 }
 
+/* The handcrafted sunlit linen tea-table playfield. */
 .playfield {
   position: relative;
-  background: radial-gradient(ellipse at 50% 46%,#233930 0%,#132621 52%,#10211e 100%);
-  border: 1px solid #506e5d66;
-  border-radius: 19px;
-  box-shadow: inset 0 0 85px #0915109c,0 22px 65px #0005;
+  background-color: #e2d6bc;
+  background-image:
+    radial-gradient(ellipse at 22% 14%, rgb(255 251 238 / .58) 0%, transparent 52%),
+    radial-gradient(ellipse at 50% 48%, rgb(242 232 208 / .72) 0%, rgb(216 200 168 / .85) 68%, rgb(186 168 134 / .95) 100%),
+    repeating-linear-gradient(0deg, transparent 0 4px, rgb(118 95 54 / .032) 4px 5px),
+    repeating-linear-gradient(90deg, transparent 0 4px, rgb(118 95 54 / .028) 4px 5px);
+  border: 2px solid #9d7d3f;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 251 238 / .45),
+    inset 0 0 68px rgb(84 62 30 / .24),
+    0 20px 56px rgb(0 0 0 / .48);
   overflow: hidden;
+  color: var(--parlor-ink);
+}
+
+/* Chill Mode: sun-drenched sage conservatory tabletop with warm morning window light. */
+body[data-game-mode="chill"] .playfield {
+  background-color: #dce5d2;
+  background-image:
+    radial-gradient(ellipse at 16% 10%, rgb(255 253 238 / .84) 0%, transparent 54%),
+    radial-gradient(ellipse at 82% 84%, rgb(174 202 172 / .42) 0%, transparent 58%),
+    radial-gradient(ellipse at 50% 48%, rgb(243 247 233 / .76) 0%, rgb(219 229 207 / .88) 68%, rgb(192 206 180 / .96) 100%),
+    repeating-linear-gradient(0deg, transparent 0 4px, rgb(76 106 82 / .03) 4px 5px),
+    repeating-linear-gradient(90deg, transparent 0 4px, rgb(76 106 82 / .025) 4px 5px);
+  border-color: #799e82;
+}
+
+/* Dramatic boss & bonus atmospheres on the tabletop. */
+body[data-phase="grind"] .playfield {
+  background-color: #24140c;
+  background-image:
+    radial-gradient(ellipse at 50% 48%, rgb(138 72 32 / .42) 0%, rgb(46 25 14 / .94) 58%, rgb(22 11 6 / .99) 100%),
+    repeating-linear-gradient(45deg, transparent 0 8px, rgb(255 186 120 / .018) 8px 9px);
+  border-color: #c28044;
+  box-shadow: inset 0 0 80px rgb(8 3 1 / .75), 0 20px 58px rgb(0 0 0 / .62);
+  color: #f4e6cf;
+}
+
+body[data-phase="manager"] .playfield {
+  background-color: #17231e;
+  background-image:
+    radial-gradient(ellipse at 50% 48%, rgb(82 140 116 / .28) 0%, rgb(26 42 36 / .94) 58%, rgb(14 23 20 / .99) 100%),
+    radial-gradient(ellipse at 82% 20%, rgb(162 114 218 / .16) 0%, transparent 45%),
+    repeating-linear-gradient(0deg, transparent 0 6px, rgb(180 236 212 / .018) 6px 7px);
+  border-color: #6ea894;
+  box-shadow: inset 0 0 80px rgb(5 12 9 / .72), 0 20px 58px rgb(0 0 0 / .6);
+  color: #e6f2ea;
+}
+
+body[data-phase="chocolate"] .playfield {
+  background-color: #2e1910;
+  background-image:
+    radial-gradient(ellipse at 50% 48%, rgb(162 94 48 / .36) 0%, rgb(58 30 18 / .93) 60%, rgb(30 14 8 / .99) 100%),
+    repeating-linear-gradient(90deg, transparent 0 7px, rgb(255 216 168 / .02) 7px 8px);
+  border-color: #c8915a;
+  box-shadow: inset 0 0 80px rgb(12 4 1 / .7), 0 20px 58px rgb(0 0 0 / .6);
+  color: #f6e7d4;
+}
+
+/* Engraved botanical linen corner frame inside the stage. */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgb(156 124 66 / .28);
+  border-radius: 9px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body:is([data-phase="grind"], [data-phase="manager"], [data-phase="chocolate"]) .stage::before {
+  border-color: rgb(224 186 118 / .18);
 }
 
 canvas {
@@ -101,6 +188,18 @@ canvas {
   display: block;
   aspect-ratio: 920/790;
   touch-action: manipulation;
+  position: relative;
+  z-index: 1;
+}
+
+/* Side-quest gallery framing so street/tray scenes sit in an antique parchment-and-brass mat.
+   The canvas keeps square corners: rounding the <canvas> makes Firefox clip it every frame,
+   and without GPU compositing that cut the side quests to 8-29 fps (VIS-R1-01). */
+body:is([data-mode="run"], [data-mode="pour"], [data-mode="breakout"], [data-mode="crossing"]) #game {
+  box-shadow:
+    0 14px 32px rgb(38 28 14 / .32),
+    0 0 0 2px #f6eed8,
+    0 0 0 4.5px #a8823c;
 }
 
 .hud-top {
@@ -116,11 +215,11 @@ canvas {
 }
 
 .hudlabel {
-  color: #f4e4c4;
-  font: 11px/1.2 ui-monospace,monospace;
-  letter-spacing: .12em;
+  color: #f6e6c4;
+  font: 700 11px/1.2 ui-monospace,monospace;
+  letter-spacing: .1em;
   text-transform: uppercase;
-  text-shadow: 0 2px 4px #091611;
+  text-shadow: 0 1px 2px rgb(6 14 10 / .75);
 }
 
 .hud-left {
@@ -156,8 +255,8 @@ canvas {
   color: #e9d6f8;
 }
 
-/* The tea pill takes its variety's colour (TEAS[id].color in gameplay/teas.js). */
-.tea { border-color: #e0a35a88; color: #f3dcb6; }
+/* Tea pills keep each variety's distinct tint on the dark parlor ledger strip. */
+.tea { border-color: #e0a35a88; color: #f6e0b8; }
 .tea[data-tea="green"] { border-color: #b9e37a99; color: #ddf3bd; }
 .tea[data-tea="earlGrey"] { border-color: #c9b3ef99; color: #e6dcf8; }
 .tea[data-tea="chai"] { border-color: #f0a05099; color: #f8d2a8; }
@@ -175,29 +274,28 @@ canvas {
   border: 1px solid #c5b58a66;
   border-radius: 30px;
   padding: 6px 10px;
-  background: #11211fc9;
+  background: #142821d9;
 }
 
 #hudLives[data-condition="cracked"] {
-  border-color: #e8c77a99;
+  color: #f8d792;
 }
 
 #hudLives[data-condition="critical"] {
-  border-color: #ffae42;
-  color: #ffd29a;
+  color: #ffc576;
   animation: cup-critical 2.6s ease-in-out infinite;
 }
 
 #hudLives[data-condition="reinforced"] {
-  border-color: #cfe6d4aa;
+  color: #ffe8a2;
 }
 
 @keyframes cup-critical {
-  50% { box-shadow: 0 0 12px #ffae4266; }
+  50% { text-shadow: 0 0 10px #ffae4299; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #hudLives[data-condition="critical"] { animation: none; box-shadow: 0 0 8px #ffae4255; }
+  #hudLives[data-condition="critical"] { animation: none; text-shadow: 0 0 6px #ffae4266; }
 }
 
 .sr-only {
@@ -218,19 +316,23 @@ canvas {
   color: #e4eef0;
 }
 
-/* The spoon upgrade offer, over the bottom of the cup during some readings. */
+/* Engraved parchment decision cards (Upgrade, Day, Errand, Arcade Interlude). */
 .upgrade-offer {
   position: absolute;
   left: 50%;
   bottom: 1.5%;
   transform: translateX(-50%);
-  width: min(94%, 620px);
-  padding: 10px 12px 12px;
-  border: 1px solid #e8c77a99;
-  border-radius: 14px;
-  background: #0e211bf2;
-  box-shadow: 0 10px 34px #0009, inset 0 0 22px #e8c77a14;
-  animation: offer-in .35s ease-out;
+  width: min(94%, 640px);
+  padding: 12px 14px 14px;
+  border: 2px solid var(--parlor-brass);
+  outline: 1px solid rgb(176 139 70 / .45);
+  outline-offset: -6px;
+  border-radius: 8px;
+  background: linear-gradient(160deg, #faf3df 0%, #f1e5c8 100%);
+  color: var(--parlor-ink);
+  box-shadow: 0 10px 30px rgb(34 26 14 / .28), inset 0 1px 0 #fffef8;
+  animation: offer-in .32s ease-out;
+  z-index: 3;
 }
 
 .upgrade-offer[hidden],
@@ -241,7 +343,7 @@ canvas {
 @keyframes offer-in {
   from {
     opacity: 0;
-    transform: translate(-50%, 12px);
+    transform: translate(-50%, 10px);
   }
 }
 
@@ -251,32 +353,41 @@ canvas {
   justify-content: center;
   align-items: baseline;
   gap: 4px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgb(176 139 70 / .5);
 }
 
 .offer-head strong {
-  font: small-caps 700 18px/1.2 Georgia,serif;
+  font: small-caps 700 18px/1.2 Georgia,'Palatino Linotype',serif;
   letter-spacing: .06em;
-  color: #f1dfbd;
+  color: var(--parlor-green-deep);
 }
 
 .offer-head em {
   font: italic 13px Georgia,serif;
-  color: #c7d6c4;
+  color: var(--parlor-burgundy);
 }
 
 .offer-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(0,1fr));
-  gap: 9px;
-  margin-top: 9px;
+  gap: 10px;
+  margin-top: 10px;
 }
 
-.day-offer { width: min(92%, 650px); top: 25%; bottom: auto; }
+.day-offer { width: min(92%, 680px); top: 25%; bottom: auto; }
 .day-offer .offer-head strong { font-size: 19px; line-height: 1.3; }
-.day-offer p { margin: 8px 0; font-size: 13px; line-height: 1.4; color: #d3dfce; }
+.day-offer p { margin: 8px 0; font-size: 13px; line-height: 1.4; color: var(--parlor-ink-soft); text-align: center; }
 .day-offer .errand-card { min-height: 100px; touch-action: manipulation; }
 .day-offer .errand-card span { min-width: 0; overflow-wrap: anywhere; }
-.day-offer [data-day="keep"] { background: #49362a; }
+.day-offer [data-day="keep"] {
+  background: linear-gradient(155deg, #f8e8d6 0%, #ecd2bc 100%);
+  border-color: #a86442;
+}
+.day-offer [data-day="keep"]:not(:disabled):hover {
+  background: linear-gradient(155deg, #fff1e2 0%, #f3dac4 100%);
+  border-color: var(--parlor-burgundy);
+}
 body.game-ui[data-phase="day"] .controls-mobile, body[data-phase="day"] #mainBtn { display: none; }
 #hudDay { font-size: 10px; color: #f0d7a1; }
 
@@ -286,14 +397,21 @@ body.game-ui[data-phase="day"] .controls-mobile, body[data-phase="day"] #mainBtn
   align-items: flex-start;
   gap: 10px;
   text-align: left;
-  background: #1c3a2e;
-  border-color: #a9c7a4aa;
-  padding: 9px 11px;
+  background: #fdf9ec;
+  color: var(--parlor-ink);
+  border: 1.5px solid var(--parlor-brass);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 rgb(176 139 70 / .32);
+  padding: 10px 12px;
 }
 
 .upgrade-card kbd,
 .errand-card kbd {
   flex: none;
+  background: var(--parlor-green);
+  color: var(--parlor-cream);
+  border-color: var(--parlor-green-deep);
+  font-weight: 700;
 }
 
 .upgrade-card > span,
@@ -306,25 +424,26 @@ body.game-ui[data-phase="day"] .controls-mobile, body[data-phase="day"] #mainBtn
 .upgrade-card:focus-visible,
 .errand-card:not(:disabled):hover,
 .errand-card:focus-visible {
-  background: #2b5241;
-  border-color: #f0d494;
+  background: #fffdf5;
+  border-color: var(--parlor-green);
+  box-shadow: 3px 3px 0 rgb(41 76 59 / .28);
   outline: none;
 }
 
 .upgrade-card strong,
 .errand-card strong {
   display: block;
-  font: small-caps 700 16px/1.25 Georgia,serif;
-  color: #f0d7a1;
+  font: small-caps 700 16px/1.25 Georgia,'Palatino Linotype',serif;
+  color: var(--parlor-green-deep);
 }
 
 .upgrade-card small,
 .errand-card small {
   display: block;
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: 12px;
   line-height: 1.35;
-  color: #c9d6cb;
+  color: var(--parlor-ink-soft);
 }
 
 .spoon-kit {
@@ -346,21 +465,30 @@ body.game-ui[data-phase="day"] .controls-mobile, body[data-phase="day"] #mainBtn
   justify-content: space-between;
   gap: 8px;
   padding: 10px 13px 14px;
-  border-top: 1px solid #4f7c6650;
+  border-top: 1px solid rgb(164 134 71 / .45);
+  background: rgb(26 48 38 / .07);
 }
 
 .controls-mobile button {
   flex: 1;
   min-width: 0;
   padding: 9px 5px;
-  font-weight: 650;
+  font-weight: 700;
   touch-action: none;
+  background: var(--parlor-green);
+  color: var(--parlor-cream);
+  border: 1.5px solid var(--parlor-brass);
+  box-shadow: 2px 2px 0 rgb(41 76 59 / .3);
+}
+
+.controls-mobile button:hover {
+  background: #35614a;
+  border-color: var(--parlor-brass-hi);
 }
 
 /*
  * Touch layouts. main.js sets body[data-touch] (easy or classic) and the HUD
- * sets body[data-mode] (cup, shortage, or run), so only one row shows: the
- * classic buttons, the Easy Touch steering pads, or the Tea Run's JUMP and SLIDE.
+ * sets body[data-mode] (cup, shortage, or run), so only one row shows.
  */
 .controls-easy,
 .controls-pour,
@@ -370,22 +498,11 @@ body.game-ui[data-phase="day"] .controls-mobile, body[data-phase="day"] #mainBtn
   display: none;
 }
 
-body[data-touch="easy"] .controls-classic {
-  display: none;
-}
-
-body[data-touch="easy"] .controls-easy {
-  display: flex;
-}
-
+body[data-touch="easy"] .controls-classic { display: none; }
+body[data-touch="easy"] .controls-easy { display: flex; }
 body[data-mode="run"] .controls-classic,
-body[data-mode="run"] .controls-easy {
-  display: none;
-}
-
-body[data-mode="run"] .controls-run {
-  display: flex;
-}
+body[data-mode="run"] .controls-easy { display: none; }
+body[data-mode="run"] .controls-run { display: flex; }
 
 body[data-mode="pour"] .controls-classic,
 body[data-mode="pour"] .controls-easy,
@@ -393,13 +510,12 @@ body[data-mode="arcadeOffer"] .controls-classic,
 body[data-mode="arcadeOffer"] .controls-easy { display: none; }
 body[data-mode="pour"] .controls-pour { display: flex; }
 .controls-pour button { flex: 1; touch-action: none; }
-.controls-pour [data-paper="throwPaper"] { background: #486541; color: #fff4cf; }
+.controls-pour [data-paper="throwPaper"] { background: #3b5c3e; color: #fff4cf; }
 body[data-mode="breakout"] .controls-classic,
 body[data-mode="breakout"] .controls-easy { display: none; }
 body[data-mode="breakout"] .controls-breakout { display: flex; align-items: stretch; gap: 12px; }
 .controls-breakout button { flex: 1; touch-action: none; }
-.controls-breakout .launch-pad { flex: 1.3; background: #6b5232; color: #fff4cf; }
-/* Crossing the Street: an arrow-key pad, ▲ over ◀ ▼ ▶, centred. */
+.controls-breakout .launch-pad { flex: 1.3; background: #764c2c; color: #fff4cf; }
 body[data-mode="crossing"] .controls-classic,
 body[data-mode="crossing"] .controls-easy { display: none; }
 body[data-mode="crossing"] .controls-crossing {
@@ -413,8 +529,8 @@ body[data-mode="crossing"] .controls-crossing {
 .controls-crossing [data-walk="left"] { grid-area: left; }
 .controls-crossing [data-walk="down"] { grid-area: down; }
 .controls-crossing [data-walk="right"] { grid-area: right; }
-.controls-mobile .walk-pad { min-height: 56px; font-size: 24px; touch-action: none; background: #34584b; color: #fff4cf; }
-.controls-mobile .walk-pad:active { background: #4f7f6b; transform: translateY(1px); }
+.controls-mobile .walk-pad { min-height: 56px; font-size: 24px; touch-action: none; background: #2d5545; color: #fff4cf; }
+.controls-mobile .walk-pad:active { background: #467862; transform: translateY(1px); }
 body.game-ui[data-mode="crossing"] #compactMilk,
 body.game-ui[data-mode="crossing"] #compactSugar,
 body.game-ui[data-mode="breakout"] #compactMilk,
@@ -445,7 +561,12 @@ body[data-touch="easy"][data-game-mode="arcade"] .easy-hint { display: none; }
   text-align: center;
   font-size: 11px;
   line-height: 1.4;
-  color: #b9c8b8;
+  /* Full ink, not ink-soft: the tray over the linen left ink-soft at 4.4:1 (VIS-R1-05). */
+  color: var(--parlor-ink);
+}
+
+body:is([data-phase="grind"], [data-phase="manager"], [data-phase="chocolate"]) .easy-hint {
+  color: #dfd2be;
 }
 
 .controls-mobile .run-pad, .controls-mobile .paper-pad, .controls-mobile .launch-pad {
@@ -459,7 +580,6 @@ body[data-touch="easy"][data-game-mode="arcade"] .easy-hint { display: none; }
   background: #2f5f49;
 }
 
-/* Easy Touch gestures belong to the game, not the browser: no scrolling, zoom, selection, or callouts. */
 body[data-touch="easy"] canvas {
   touch-action: none;
   -webkit-touch-callout: none;
@@ -467,7 +587,6 @@ body[data-touch="easy"] canvas {
   user-select: none;
 }
 
-/* Feedback under the finger: a ring that tightens as a long press charges, and a pop when a gesture lands. */
 .touch-ring {
   position: absolute;
   width: 64px;
@@ -477,15 +596,12 @@ body[data-touch="easy"] canvas {
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
+  z-index: 4;
 }
 
-.touch-ring[hidden] {
-  display: none;
-}
+.touch-ring[hidden] { display: none; }
 
-/* Decorative ambient life (see ui/ambient.js): fills the stage without taking
-   a grid track, never receives input, and is drawn only in measured gutters
-   beside the game canvas. The id selector outranks the generic canvas rules. */
+/* Decorative ambient life (see ui/ambient.js): scurrying across our sunlit linen gutters. */
 #ambientLayer {
   position: absolute;
   inset: 0;
@@ -494,30 +610,15 @@ body[data-touch="easy"] canvas {
   aspect-ratio: auto;
   pointer-events: none;
   touch-action: auto;
+  z-index: 2;
 }
 
-#ambientLayer[hidden] {
-  display: none;
-}
+#ambientLayer[hidden] { display: none; }
 
-.touch-ring.charging {
-  animation: ring-charge var(--press, 450ms) linear forwards;
-}
-
-.touch-ring.milk,
-.touch-ring.sugar {
-  animation: ring-pop .45s ease-out forwards;
-}
-
-.touch-ring.milk {
-  border-color: #ffffff;
-  background: #ffffff22;
-}
-
-.touch-ring.sugar {
-  border-color: #ffe08a;
-  background: #ffe08a22;
-}
+.touch-ring.charging { animation: ring-charge var(--press, 450ms) linear forwards; }
+.touch-ring.milk, .touch-ring.sugar { animation: ring-pop .45s ease-out forwards; }
+.touch-ring.milk { border-color: #ffffff; background: #ffffff22; }
+.touch-ring.sugar { border-color: #ffe08a; background: #ffe08a22; }
 
 @keyframes ring-charge {
   from { transform: scale(1.5); opacity: .15; }
@@ -534,14 +635,8 @@ body[data-touch="easy"] canvas {
   color: #d8f5e6;
 }
 
-.auto:empty,
-.strainer:empty {
-  display: none;
-}
-
-.errand-cards {
-  grid-template-columns: repeat(3,minmax(0,1fr));
-}
+.auto:empty, .strainer:empty { display: none; }
+.errand-cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
 
 .settings {
   display: flex;
@@ -550,19 +645,17 @@ body[data-touch="easy"] canvas {
   margin-top: 8px;
 }
 
-.settings .toggle {
-  margin-left: 0;
-}
+.settings .toggle { margin-left: 0; }
 
 button {
   background: #24483a;
-  color: #e9efdf;
+  color: #f5edd6;
   border: 1px solid #6c927e;
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 10px 13px;
   cursor: pointer;
   font: inherit;
-  transition: background .15s,border-color .15s;
+  transition: background .15s, border-color .15s, box-shadow .15s, transform .1s;
   user-select: none;
 }
 
@@ -576,7 +669,7 @@ button:active {
 }
 
 button:disabled {
-  opacity: .45;
+  opacity: .48;
   cursor: not-allowed;
 }
 
@@ -586,120 +679,126 @@ aside {
 }
 
 .panel {
-  background: linear-gradient(146deg,#1a2d25e8,#13231ff5);
-  border: 1px solid #66816c54;
-  border-radius: 15px;
-  padding: 17px 18px;
-  box-shadow: 0 9px 28px #0000001f;
+  background: linear-gradient(150deg, #faf3df 0%, #f0e4c6 100%);
+  color: var(--parlor-ink);
+  border: 1.5px solid var(--parlor-brass);
+  border-radius: 10px;
+  padding: 16px 18px;
+  box-shadow: 0 6px 20px rgb(24 18 10 / .14);
 }
 
 .eyebrow {
-  color: #b5c8ba;
-  font: 10px ui-monospace,monospace;
+  color: var(--parlor-burgundy);
+  font: 700 10px ui-monospace,monospace;
   letter-spacing: .17em;
   text-transform: uppercase;
 }
 
 h2 {
-  font: small-caps 26px Georgia,serif;
-  color: #ecd7ae;
+  font: small-caps 700 25px Georgia,'Palatino Linotype',serif;
+  color: var(--parlor-green-deep);
   letter-spacing: .035em;
-  margin: 7px 0 9px;
+  margin: 6px 0 8px;
 }
 
 h3 {
-  font: small-caps 20px Georgia,serif;
-  color: #ecd7ae;
-  margin: 5px 0;
+  font: small-caps 700 18px Georgia,'Palatino Linotype',serif;
+  color: var(--parlor-green-deep);
+  margin: 8px 0 4px;
 }
 
 p {
   margin: 7px 0;
-  color: #c6d2c9;
+  color: var(--parlor-ink-soft);
 }
 
 .statrow {
   display: flex;
   justify-content: space-between;
-  border-bottom: 1px solid #ffffff16;
-  padding: 9px 0;
+  border-bottom: 1px solid rgb(176 139 70 / .35);
+  padding: 8px 0;
   gap: 10px;
 }
 
-.statrow:last-child {
-  border: 0;
-}
+.statrow:last-child { border: 0; }
 
 .statrow strong {
-  font: 700 15px ui-monospace,monospace;
-  color: #eed9a4;
+  font: 700 14px ui-monospace,monospace;
+  color: var(--parlor-green-deep);
 }
 
-.muted {
-  color: #91a69b;
-}
+.muted { color: #697a6e; }
 
 .fortune {
-  border-left: 3px solid #d5bd80;
-  padding: 4px 0 5px 12px;
-  margin: 14px 0 10px;
+  border-left: 3px solid var(--parlor-brass);
+  background: rgb(176 139 70 / .1);
+  padding: 6px 12px;
+  margin: 12px 0 10px;
 }
 
 .fortune small {
   display: block;
-  color: #a8c1b0;
+  color: var(--parlor-burgundy);
   text-transform: uppercase;
   letter-spacing: .12em;
-  font: 10px ui-monospace,monospace;
+  font: 700 10px ui-monospace,monospace;
 }
 
 .fortune strong {
   display: block;
-  color: #f0d7a1;
-  font: small-caps 23px Georgia,serif;
-  margin: 5px 0 3px;
+  color: var(--parlor-green-deep);
+  font: small-caps 700 22px Georgia,serif;
+  margin: 4px 0 3px;
 }
 
-.fortune p {
-  font-size: 13px;
-  margin: 2px 0;
-}
+.fortune p { font-size: 13px; margin: 2px 0; }
 
 .memory {
-  font: italic 13px/1.4 Georgia, serif;
-  color: #bcdbbc;
+  font: italic 13px/1.45 Georgia, serif;
+  color: #3a5547;
   margin: 0 0 10px;
 }
 
-.memory:empty {
-  display: none;
-}
+.memory:empty { display: none; }
 
+/* Primary brew action: unmistakable vintage tea-tin plaque button. */
 .action {
   width: 100%;
-  font-weight: 700;
-  background: #b8d9bd;
-  color: #10251c;
-  border-color: #d4f0d4;
-  padding: 12px;
+  font: 700 14px/1.35 ui-monospace,monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  background: var(--parlor-green);
+  color: var(--parlor-cream);
+  border: 2px solid var(--parlor-green-deep);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--parlor-brass);
+  padding: 12px 16px;
   margin-top: 10px;
 }
 
 .action:hover {
-  background: #d4eed0;
-  color: #122a1f;
+  background: #35614a;
+  border-color: var(--parlor-green-deep);
+  color: #fffdf5;
+  box-shadow: 3px 3px 0 var(--parlor-brass-hi);
+}
+
+.action:active {
+  transform: translateY(2px);
+  box-shadow: 1px 1px 0 var(--parlor-brass);
 }
 
 kbd {
   display: inline-block;
-  border: 1px solid #78918170;
-  color: #e3e6d6;
-  background: #294037;
+  border: 1px solid var(--parlor-brass);
+  border-bottom-width: 2px;
+  color: var(--parlor-green-deep);
+  background: #fffaf0;
   padding: 2px 6px;
-  border-radius: 5px;
-  min-width: 25px;
+  border-radius: 3px;
+  min-width: 24px;
   text-align: center;
-  font: 11px ui-monospace,monospace;
+  font: 700 11px ui-monospace,monospace;
 }
 
 .keyrow {
@@ -707,20 +806,16 @@ kbd {
   justify-content: space-between;
   gap: 5px;
   padding: 6px 0;
-  color: #cdd7cc;
+  border-bottom: 1px dotted rgb(176 139 70 / .32);
+  color: var(--parlor-ink-soft);
 }
 
-.keyrow span:first-child {
-  color: #dfd8c6;
-}
-
-.keyrow span:last-child {
-  text-align: right;
-}
+.keyrow span:first-child { color: var(--parlor-ink); }
+.keyrow span:last-child { text-align: right; }
 
 .note {
   font-size: 12px;
-  color: #b9c8b8;
+  color: var(--parlor-ink-soft);
   line-height: 1.5;
 }
 
@@ -732,178 +827,240 @@ kbd {
 }
 
 .toggle {
-  background: none;
-  border: 1px solid #57776677;
-  color: #c5d5cc;
-  padding: 5px 9px;
-  font-size: 11px;
+  background: #fbf6e8;
+  border: 1.5px solid var(--parlor-brass);
+  color: var(--parlor-green-deep);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
   margin-left: 8px;
 }
 
+.toggle:hover {
+  background: #efe3c4;
+  border-color: var(--parlor-green);
+}
+
 @media(max-width:980px) {
-  main {
-    grid-template-columns: 1fr;
-    max-width: 940px;
-  }
-  aside {
-    grid-template-columns: repeat(2,minmax(0,1fr));
-  }
-  .panel:last-child {
-    grid-column: 1/-1;
-  }
+  main { grid-template-columns: 1fr; max-width: 940px; }
+  aside { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .panel:last-child { grid-column: 1/-1; }
 }
 
 @media(max-width:560px) {
-  header {
-    padding: 15px 16px 12px;
-  }
-  .brand {
-    font-size: 25px;
-  }
-  .version {
-    font-size: 9px;
-    padding: 6px;
-  }
-  main {
-    padding: 12px;
-    gap: 12px;
-  }
-  aside {
-    grid-template-columns: 1fr;
-  }
-  .panel:last-child {
-    grid-column: auto;
-  }
-  .hud-top {
-    top: 9px;
-    left: 9px;
-    right: 9px;
-  }
-  .pill {
-    padding: 4px 7px;
-  }
-  .strainer {
-    display: none; /* the mesh rings on the rim show it */
-  }
-  .hudlabel {
-    font-size: 9px;
-  }
-  body[data-mode="run"] .hud-top {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-  }
-  body[data-mode="run"] .pills {
-    justify-content: space-between;
-  }
-  .controls-mobile {
-    gap: 5px;
-    padding: 8px;
-  }
-  .controls-mobile button {
-    font-size: 11px;
-  }
-  .upgrade-offer {
-    padding: 7px 8px 8px;
-  }
-  .offer-head strong {
-    font-size: 15px;
-  }
-  .offer-head em {
-    display: none;
-  }
-  .upgrade-card,
-  .errand-card {
-    padding: 6px 7px;
-    gap: 6px;
-  }
-  .upgrade-card strong,
-  .errand-card strong {
-    font-size: 13px;
-  }
-  .upgrade-card small,
-  .errand-card small {
-    font-size: 11px;
-  }
-  .errand-cards {
-    gap: 5px;
-  }
-  .errand-cards small {
-    font-size: 10px;
-  }
+  header { padding: 15px 16px 12px; }
+  .brand { font-size: 25px; }
+  .version { font-size: 9px; padding: 6px; }
+  main { padding: 12px; gap: 12px; }
+  aside { grid-template-columns: 1fr; }
+  .panel:last-child { grid-column: auto; }
+  .hud-top { top: 9px; left: 9px; right: 9px; }
+  .pill { padding: 4px 7px; }
+  .strainer { display: none; }
+  .hudlabel { font-size: 9px; }
+  body[data-mode="run"] .hud-top { flex-direction: column; align-items: stretch; gap: 6px; }
+  body[data-mode="run"] .pills { justify-content: space-between; }
+  .controls-mobile { gap: 5px; padding: 8px; }
+  .controls-mobile button { font-size: 11px; }
+  .upgrade-offer { padding: 7px 8px 8px; }
+  .offer-head strong { font-size: 15px; }
+  .offer-head em { display: none; }
+  .upgrade-card, .errand-card { padding: 6px 7px; gap: 6px; }
+  .upgrade-card strong, .errand-card strong { font-size: 13px; }
+  .upgrade-card small, .errand-card small { font-size: 11px; }
+  .errand-cards { gap: 5px; }
+  .errand-cards small { font-size: 10px; }
 }
 
-/* The permanent game-ui root preserves phase/mode selector priority.
-   The Pocket Teacup: the canvas owns the space between a small HUD and thumb controls.
-   Container units fit BOTH dimensions, retaining the logical 920:790 aspect ratio. */
+/* Tea Break dialog: vintage tea-tin parlor ledger drawer. */
 .header-actions { display: flex; align-items: center; gap: 8px; }
 .compact-stats, #phaseChoices, .action-dock { display: none; }
-#teaBreak { color: var(--ink); background: #12251f; border: 1px solid #87aa8e;
-  border-radius: 18px; width: min(680px, calc(100% - 20px)); max-height: calc(100dvh - 24px);
-  padding: 0 14px 14px; overscroll-behavior: contain; }
-#teaBreak::backdrop { background: #06140de0; }
-/* The buttons drop to their own line when the title's longest word and the
-   buttons cannot share one, so enlarged text never widens the dialog. */
-.break-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  position: sticky; top: 0; z-index: 2; background: #12251f; padding: 10px 0; }
-.break-head h2 { margin: 0; flex: 1 1 min-content; }
-#teaBreak aside { display: grid; grid-template-columns: 1fr; }
+#teaBreak {
+  color-scheme: light;
+  color: var(--parlor-ink);
+  background: var(--parlor-cream);
+  border: 3px solid var(--parlor-brass);
+  outline: 1px solid var(--parlor-brass);
+  outline-offset: -8px;
+  border-radius: 10px;
+  width: min(680px, calc(100% - 20px));
+  max-height: calc(100dvh - 24px);
+  padding: 0 18px 18px;
+  overscroll-behavior: contain;
+  box-shadow: 0 22px 60px rgb(5 16 12 / .68);
+}
+#teaBreak::backdrop { background: rgb(10 24 19 / .78); }
+.break-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--parlor-cream);
+  border-bottom: 1.5px solid var(--parlor-brass);
+  padding: 14px 0 10px;
+  margin-bottom: 10px;
+}
+.break-head h2 { margin: 0; flex: 1 1 min-content; color: var(--parlor-green-deep); }
+#teaBreak aside { display: grid; grid-template-columns: 1fr; gap: 10px; }
 #teaBreak details { min-width: 0; }
-#teaBreak summary { padding: 12px; min-height: 48px; cursor: pointer; font-size: 16px;
-  color: #f1dfbd; border-bottom: 1px solid #66816c54; }
-#teaBreak summary:focus-visible { outline: 3px solid #ffe5a5; }
-#teaBreak .panel { grid-column: auto; }
+#teaBreak summary {
+  padding: 11px 12px;
+  min-height: 48px;
+  cursor: pointer;
+  font: small-caps 700 17px/1.3 Georgia,serif;
+  color: var(--parlor-green-deep);
+  background: #efe3c5;
+  border: 1px solid var(--parlor-brass);
+  border-radius: 6px;
+}
+#teaBreak details[open] > summary { border-radius: 6px 6px 0 0; border-bottom-color: rgb(176 139 70 / .45); }
+#teaBreak summary:focus-visible { outline: 3px solid var(--parlor-burgundy); }
+#teaBreak .panel { grid-column: auto; border-top: 0; border-radius: 0 0 6px 6px; box-shadow: none; }
 #teaBreak button { min-height: 44px; }
-button:focus-visible { outline: 3px solid #ffe5a5; outline-offset: 2px; }
+#closeBreak {
+  background: var(--parlor-green);
+  color: var(--parlor-cream);
+  border: 1.5px solid var(--parlor-green-deep);
+  font-weight: 700;
+}
+#closeBreak:hover {
+  background: #35614a;
+  border-color: #a5dabb;
+}
+#breakCollectionBtn, #breakTrainingBtn {
+  margin: 0 8px 10px 0;
+  background: var(--parlor-cream-hi);
+  color: var(--parlor-green-deep);
+  border: 1.5px solid var(--parlor-brass);
+  font: 700 12px/1.3 ui-monospace,monospace;
+  letter-spacing: .05em;
+}
+#breakCollectionBtn:hover, #breakTrainingBtn:hover {
+  background: #efe3c4;
+  border-color: var(--parlor-green);
+}
+#teaBreak #hudDay, #teaBreak #hudScore {
+  color: var(--parlor-burgundy);
+  font: 700 12px/1.3 ui-monospace,monospace;
+}
+button:focus-visible { outline: 3px solid #d89b38; outline-offset: 2px; }
 .playfield, .playfield * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .playfield canvas { touch-action: none; }
 .playfield button { touch-action: none; }
 
-body.game-ui { height: 100dvh; min-height: 0; display: flex; flex-direction: column;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-body.game-ui header { padding: 6px 12px; min-height: 44px; flex: 0 0 auto; }
-body.game-ui .brand { font-size: clamp(18px, 3vw, 23px); }
-body.game-ui .kicker, body.game-ui .version,
-body.game-ui .bottom { display: none; }
-body.game-ui main { display: flex; width: 100%; max-width: 1500px; min-height: 0;
-  flex: 1; padding: 5px 8px 8px; margin: 0 auto; align-items: stretch; }
+/* Full-viewport desktop & pocket teacup layout (preserves all viewport-fit invariants). */
+body.game-ui {
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+body.game-ui header { padding: 6px 14px; min-height: 46px; flex: 0 0 auto; }
+body.game-ui .brand { font-size: clamp(19px, 3vw, 24px); }
+body.game-ui .kicker, body.game-ui .version, body.game-ui .bottom { display: none; }
+body.game-ui main {
+  display: flex;
+  width: 100%;
+  max-width: 1500px;
+  min-height: 0;
+  flex: 1;
+  padding: 6px 10px 10px;
+  margin: 0 auto;
+  align-items: stretch;
+}
 body.game-ui main > aside { display: none; }
-body.game-ui .playfield { flex: 1; min-width: 0; display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto; grid-template-columns: minmax(0, 1fr); border-radius: 14px; }
-body.game-ui .hud-top { position: static; grid-row: 1; flex-wrap: wrap;
-  padding: 8px 10px; gap: 5px 8px; border-bottom: 1px solid #4f7c6650; }
+body.game-ui .playfield {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 14px;
+}
+
+/* Engraved botanical-green & brass HUD tray along the top of the tea table. */
+body.game-ui .hud-top {
+  position: static;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 7px 12px 6px;
+  min-width: 0;
+  color: #f4ebd4;
+  background: linear-gradient(180deg, #1d382e 0%, #162c24 100%);
+  border-bottom: 2px solid #b5914a;
+  box-shadow: 0 4px 12px rgb(28 20 10 / .24);
+  z-index: 3;
+}
+body[data-game-mode="chill"].game-ui .hud-top {
+  background: linear-gradient(180deg, #244537 0%, #1c382c 100%);
+  border-bottom-color: #b7c48d;
+}
+body[data-phase="grind"].game-ui .hud-top {
+  background: linear-gradient(180deg, #2d1810 0%, #1e100a 100%);
+  border-bottom-color: #d68e4a;
+}
+body[data-phase="manager"].game-ui .hud-top {
+  background: linear-gradient(180deg, #1b2c25 0%, #13201b 100%);
+  border-bottom-color: #84c8aa;
+}
+body[data-phase="chocolate"].game-ui .hud-top {
+  background: linear-gradient(180deg, #331c12 0%, #23120b 100%);
+  border-bottom-color: #dda066;
+}
+
 body.game-ui .hud-left { flex: 1; }
-body.game-ui .hudlabel { font-size: 11px; letter-spacing: 0; }
+body.game-ui .hudlabel { font-size: 11px; letter-spacing: .04em; }
 body.game-ui .pill { padding: 3px 6px; }
 body.game-ui .pills { gap: 4px; }
-body.game-ui #hudTea, body.game-ui #hudOmen,
-body.game-ui #hudStrainer { display: none; }
-body.game-ui .compact-stats { display: flex; width: 100%; flex-wrap: wrap;
-  justify-content: space-between; gap: 4px 12px; font-size: 13px; color: #f1dfbd; }
-body.game-ui .stage { grid-row: 2; min-height: 0; min-width: 0;
-  container-type: size; display: grid; place-items: center; }
+body.game-ui #hudTea, body.game-ui #hudOmen, body.game-ui #hudStrainer { display: none; }
+body.game-ui .compact-stats {
+  display: flex; width: 100%; flex-wrap: wrap;
+  justify-content: space-between; gap: 4px 12px; font-size: 13px; color: #f1dfbd;
+}
+body.game-ui .stage {
+  grid-row: 2;
+  min-height: 0;
+  min-width: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
 body.game-ui canvas { width: min(100cqw, calc(100cqh * 920 / 790)); height: auto; }
 body.game-ui #phaseChoices { display: block; grid-row: 3; }
-body.game-ui #compactFortune { margin: 0; padding: 6px 12px;
-  font: 700 17px/1.3 Georgia, serif; color: #f1dfbd; text-align: center; }
+body.game-ui #compactFortune {
+  margin: 0; padding: 6px 12px;
+  font: 700 17px/1.3 Georgia, serif; color: var(--parlor-green-deep); text-align: center;
+}
 body.game-ui #compactFortune:empty { display: none; }
-body.game-ui #compactMemory, body.game-ui #compactEffect { margin: 0; padding: 4px 12px 0;
-  font: italic 13px/1.3 Georgia, serif; color: #bcdbbc; text-align: center; }
-body.game-ui #compactEffect { padding: 0 12px 6px; font-style: normal; color: #f1e4c4; }
+body.game-ui #compactMemory, body.game-ui #compactEffect {
+  margin: 0; padding: 4px 12px 0;
+  font: italic 13px/1.35 Georgia, serif; color: var(--parlor-ink-soft); text-align: center;
+}
+body.game-ui #compactEffect { padding: 0 12px 6px; font-style: normal; color: var(--parlor-ink); }
 body.game-ui #compactMemory:empty, body.game-ui #compactEffect:empty { display: none; }
-body.game-ui .upgrade-offer { position: static; transform: none; width: auto;
-  margin: 0 8px 5px; padding: 8px; animation: none; }
+body.game-ui .upgrade-offer {
+  position: static; transform: none; width: auto;
+  margin: 4px 12px 6px; padding: 10px 12px; animation: none;
+}
 body.game-ui .upgrade-offer[hidden] { display: none; }
 body.game-ui .offer-head em { display: none; }
 body.game-ui .day-offer .offer-head em { display: block; font-size: 12px; }
 body.game-ui .day-offer .offer-cards { grid-template-columns: 1fr 1fr; }
-body.game-ui .day-offer .errand-card { padding: 8px; gap: 5px; }
+body.game-ui .day-offer .errand-card { padding: 9px 10px; gap: 7px; }
 body.game-ui .day-offer strong { font-size: 15px; }
-body.game-ui .offer-cards { margin-top: 5px; gap: 6px; }
-body.game-ui .upgrade-card, body.game-ui .errand-card { min-height: 56px; padding: 8px; }
+body.game-ui .offer-cards { margin-top: 7px; gap: 8px; }
+body.game-ui .upgrade-card, body.game-ui .errand-card { min-height: 56px; padding: 9px 10px; }
 body.game-ui .upgrade-card strong, body.game-ui .errand-card strong { font-size: 16px; }
 body.game-ui .upgrade-card small, body.game-ui .errand-card small { font-size: 12px; }
-body.game-ui .controls-mobile { grid-row: 4; padding: 6px 8px; gap: 10px; }
+body.game-ui .controls-mobile { grid-row: 4; padding: 6px 10px; gap: 10px; }
 body.game-ui .controls-mobile button { min-height: 52px; font-size: 14px; }
 body.game-ui .controls-mobile .steer { min-height: 64px; font-size: 28px; }
 body.game-ui .controls-mobile .run-pad,
@@ -911,10 +1068,10 @@ body.game-ui .controls-mobile .paper-pad,
 body.game-ui .controls-mobile .launch-pad { min-height: 74px; font-size: 18px; }
 body.game-ui .controls-mobile .walk-pad { min-height: 56px; font-size: 24px; }
 body.game-ui .easy-hint { font-size: 12px; }
-body.game-ui .action-dock { display: flex; grid-row: 5; gap: 8px; padding: 0 8px 8px; }
+body.game-ui .action-dock { display: flex; grid-row: 5; gap: 8px; padding: 4px 12px 8px; align-items: center; }
 body.game-ui .action-dock button { min-height: 44px; font-size: 13px; }
-body.game-ui #mainBtn { margin: 0; padding: 8px; flex: 1; }
-body.game-ui #menuBtn { flex: 0 0 auto; padding: 8px 12px; }
+body.game-ui #mainBtn { margin: 0; padding: 9px 16px; flex: 1; }
+body.game-ui #menuBtn { flex: 0 0 auto; padding: 8px 14px; }
 body.game-ui[data-mode="run"] #compactMilk,
 body.game-ui[data-mode="run"] #compactSugar { display: none; }
 body.game-ui[data-active="true"] #mainBtn,
@@ -928,20 +1085,19 @@ body.game-ui[data-phase="reading"]:has(#upgradeOffer:not([hidden])) #mainBtn { d
 /* Short, wide screens use a thumb rail, freeing the full remaining height for the cup. */
 @media (orientation: landscape) and (max-height: 600px) {
   body.game-ui header { min-height: 36px; padding: 2px 10px; }
-  body.game-ui .playfield { grid-template-columns: minmax(0, 1fr) 190px;
-    grid-template-rows: auto minmax(0, 1fr) auto; }
+  body.game-ui .playfield {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
   body.game-ui .hud-top { grid-column: 1 / -1; padding: 4px 8px; }
   body.game-ui .compact-stats { width: auto; flex: 1; justify-content: flex-end; }
   body.game-ui .stage { grid-row: 2 / 4; grid-column: 1; }
   body.game-ui #phaseChoices { grid-row: 2; grid-column: 2; align-self: center; }
-  /* The rail is narrow: the cup's memories give way once a choice needs the room. */
   body.game-ui #compactMemory { font-size: 12px; padding: 2px 4px 0; }
   body.game-ui:has(#phaseChoices .upgrade-offer:not([hidden])) #compactMemory,
   body.game-ui:has(#phaseChoices .upgrade-offer:not([hidden])) #compactEffect { display: none; }
-  /* Nothing steers during a reading, so its words may use the thumb rail. */
   body.game-ui[data-phase="reading"] .controls-mobile { display: none; }
-  body.game-ui .controls-mobile { grid-column: 2; grid-row: 2; align-self: end;
-    flex-wrap: wrap; border: 0; }
+  body.game-ui .controls-mobile { grid-column: 2; grid-row: 2; align-self: end; flex-wrap: wrap; border: 0; background: transparent; }
   body.game-ui .easy-hint { flex-basis: 100%; order: -1; }
   body.game-ui .controls-easy .easy-steam { flex-basis: 100%; order: -1; }
   body.game-ui .controls-classic button { flex-basis: 28%; }
@@ -949,14 +1105,14 @@ body.game-ui[data-phase="reading"]:has(#upgradeOffer:not([hidden])) #mainBtn { d
   body.game-ui .controls-breakout { flex-wrap: wrap; gap: 8px; }
   body.game-ui .controls-breakout .launch-pad { flex-basis: 100%; order: -1; }
   body.game-ui[data-mode="crossing"] .controls-crossing {
-    grid-template-columns: repeat(3, minmax(48px, 1fr)); gap: 6px; }
+    grid-template-columns: repeat(3, minmax(48px, 1fr)); gap: 6px;
+  }
   body.game-ui .controls-mobile .walk-pad { min-height: 52px; }
   body.game-ui .action-dock { grid-column: 2; grid-row: 3; flex-direction: column; }
   body.game-ui .offer-cards { grid-template-columns: 1fr; }
   body.game-ui .upgrade-card small { font-size: 12px; }
   body.game-ui .offer-head strong { font-size: 15px; }
   body.game-ui:has(.upgrade-offer:not([hidden])) .controls-mobile { display: none; }
-  /* The Day choice needs more reading room than the ordinary thumb rail. */
   body.game-ui[data-phase="day"] .playfield {
     grid-template-columns: minmax(200px, .8fr) minmax(360px, 1.2fr);
   }
@@ -966,35 +1122,114 @@ body.game-ui[data-phase="reading"]:has(#upgradeOffer:not([hidden])) #mainBtn { d
   body.game-ui[data-phase="day"] .day-offer .errand-card small { font-size: 11px; line-height: 1.25; }
 }
 
-/* The spoon's other jobs: a small browser-local collection, not another HUD. */
+/* The Spoon's Other Jobs & Confirmation dialogs: illustrated vintage tea-tin gallery. */
 #arcadeCollection, #potConfirmation {
-  color: var(--ink); background: #12251f; border: 1px solid #87aa8e;
-  border-radius: 18px; width: min(850px, calc(100% - 24px));
-  max-height: calc(100dvh - 24px); padding: 22px; overscroll-behavior: contain;
+  color-scheme: light;
+  color: var(--parlor-ink);
+  background: var(--parlor-cream);
+  background-image: linear-gradient(155deg, rgb(255 252 242 / .55) 0%, rgb(192 164 104 / .12) 100%);
+  border: 3px solid var(--parlor-brass);
+  outline: 1px solid var(--parlor-brass);
+  outline-offset: -9px;
+  border-radius: 10px;
+  width: min(860px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 24px 26px;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 64px rgb(5 16 12 / .7);
 }
-#arcadeCollection::backdrop, #potConfirmation::backdrop { background: #06140df0; }
-#potConfirmation { width: min(440px, calc(100% - 24px)); }
-.collection-heading { text-align: center; margin-bottom: 22px; }
-.collection-heading h2 { font: 700 clamp(22px, 4vw, 32px)/1.15 Georgia, serif; color: #f1dfbd; margin: 8px 0; }
-.collection-heading p { margin: 8px 0; }
+#arcadeCollection::backdrop, #potConfirmation::backdrop { background: rgb(10 24 19 / .82); }
+#potConfirmation { width: min(450px, calc(100% - 24px)); }
+.collection-heading {
+  text-align: center;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--parlor-brass);
+}
+.collection-heading h2 {
+  font: 800 clamp(22px, 4vw, 32px)/1.12 Georgia,'Palatino Linotype',serif;
+  color: var(--parlor-green-deep);
+  margin: 6px 0;
+  text-shadow: 1px 1px 0 #fffdf6;
+}
+.collection-heading p { margin: 6px 0; color: var(--parlor-ink-soft); }
 .job-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.job-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--edge);
-  border-radius: 12px; padding: 16px; background: #192e26; }
-.job-card canvas { display: block; width: 100%; height: auto; max-height: 90px; object-fit: contain; }
-.job-card h3 { color: #f1dfbd; font: 700 21px Georgia, serif; margin: 12px 0 0; }
-.job-card p { margin: 10px 0; }
-.job-card .job-record { margin-top: auto; padding-top: 10px; color: var(--mint); font-size: 12px; }
-.job-card button { width: 100%; }
-#arcadeCollection button, #potConfirmation button, .collection-entry button, .practice-bar button { min-height: 48px; }
-#closeCollectionBtn { width: 100%; }
-.collection-entry, .practice-bar { padding: 8px 12px 12px; text-align: center; }
+.job-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1.5px solid var(--parlor-brass);
+  border-radius: 8px;
+  padding: 14px;
+  background: var(--parlor-cream-hi);
+  box-shadow: 3px 3px 0 rgb(176 139 70 / .24);
+}
+.job-card canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 92px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.job-card h3 { color: var(--parlor-green-deep); font: 700 20px Georgia,serif; margin: 11px 0 0; }
+.job-card p { margin: 8px 0; color: var(--parlor-ink-soft); font-size: 13px; }
+.job-card .job-record { margin-top: auto; padding-top: 8px; color: var(--parlor-burgundy); font: 700 11.5px/1.35 ui-monospace,monospace; }
+.job-card button {
+  width: 100%;
+  margin-top: 8px;
+  background: var(--parlor-green);
+  color: var(--parlor-cream);
+  border: 1.5px solid var(--parlor-green-deep);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 var(--parlor-brass);
+  font: 700 13px ui-monospace,monospace;
+  letter-spacing: .1em;
+}
+.job-card button:hover { background: #35614a; }
+#arcadeCollection button, #potConfirmation button, .collection-entry button, .practice-bar button { min-height: 44px; }
+#closeCollectionBtn {
+  width: 100%;
+  margin-top: 10px;
+  background: var(--parlor-cream-hi);
+  color: var(--parlor-green-deep);
+  border: 1.5px solid var(--parlor-brass);
+  font: 700 12px ui-monospace,monospace;
+  letter-spacing: .08em;
+}
+#closeCollectionBtn:hover, #closeCollectionTop:hover { background: #efe3c4; border-color: var(--parlor-green); }
+
+/* Bottom tabletop action strip on Ready / Game Over / Practice. */
+.collection-entry, .practice-bar { padding: 4px 12px 10px; text-align: center; }
 .collection-entry { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.collection-entry button {
+  background: #fbf6e8;
+  color: var(--parlor-green-deep);
+  border: 1.5px solid var(--parlor-brass);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 rgb(156 124 66 / .28);
+  font: 700 11.5px/1.25 ui-monospace,monospace;
+  letter-spacing: .06em;
+  padding: 8px 14px;
+}
+.collection-entry button:hover {
+  background: #fffdf5;
+  border-color: var(--parlor-green);
+}
 .practice-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.practice-actions button { flex: 1 1 145px; font-size: 12px; }
-.practice-label { font-size: 12px; color: var(--mint); margin: 4px 0 8px; }
-#personalBest { color: var(--gold); margin: 8px 0 12px; }
-#personalBest em { font-size: 12px; }
-.local-notice { color: var(--muted); font-size: 12px; padding: 0 12px; text-align: center; }
+.practice-actions button {
+  flex: 1 1 145px;
+  font: 700 12px ui-monospace,monospace;
+  letter-spacing: .06em;
+  background: var(--parlor-green);
+  color: var(--parlor-cream);
+  border: 1.5px solid var(--parlor-green-deep);
+  box-shadow: 2px 2px 0 var(--parlor-brass);
+}
+.practice-label { font: 700 12px ui-monospace,monospace; color: var(--parlor-green-deep); margin: 4px 0 8px; }
+#personalBest { color: var(--parlor-burgundy); margin: 8px 0 12px; }
+#personalBest em { font-size: 12px; color: var(--parlor-ink-soft); }
+.local-notice { color: #5c5340; font: italic 11.5px/1.35 Georgia,serif; padding: 0 12px; text-align: center; }
 .save-controls { padding: 8px 0; }
 .collection-entry[hidden], .practice-bar[hidden], .practice-actions [hidden],
 #personalBest[hidden], #newPotBtn[hidden], #clearPotBtn[hidden], #mainBtn[hidden] { display: none !important; }
@@ -1015,10 +1250,17 @@ body.game-ui:not([data-phase="ready"]):not([data-phase="reading"]) #potNotice { 
 }
 
 body.game-ui .job-card canvas { width: 100%; height: auto; }
-#closeCollectionTop { display: block; margin: 0 0 14px auto; font-size: 11px; }
+#closeCollectionTop {
+  display: block;
+  margin: 0 0 12px auto;
+  font: 700 11px ui-monospace,monospace;
+  letter-spacing: .06em;
+  background: var(--parlor-cream-hi);
+  color: var(--parlor-green-deep);
+  border: 1.5px solid var(--parlor-brass);
+}
 
-/* A field-guide page, sharing the title's tea-label palette. Keep the actions
- * in view; the controls and notes scroll within the modal in short windows. */
+/* Field Guide overlay: retains exact tea-label tokens & button states. */
 dialog.instruction-overlay {
   color-scheme: light;
   position: fixed;
@@ -1034,9 +1276,6 @@ dialog.instruction-overlay {
   background: transparent;
   color: var(--label-green);
   overflow: visible;
-  /* The height to spare, 0 to 100px. Spacing and text follow it from their compact
-     to their full sizes, so the guide has no point where it suddenly stops fitting,
-     whichever fonts the system substitutes for Georgia. */
   --window-height: 100vh;
   --room-from: 640px;
   --room: clamp(0px, var(--window-height) - var(--room-from), 100px);
@@ -1045,7 +1284,7 @@ dialog.instruction-overlay {
   dialog.instruction-overlay { --window-height: 100dvh; }
 }
 dialog.instruction-overlay[open] { display: flex; flex-direction: column; }
-dialog.instruction-overlay::backdrop { background: rgb(12 27 22 / .68); }
+dialog.instruction-overlay::backdrop { background: rgb(12 27 22 / .72); }
 body:has(#instructionOverlay[open]) { overflow: hidden; }
 .arcade-start-btn[hidden], .arcade-secondary-btn[hidden], .overlay-touch-summary[hidden] { display: none !important; }
 
@@ -1057,8 +1296,11 @@ body:has(#instructionOverlay[open]) { overflow: hidden; }
   gap: calc(6px + var(--room) * .06);
   padding: calc(10px + var(--room) * .1) calc(16px + var(--room) * .1) calc(10px + var(--room) * .06);
   background: var(--label-cream);
-  border: 2px solid var(--label-gold);
-  box-shadow: 0 12px 40px #071f2150;
+  background-image: linear-gradient(155deg, rgb(255 253 244 / .5) 0%, rgb(186 156 96 / .1) 100%);
+  border: 3px solid var(--label-gold);
+  outline: 1px solid var(--label-gold);
+  outline-offset: -8px;
+  box-shadow: 0 18px 50px rgb(7 24 20 / .58);
   font: 14px/1.45 Georgia, 'Times New Roman', serif;
   overflow-wrap: anywhere;
 }
@@ -1144,14 +1386,13 @@ body:has(#instructionOverlay[open]) { overflow: hidden; }
   padding: calc(4px + var(--room) * .03) calc(8px + var(--room) * .02);
   font: calc(12px + var(--room) * .01)/1.45 ui-sans-serif, system-ui, sans-serif;
   border-left: 2px solid var(--label-burgundy);
-  background: #a4864712;
+  background: #a4864714;
   color: var(--label-green);
 }
 .overlay-touch-summary { border-left-color: var(--label-green); }
 .overlay-notes p, .overlay-touch-summary p { margin: 1px 0; color: inherit; }
 .overlay-actions { display: flex; flex-direction: column; gap: 8px; padding: 3px 4px 4px; }
-.overlay-actions:has(#overlayTrainingBtn) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px; padding-top: 1px; }
+.overlay-actions:has(#overlayTrainingBtn) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: 1px; }
 #overlayPrimaryBtn { grid-column: 1 / -1; }
 #overlayNewPotBtn[hidden] + #overlayTrainingBtn { grid-column: 1 / -1; }
 .instruction-overlay button {
@@ -1180,37 +1421,27 @@ body:has(#instructionOverlay[open]) { overflow: hidden; }
 .instruction-overlay button:focus-visible { outline: 3px solid var(--label-burgundy); outline-offset: 2px; }
 .instruction-overlay button:disabled { opacity: .55; cursor: default; box-shadow: none; }
 
-/* Preserve the existing Escape cue and its reduced-motion alternative. */
 .arcade-start-btn.nudge { animation: startNudge .36s steps(6); }
 @keyframes startNudge {
   0%, 100% { transform: translateX(0); }
   20%, 60% { transform: translateX(-5px); }
   40%, 80% { transform: translateX(5px); }
 }
-.overlay-footer {
-  margin: 0;
-  font: italic 12px/1.4 Georgia, serif;
-  text-align: center;
-  color: var(--label-green);
-}
+.overlay-footer { margin: 0; font: italic 12px/1.4 Georgia, serif; text-align: center; color: var(--label-green); }
 
 #breakControlsBtn {
   margin-bottom: 8px;
   min-height: 44px;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  background: #172554;
-  border-color: #3b82f6;
-  color: #93c5fd;
+  letter-spacing: 0.05em;
+  background: var(--parlor-green);
+  border: 1.5px solid var(--parlor-green-deep);
+  color: var(--parlor-cream);
+  box-shadow: 2px 2px 0 var(--parlor-brass);
 }
+#breakControlsBtn:hover { background: #35614a; }
 
-#breakControlsBtn:hover {
-  background: #1e3a8a;
-  color: #bfdbfe;
-}
-
-/* A narrow window wraps more lines, so it stays compact until it has more height. */
 @media (max-width: 480px) {
   dialog.instruction-overlay { --room-from: 700px; }
   .instruction-card {
@@ -1229,36 +1460,97 @@ body:has(#instructionOverlay[open]) { overflow: hidden; }
   .arcade-start-btn.nudge { animation: none; outline: 3px solid var(--label-burgundy); outline-offset: 2px; }
 }
 
-/* 018-2: shared resource strip, outside the arena, within 018-1's height budget. */
-body.game-ui .hud-top {
-  display: flex; flex-direction: column; align-items: stretch; gap: 3px;
-  padding: 6px 10px; min-width: 0; color: #e9e5d9;
-}
+/* Engraved Resource Placard: replaces the cold dark-navy admin bar. */
 .resource-strip {
-  display: grid; grid-template-columns: minmax(170px, 1.5fr) minmax(105px, 1fr) repeat(3, minmax(100px, 1fr));
-  align-items: center; gap: 8px; padding: 5px 10px; min-width: 0;
-  border: 1px solid #586b70; border-radius: 7px; background: #182732;
+  display: grid;
+  grid-template-columns: minmax(170px, 1.5fr) minmax(115px, 1.05fr) repeat(3, minmax(100px, 1fr));
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  min-width: 0;
+  border: 1px solid rgb(206 172 98 / .58);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #173026 0%, #11241d 100%);
+  box-shadow: inset 0 1px 0 rgb(255 243 210 / .1);
 }
-.resource-condition, .resource-item { display: flex; align-items: center; gap: 7px; min-width: 0; }
+body[data-phase="grind"] .resource-strip {
+  border-color: rgb(224 150 86 / .65);
+  background: linear-gradient(180deg, #2b150c 0%, #1b0c06 100%);
+}
+body[data-phase="manager"] .resource-strip {
+  border-color: rgb(146 216 184 / .55);
+  background: linear-gradient(180deg, #162620 0%, #0e1915 100%);
+}
+body[data-phase="chocolate"] .resource-strip {
+  border-color: rgb(228 172 114 / .6);
+  background: linear-gradient(180deg, #31190f 0%, #200f08 100%);
+}
+.resource-condition, .resource-item { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .resource-condition > div, .resource-item > span:last-child { min-width: 0; }
-.resource-strip svg { width: 29px; height: 34px; flex: none; display: block; }
-.resource-condition small, .resource-label, .resource-item small { display: block; font-size: 11px; line-height: 1.3; }
-.resource-item b { display: block; font: 700 15px/1.3 ui-monospace, monospace; overflow-wrap: anywhere; }
-.resource-item small { color: #ffe2a4; }
-.resource-condition .hudlabel { font-size: 11px; letter-spacing: 0; line-height: 1.2; display: block; }
-#resourceStrip[data-condition="critical"] #spillMargin { color: #ffdca3; font-weight: bold; }
-#resourceTitle { font-size: 13px; display: none; }
+.resource-strip svg { width: 31px; height: 35px; flex: none; display: block; }
+.resource-condition small, .resource-label, .resource-item small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.25;
+  color: #d6ceb8;
+}
+.resource-item b {
+  display: block;
+  font: 700 15px/1.25 ui-monospace, monospace;
+  color: #fbf3de;
+  overflow-wrap: anywhere;
+}
+.resource-item small { color: #f6d58e; }
+.resource-condition .hudlabel { font-size: 11px; letter-spacing: .04em; line-height: 1.2; display: block; }
+#resourceStrip[data-condition="critical"] #spillMargin { color: #ffca78; font-weight: bold; }
+#resourceTitle { font: 700 13.5px/1.25 Georgia,serif; color: #f6e7c6; display: none; }
 #resourceStrip[data-normal="false"] #resourceTitle { display: block; }
 #resourceStrip[data-normal="false"] #hudLives { display: none; }
-.resource-progress { min-width: 0; font: 11px/1.3 ui-monospace, monospace; }
-.resource-progress progress { display: block; width: 100%; height: 4px; margin-top: 3px; accent-color: #a6d7be; }
+.resource-progress { min-width: 0; font: 700 11px/1.3 ui-monospace, monospace; color: #efe3c8; }
+
+/* Custom brass-and-sage progress track (consistent across Chromium & Firefox). */
+.resource-progress progress {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin-top: 4px;
+  border: 1px solid rgb(206 172 98 / .55);
+  border-radius: 999px;
+  background: #0c1b15;
+  overflow: hidden;
+}
+.resource-progress progress::-webkit-progress-bar { background: #0c1b15; border-radius: 999px; }
+.resource-progress progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #b89144 0%, #f0cf80 100%);
+  border-radius: 999px;
+}
+.resource-progress progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #b89144 0%, #f0cf80 100%);
+  border-radius: 999px;
+}
+
 .resource-cubes { display: flex; align-items: center; flex-wrap: wrap; width: 44px; flex: none; font-size: 12px; }
 .resource-cubes svg { width: 20px; height: 20px; }
 .resource-strainer { display: flex; flex-direction: column; align-items: center; flex: none; }
 .resource-strainer svg { height: 27px; }
-.catch-pips { display: flex; justify-content: center; gap: 2px; min-height: 5px; }
-.catch-pips i { width: 6px; height: 5px; border: 1px solid #d4dfdf; background: repeating-linear-gradient(45deg,#b5c9cf 0 1px,#506a6c 1px 3px); }
-.resource-secondary { display: flex; align-items: baseline; gap: 8px; font-size: 11px; line-height: 1.3; min-width: 0; }
+.catch-pips { display: flex; justify-content: center; gap: 2.5px; min-height: 5px; }
+.catch-pips i {
+  width: 6px;
+  height: 5px;
+  border: 1px solid #e6c982;
+  background: repeating-linear-gradient(45deg,#e2ecea 0 1px,#5b7772 1px 3px);
+}
+.resource-secondary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.3;
+  min-width: 0;
+  color: #e6ddc4;
+}
 #resourceCue { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #resourceTea, #resourceScore { flex: none; }
 .legacy-hud[hidden], #resourceProgress[hidden] { display: none !important; }
@@ -1283,17 +1575,28 @@ body.game-ui .hud-top {
   .resource-secondary { flex-wrap: nowrap; }
   #resourceCue { order: 0; flex-basis: auto; }
 }
-/* Cue text uses the visible resource authorities. */
 .resource-secondary > span:empty { display: none; }
-#resourceGuidance { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#resourceGuidance { flex: 1; min-width: 0; overflow-wrap: anywhere; color: #f6e0ae; }
 .resource-secondary #hudTea, .resource-secondary #hudOmen,
 body.game-ui .resource-secondary #hudTea,
 body.game-ui .resource-secondary #hudOmen { display: inline; white-space: normal; }
 .resource-secondary #hudTea:empty, .resource-secondary #hudOmen:empty,
 body.game-ui .resource-secondary #hudTea:empty,
 body.game-ui .resource-secondary #hudOmen:empty { display: none; }
-.resource-secondary #hudStatus { font-size: 10px; }
-#resourceScore { margin-left: auto; }
+.resource-secondary #hudStatus {
+  font: 700 10px/1.25 ui-monospace,monospace;
+  letter-spacing: .07em;
+  color: #f3dfb0;
+}
+#resourceScore {
+  margin-left: auto;
+  font: 700 12px/1.2 ui-monospace,monospace;
+  color: #f8de9c;
+  padding: 1px 8px;
+  border: 1px solid rgb(206 172 98 / .48);
+  border-radius: 999px;
+  background: rgb(14 28 22 / .55);
+}
 @media (max-width: 700px) {
   #resourceGuidance { flex-basis: 100%; }
   .resource-secondary #hudOmen { flex-basis: 100%; }
@@ -1307,72 +1610,214 @@ body.game-ui .resource-secondary #hudOmen:empty { display: none; }
   #resourceGuidance { flex-basis: auto; }
 }
 
-/* The cup gets the entire stage until the existing reveal has finished.
-   Only reading uses this split; the normal arena's budget is unchanged. */
+/* Between-cup Tasseography Fortune Card: antique cream parchment beside the saucer. */
 .reading-presentation[hidden], #upgradeAcknowledgment[hidden] { display: none; }
-.reading-presentation { position: relative; min-width: 0; min-height: 0; width: 100%; height: 100%;
-  display: flex; flex-direction: column; padding: 12px; gap: 10px; }
-.reading-copy { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
-  padding: 2px 8px 4px 2px; scrollbar-gutter: stable; }
-.reading-copy:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-.reading-presentation h2 { margin: 0 0 10px; font: bold 23px/1.2 Georgia,serif; color: #f1dfbd; }
-.reading-presentation h3 { margin: 8px 0 4px; font-size: 14px; color: var(--gold); }
-.reading-presentation p { margin: 4px 0 8px; }
-.next-fortune { padding: 5px 12px; border-left: 3px solid var(--gold); background: #1a293a; }
-.reading-quote { font-style: italic; color: #d4ddcf; }
-/* An optional joke in measured empty space, outside the scrollable reading.
-   No grid/flex space is reserved; the adapter hides it if the copy needs it. */
-#readingMischief { position: absolute; bottom: 12px; left: 12px; right: 12px;
-  height: 64px; overflow: hidden; pointer-events: none; }
+.reading-presentation {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  /* VIS-R2: a slimmer mat and padding give the reading back the room v0.23.0 had,
+     so the next fortune and the ants' caption lane still fit (VIS-R1-02/03). */
+  width: 100%;
+  height: calc(100% - 4px);
+  margin: 2px 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  gap: 8px;
+  background: linear-gradient(160deg, #fbf5e4 0%, #f1e5c8 100%);
+  border: 2px solid var(--parlor-brass);
+  outline: 1px solid rgb(176 139 70 / .5);
+  outline-offset: -7px;
+  border-radius: 6px;
+  box-shadow: 0 12px 28px rgb(54 38 18 / .2), inset 0 0 36px rgb(176 139 70 / .1);
+  color: var(--parlor-ink);
+  z-index: 2;
+}
+.reading-copy {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px 8px 4px 2px;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--parlor-brass) var(--parlor-cream);
+}
+.reading-copy:focus-visible { outline: 2px solid var(--parlor-burgundy); outline-offset: -2px; }
+.reading-presentation h2 {
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgb(176 139 70 / .55);
+  font: 800 24px/1.15 Georgia,'Palatino Linotype',serif;
+  color: var(--parlor-green-deep);
+}
+.reading-presentation h3 {
+  margin: 8px 0 4px;
+  font: 700 11px/1.3 ui-monospace,monospace;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--parlor-burgundy);
+}
+.reading-presentation p { margin: 4px 0 8px; color: var(--parlor-ink-soft); }
+.next-fortune {
+  padding: 8px 12px;
+  border: 1px solid rgb(176 139 70 / .6);
+  border-left: 4px solid var(--parlor-burgundy);
+  border-radius: 4px;
+  background: #fdf9ec;
+  box-shadow: inset 0 0 18px rgb(176 139 70 / .08);
+}
+.reading-quote { font: italic 14px/1.4 Georgia,serif; color: var(--parlor-burgundy); }
+
+/* Between-cup ant text mischief lane on the parchment footer. */
+#readingMischief {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  right: 14px;
+  height: 64px;
+  overflow: hidden;
+  pointer-events: none;
+}
 #readingMischief[hidden], #readingAnts[hidden] { display: none; }
-#readingMischief p { position: absolute; inset: 0; margin: 0; display: flex;
-  align-items: center; justify-content: center; white-space: nowrap;
-  font: italic 13px Georgia, serif; color: #b9c8b1; }
+#readingMischief p {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font: italic 13px Georgia, serif;
+  color: #5b4d38;
+}
 #readingCaption[data-carried] { opacity: 0; }
-body.game-ui #readingAnts { position: absolute; inset: 0; width: 100%; height: 100%;
-  min-width: 0; max-width: none; aspect-ratio: auto; transform: none;
-  pointer-events: none; border: 0; border-radius: 0; background: transparent; }
+body.game-ui #readingAnts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  max-width: none;
+  aspect-ratio: auto;
+  transform: none;
+  pointer-events: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
 body.game-ui .reading-presentation #compactMemory,
 body.game-ui .reading-presentation #compactFortune,
-body.game-ui .reading-presentation #compactEffect { display: block; padding: 0; font-size: 14px; color: var(--ink); }
-body.game-ui .reading-presentation #upgradeOffer { position: static; transform: none;
-  width: 100%; margin: 0; padding: 10px; flex: 0 0 auto; background: #132520; animation: none; }
+body.game-ui .reading-presentation #compactEffect {
+  display: block;
+  padding: 0;
+  font-size: 14px;
+  color: var(--parlor-ink);
+  text-align: left;
+}
+body.game-ui .reading-presentation #compactFortune {
+  font: 800 18px/1.25 Georgia,serif;
+  color: var(--parlor-green-deep);
+  margin: 2px 0 4px;
+}
+body.game-ui .reading-presentation #compactMemory {
+  font: italic 13.5px/1.4 Georgia,serif;
+  color: #354e41;
+}
+body.game-ui .reading-presentation #upgradeOffer {
+  position: static;
+  transform: none;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  flex: 0 0 auto;
+  background: #ede0be;
+  border: 1.5px solid var(--parlor-brass);
+  outline: none;
+  box-shadow: none;
+  animation: none;
+}
 body.game-ui .reading-presentation #upgradeOffer[hidden] { display: none; }
 body.game-ui .reading-presentation .offer-head em { display: none; }
 body.game-ui .reading-presentation .offer-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-body.game-ui .reading-presentation .upgrade-card { min-width: 0; min-height: 64px; padding: 10px; gap: 6px;
-  background: #1a293a; border-color: #899bb2; }
-body.game-ui .reading-presentation .upgrade-card strong { font-size: 16px; overflow-wrap: anywhere; }
-body.game-ui .reading-presentation .upgrade-card small { font-size: 13px; line-height: 1.35; }
-body.game-ui .reading-presentation .upgrade-card:focus-visible { outline: 3px solid #ffe5a5; outline-offset: -3px; }
+body.game-ui .reading-presentation .upgrade-card {
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px;
+  gap: 8px;
+  background: #fffdf5;
+  border-color: var(--parlor-brass);
+}
+body.game-ui .reading-presentation .upgrade-card:hover {
+  background: #ffffff;
+  border-color: var(--parlor-green);
+}
+body.game-ui .reading-presentation .upgrade-card strong { font-size: 15px; overflow-wrap: anywhere; }
+body.game-ui .reading-presentation .upgrade-card small { font-size: 12.5px; line-height: 1.35; }
+body.game-ui .reading-presentation .upgrade-card:focus-visible { outline: 3px solid var(--parlor-burgundy); outline-offset: -3px; }
 body.game-ui[data-phase="reading"] .controls-mobile,
 body.game-ui[data-phase="reading"] #phaseChoices,
 body.game-ui[data-phase="reading"] #mainBtn:disabled { display: none; }
-body.game-ui[data-phase="reading"] .playfield { grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto; }
+body.game-ui[data-phase="reading"] .playfield {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
 body.game-ui[data-phase="reading"] .stage { grid-column: 1; grid-row: 2; }
-body.game-ui[data-phase="reading"] .action-dock { grid-column: 1; grid-row: 3; flex-direction: row; }
+body.game-ui[data-phase="reading"] .action-dock { grid-column: 1; grid-row: 3; flex-direction: row; padding-top: 2px; padding-bottom: 5px; }
+/* VIS-R2: a slimmer restock frame during the reading leaves the reading panel its v0.23.0 height. */
+body.game-ui[data-phase="reading"] .restock-offer { padding-top: 1px; padding-bottom: 1px; }
 body.game-ui[data-phase="reading"] #potNotice { display: none; }
-body.game-ui[data-reading-ready="true"] .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr); align-items: center; }
-body.game-ui[data-reading-ready="true"] #game { grid-column: 1; grid-row: 1;
-  width: min(50cqw, calc(100cqh * 920 / 790)); }
+body.game-ui[data-reading-ready="true"] .stage {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+}
+body.game-ui[data-reading-ready="true"] #game {
+  grid-column: 1;
+  grid-row: 1;
+  width: min(50cqw, calc(100cqh * 920 / 790));
+}
 body.game-ui[data-reading-ready="true"] #readingPresentation { grid-column: 2; grid-row: 1; }
-.upgrade-acknowledgment { position: absolute; z-index: 4; bottom: 64px; left: 12px; right: 12px;
-  margin: 0; padding: 8px 12px; background: #1a293a; border: 1px solid #c9d6e7; border-radius: 8px;
-  text-align: center; pointer-events: none; }
-#teaBreak h3 { color: #f1dfbd; margin-bottom: 6px; }
-#teaBreak .settings { flex-wrap: wrap; }
-#teaBreak button { min-width: 44px; }
-@media (orientation: portrait) {
-  body.game-ui[data-reading-ready="true"] .stage { grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 28fr) minmax(0, 72fr); }
-  body.game-ui[data-reading-ready="true"] #game { width: min(100cqw, calc(28cqh * 920 / 790)); }
-  body.game-ui[data-reading-ready="true"] #readingPresentation { grid-column: 1; grid-row: 2; padding: 4px 10px; }
+
+.upgrade-acknowledgment {
+  position: absolute;
+  z-index: 4;
+  bottom: 64px;
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  padding: 9px 14px;
+  background: var(--parlor-green-deep);
+  color: var(--parlor-cream);
+  border: 1.5px solid var(--parlor-brass-hi);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .35);
+  font: 700 13px ui-monospace,monospace;
+  text-align: center;
+  pointer-events: none;
 }
 
-/* 018-4: keep gameplay buttons and their reserved rail out of keyboard play.
-   The menu moves to the existing header; phase choices retain their own row. */
+#teaBreak h3 { color: var(--parlor-green-deep); margin-bottom: 6px; }
+#teaBreak .settings { flex-wrap: wrap; }
+#teaBreak button { min-width: 44px; }
+
+@media (orientation: portrait) {
+  body.game-ui[data-reading-ready="true"] .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 28fr) minmax(0, 72fr);
+  }
+  body.game-ui[data-reading-ready="true"] #game { width: min(100cqw, calc(28cqh * 920 / 790)); }
+  body.game-ui[data-reading-ready="true"] #readingPresentation {
+    grid-column: 1;
+    grid-row: 2;
+    width: calc(100% - 6px);
+    height: calc(100% - 4px);
+    margin: 1px 3px 3px;
+    padding: 4px 8px;
+  }
+}
+
+/* Keep gameplay buttons and their reserved rail out of keyboard play. */
 body.game-ui[data-onscreen-controls="hidden"] .controls-mobile { display: none; }
 body.game-ui[data-onscreen-controls="hidden"]:not([data-phase="reading"]) .playfield {
   grid-template-columns: minmax(0, 1fr);
@@ -1387,46 +1832,106 @@ body.game-ui[data-onscreen-controls="hidden"] .practice-bar { grid-column: 1; gr
 body.game-ui[data-onscreen-controls="hidden"] #potNotice { grid-column: 1; grid-row: 6; }
 body[data-onscreen-controls="hidden"] header { flex-wrap: wrap; }
 body[data-onscreen-controls="hidden"] .header-actions { flex-wrap: wrap; justify-content: flex-end; }
-.header-actions #menuBtn { min-width: 44px; min-height: 44px; }
-.control-visibility { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  padding: 0 10px; border: 1px solid #6c927e; border-radius: 8px; background: #24483a; }
-.control-visibility select { min-height: 44px; padding: 6px; border: 0;
-  background: #24483a; color: #e9efdf; font: inherit; }
-.control-visibility select:focus-visible { outline: 3px solid #ffe5a5; outline-offset: -3px; }
+.header-actions #menuBtn {
+  min-width: 44px;
+  min-height: 44px;
+  background: #213d32;
+  color: #f4e6c4;
+  border: 1.5px solid #b5914a99;
+  font: 700 12px ui-monospace,monospace;
+  letter-spacing: .04em;
+}
+.header-actions #menuBtn:hover {
+  background: #2f5445;
+  border-color: #e0bf72;
+}
+
+.control-visibility {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 10px;
+  border: 1.5px solid var(--parlor-brass);
+  border-radius: 6px;
+  background: #fbf6e8;
+  color: var(--parlor-green-deep);
+}
+.control-visibility select {
+  min-height: 44px;
+  padding: 6px;
+  border: 0;
+  background: #fbf6e8;
+  color: var(--parlor-green-deep);
+  font: inherit;
+  font-weight: 700;
+}
+.control-visibility select:focus-visible { outline: 3px solid var(--parlor-burgundy); outline-offset: -3px; }
+
 @media (max-width: 600px), (max-height: 500px) {
   body.game-ui[data-phase="reading"] header { padding: 4px 10px; }
   body.game-ui[data-phase="reading"] .kicker,
   body.game-ui[data-phase="reading"] .version { display: none; }
   body.game-ui[data-phase="reading"] .brand { font-size: 21px; }
-  .reading-presentation { padding: 4px 8px; gap: 4px; }
+  .reading-presentation { padding: 8px 10px; gap: 5px; }
   .reading-presentation h2 { font-size: 19px; margin-bottom: 4px; }
   body.game-ui .reading-presentation #upgradeOffer { padding: 6px; }
   body.game-ui .reading-presentation .upgrade-card { padding: 7px; }
   body.game-ui .reading-presentation .upgrade-card strong { font-size: 14px; }
   body.game-ui .reading-presentation .offer-head strong { font-size: 14px; }
 }
+/* VIS-R2: same type sizes, tighter spacing, so phones and short portrait windows show the
+   next fortune's name and effect above the upgrade offer, and keep the ants' lane, as
+   v0.23.0 did (VIS-R1-02/03). Tall tablets keep the roomier spacing. */
+@media (max-width: 600px), (max-height: 500px), (orientation: portrait) and (max-height: 960px) {
+  .reading-presentation h2 { padding-bottom: 3px; margin-bottom: 2px; }
+  .reading-presentation h3 { margin: 4px 0 2px; }
+  .reading-presentation p { margin: 3px 0 5px; }
+  .next-fortune { padding: 5px 10px; }
+  body.game-ui .reading-presentation #compactFortune { margin: 0 0 2px; }
+  body.game-ui .reading-presentation .offer-head { padding-bottom: 3px; }
+  body.game-ui .reading-presentation .offer-cards { margin-top: 5px; gap: 6px; }
+  body.game-ui .reading-presentation .upgrade-card { padding: 6px; gap: 6px; }
+  body.game-ui[data-phase="reading"] .action-dock { padding: 2px 8px 6px; }
+  body.game-ui[data-phase="reading"] .restock-offer { padding: 1px 6px; gap: 6px; }
+  body.game-ui[data-phase="reading"] .restock-btn { padding-left: 8px; padding-right: 8px; }
+}
 
-/* 0.20.0: the quick sound switch. One speaker per surface that can be open (a modal makes
-   the rest inert); every copy shows the same state. M does the same from the keyboard. */
-.sound-toggle { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px;
-  min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; line-height: 0;
-  color: var(--gold); background: #1a2d25; border-color: #6a846d99; }
+/* Quick sound switch. */
+.sound-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  line-height: 0;
+  color: #f0d082;
+  background: #1d352b;
+  border: 1.5px solid #b5914a99;
+}
 .sound-toggle svg { display: block; width: 22px; height: 22px; }
-.sound-toggle[data-muted="true"] { color: #b9c2b9; }
+.sound-toggle[data-muted="true"] { color: #d6c5ad; }
 .sound-toggle[data-muted="true"] .sound-waves,
 .sound-toggle[data-muted="false"] .sound-cross { display: none; }
+#teaBreak .sound-toggle {
+  background: var(--parlor-cream-hi);
+  color: var(--parlor-green);
+  border-color: var(--parlor-brass);
+}
+#teaBreak .sound-toggle[data-muted="true"] { color: var(--parlor-burgundy); }
 .break-head-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 
-/* Required choices may scroll in their own row; they must not paint over the
-   HUD or action dock. Keep text and native button targets at readable sizes. */
+/* Required choices scroll cleanly in their own row. */
 body.game-ui:is([data-phase="day"], [data-phase="shortage"]) #phaseChoices {
   min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 8px;
 }
-body.game-ui:is([data-phase="day"], [data-phase="shortage"]) #phaseChoices .errand-card {
-  touch-action: pan-y;
-}
+body.game-ui:is([data-phase="day"], [data-phase="shortage"]) #phaseChoices .errand-card { touch-action: pan-y; }
 body.game-ui:is([data-phase="day"], [data-phase="shortage"]) #phaseChoices .errand-card:focus-visible {
-  outline: 3px solid #ffe5a5; outline-offset: -3px;
+  outline: 3px solid var(--parlor-burgundy); outline-offset: -3px;
 }
 @media (orientation: portrait) and (max-width: 360px) {
   body.game-ui[data-phase="day"] .playfield,
@@ -1436,15 +1941,29 @@ body.game-ui:is([data-phase="day"], [data-phase="shortage"]) #phaseChoices .erra
   body.game-ui[data-phase="day"] .day-offer .offer-cards { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Training uses the existing choices row, outside the arena and its controls. */
-#trainingPanel { margin: 0 8px 6px; padding: 8px 10px; border: 1px solid #769d87;
-  border-radius: 8px; background: #101e19; color: #f1e4c4; }
+/* Training Cup panel: vintage parchment instruction slip. */
+#trainingPanel {
+  margin: 2px 12px 6px;
+  padding: 9px 12px;
+  border: 1.5px solid var(--parlor-brass);
+  border-radius: 6px;
+  background: var(--parlor-cream-hi);
+  color: var(--parlor-ink);
+  box-shadow: 0 4px 12px rgb(34 26 14 / .16);
+}
 #trainingPanel[hidden] { display: none; }
-#trainingPanel h2 { margin: 3px 0; font-size: 16px; line-height: 1.25; }
-#trainingPanel p { margin: 3px 0; font-size: 13px; line-height: 1.35; }
-#trainingPanel small, #trainingHint { color: #b4e9cf; }
-.training-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-.training-actions button { min-height: 44px; padding: 5px 8px; font-size: 11px; }
+#trainingPanel h2 { margin: 2px 0; font-size: 16px; line-height: 1.25; color: var(--parlor-green-deep); }
+#trainingPanel p { margin: 3px 0; font-size: 13px; line-height: 1.35; color: var(--parlor-ink-soft); }
+#trainingPanel small, #trainingHint { color: var(--parlor-burgundy); font-weight: 600; }
+.training-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.training-actions button {
+  min-height: 44px;
+  padding: 5px 10px;
+  font: 700 11px ui-monospace,monospace;
+  background: var(--parlor-green);
+  color: var(--parlor-cream);
+  border: 1px solid var(--parlor-green-deep);
+}
 body.game-ui[data-training="true"] #collectionEntry,
 body.game-ui[data-training="true"] #breakCollectionBtn,
 body.game-ui[data-training="true"] #breakTrainingBtn,
@@ -1489,66 +2008,80 @@ body.game-ui[data-training="true"]:not([data-phase="reading"]) .playfield {
   body.game-ui[data-phase="day"] .day-offer .offer-cards { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* 0.23.0: Chill / Arcade mode badges, mode selectors, and between-round Tea Cash supply restock. */
+/* Chill vs Arcade mode wax-seal stamps, mode selectors, and Tea Cash apothecary restock bar. */
 .hud-mode {
   display: inline-block;
-  padding: 1px 6px;
-  border-radius: 4px;
-  border: 1px solid #b4e9cf88;
-  background: #142a22;
-  color: #b4e9cf;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid #dca862;
+  background: #7c2d36;
+  color: #fdf2dc;
   font: 700 10px/1.3 ui-monospace, monospace;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
 }
 body[data-game-mode="chill"] .hud-mode {
-  border-color: #93c5fd99;
-  color: #bfdbfe;
-  background: #17253a;
+  border-color: #a8d8b9;
+  color: #ebfaef;
+  background: #2f604b;
 }
+
+.collection-entry [data-select-mode][aria-pressed="true"],
+.collection-entry [data-select-mode][aria-pressed="true"]:hover,
 [data-select-mode][aria-pressed="true"],
 [data-select-mode].is-selected {
-  background: #35614a;
-  border-color: #f0d7a1;
-  color: #fff4cf;
-  box-shadow: inset 0 0 0 1px #f0d7a188;
+  background: #2f6b53;
+  border-color: #1c4635;
+  color: #fbf6e8;
+  box-shadow: 2px 2px 0 var(--parlor-brass-hi), inset 0 0 0 1px rgb(245 237 214 / .38);
 }
-.mode-confirm-picker {
-  display: flex;
-  gap: 8px;
-  margin: 10px 0;
+.collection-entry [data-select-mode="arcade"][aria-pressed="true"],
+.collection-entry [data-select-mode="arcade"][aria-pressed="true"]:hover,
+[data-select-mode="arcade"][aria-pressed="true"],
+[data-select-mode="arcade"].is-selected {
+  background: #7c2d36;
+  border-color: #551b22;
+  color: #fdf2dc;
+  box-shadow: 2px 2px 0 var(--parlor-brass-hi), inset 0 0 0 1px rgb(253 242 220 / .32);
 }
-.mode-confirm-picker button {
-  flex: 1;
-}
-.restock-offer[hidden] {
-  display: none !important;
-}
+.mode-confirm-picker { display: flex; gap: 8px; margin: 10px 0; }
+.mode-confirm-picker button { flex: 1; }
+
+.restock-offer[hidden] { display: none !important; }
 .restock-offer {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
+  padding: 4px 10px;
+  border: 1.5px solid var(--parlor-brass);
+  border-radius: 6px;
+  background: #f8f0db;
+  box-shadow: 2px 2px 0 rgb(156 124 66 / .22);
 }
 .restock-cash {
-  font: 700 12px/1.2 ui-monospace, monospace;
-  color: var(--gold);
+  font: 700 12.5px/1.2 ui-monospace, monospace;
+  color: var(--parlor-burgundy);
   padding: 0 4px;
 }
 .restock-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-height: 44px;
-  padding: 6px 10px;
-  font-size: 12px;
-  background: #1d362c;
-  border-color: #a9c7a4aa;
+  padding: 6px 11px;
+  font: 700 12px ui-monospace,monospace;
+  background: #fffdf5;
+  color: var(--parlor-green-deep);
+  border: 1.5px solid var(--parlor-brass);
+}
+.restock-btn:not(:disabled):hover {
+  background: var(--parlor-green);
+  color: var(--parlor-cream);
+  border-color: var(--parlor-green-deep);
 }
 .restock-btn kbd {
   min-width: 20px;
   padding: 1px 4px;
   font-size: 10px;
 }
-body.game-ui[data-training="true"] #restockOffer {
-  display: none !important;
-}
+body.game-ui[data-training="true"] #restockOffer { display: none !important; }

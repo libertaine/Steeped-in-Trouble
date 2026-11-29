@@ -28,6 +28,12 @@ Tablet compatibility and phone compatibility follow as best effort, in
 that order. Existing touch and responsive layout accommodations remain supported
 by automated tests; physical-device testing is not a publication gate.
 
+## 0.25.0: presentation only
+
+0.25.0 restyles the game as an heirloom parlor tabletop (bone-china cup and
+saucer, parchment-and-brass interface) without changing any rule. The 0.23.0
+section below remains the current description of modes and supplies.
+
 ## 0.23.0: modes and supplies
 
 This section describes the 0.23.0 modes and supplies. Sections explicitly labeled
