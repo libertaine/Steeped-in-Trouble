@@ -52,6 +52,25 @@ for (const [choice, key, heat, target] of [['fresh', '1', 0, 16], ['keep', '2', 
   });
 }
 
+test('a shortage finishes before the Day 2 choice, then a double-click advances once', async ({ page, problems }) => {
+  await openGame(page, '&seed=42');
+  await toDayReading(page, { round: 20, shortage: true });
+  await expect(page.locator('#errandOffer')).toBeVisible();
+  await expect(page.locator('#dayOffer')).toBeHidden();
+  await page.locator('[data-errand="skip"]').click();
+  await expectDayButtons(page);
+  expect(await page.evaluate(() => {
+    const { round, dayPending, nextFortune } = window.__TEACUP__.game.state;
+    return [round, dayPending, nextFortune];
+  })).toEqual([20, true, 'karma']);
+  await page.locator('[data-day="fresh"]').dblclick();
+  await expect(page.locator('#hudDay')).toHaveText('DAY 3 · CUP 1/10 · HEAT 0');
+  expect(await page.evaluate(() => {
+    const { round, fortune, phase } = window.__TEACUP__.game.state;
+    return [round, fortune, phase];
+  })).toEqual([21, 'karma', 'playing']);
+  expect(problems).toEqual([]);
+});
 
 test('desktop layout keeps Day choices and global progression readable', async ({ page, problems }, info) => {
   await page.setViewportSize({ width: 1280, height: 900 });

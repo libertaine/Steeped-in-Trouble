@@ -41,6 +41,8 @@ export const watchLane = page => page.evaluate(() => {
 export const laneWasShown = page => page.evaluate(() => window.__laneShown);
 
 export async function freezeTextClock(page) {
-  await page.clock.install();
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  // Set up the clock on the blank page, before the game schedules any timers.
+  // A fixed future target avoids racing a Date.now() sample across the browser connection.
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'));
 }

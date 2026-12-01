@@ -100,9 +100,9 @@ test('an authentic 0.16.0 save continues, cracked, with its reading and upgrade 
   for (const id of ['normal', 'chocolate', 'boss', 'tea']) expect(rng[id]).toEqual(v1.random[id]);
   for (const id of ['teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet']) expect(rng).not.toHaveProperty(id);
   await expect(page.locator('#hudLives')).toHaveText('STRUCTURAL FAILURE IMMINENT');
-  await expect(page.locator('#readingMemory')).not.toBeEmpty();
   await revealed(page);
   await expect(page.locator('#upgradeOffer')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#readingMemory')).not.toBeEmpty();
   await capture(page, info, 'desktop-migrated-0.16.0');
   await page.locator('[data-choice="0"]').click();
   // The saved schedule is kept too: this pot's hot chocolate comes before its next cup.

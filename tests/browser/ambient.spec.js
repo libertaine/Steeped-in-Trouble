@@ -120,28 +120,32 @@ test('a layout change takes a crumb away at once, with any ant after it or carry
 
 test('a sugar cube is gathered round, carried and taken out of sight, clear of the game and its controls', async ({ page, problems }) => {
   test.slow(); // a whole procession, gathering to exit, takes 30–50 s of game time
+  await freezeTextClock(page);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await openGame(page, '&ambientSeed=5');
-  await summonAnts(page, 4, { settled: true });
-  await cubeIn(page, ['gather']);
-  const gathering = await ambientState(page);
+  await page.evaluate(() => window.__TEACUP__.ambient.summon(4));
+  await advanceAmbientUntil(page, (s) => s.ants.filter((a) => ['wandering', 'paused'].includes(a.state)).length >= 4);
+  await page.evaluate(() => window.__TEACUP__.ambient.sweeten());
+  const gathering = await advanceAmbientUntil(page, (s) => s.cube?.phase === 'gather');
   expect(gathering.cube.size).toBeGreaterThanOrEqual(3);
   expect(gathering.crumb).toBeNull(); // never alongside a crumb
   // Carried by its team, all within one gutter, everyone else at the usual distance.
-  await cubeIn(page, ['carry', 'turn']);
-  const s = await ambientState(page);
+  const s = await advanceAmbientUntil(page, (state) => ['carry', 'turn'].includes(state.cube?.phase));
   const team = s.ants.filter((a) => s.cube.members.includes(a.slot));
   expect(team).toHaveLength(s.cube.size);
   expect(team.every((a) => a.mode === 'haul' && a.region.x === s.cube.region.x)).toBe(true);
-  const { hits, cubes, nearest } = await protectedOverlaps(page, { samples: 30 });
-  expect(hits).toEqual([]);
+  let cubes = 0;
+  for (let i = 0; i < 30; i++) {
+    const sample = await protectedOverlaps(page, { samples: 1, interval: 0 });
+    expect(sample.hits).toEqual([]);
+    expect(sample.nearest).toBeGreaterThanOrEqual(14);
+    cubes += sample.cubes;
+    await page.clock.runFor(100);
+  }
   expect(cubes).toBeGreaterThan(10);
-  expect(nearest).toBeGreaterThanOrEqual(14);
   // Home: cube and team gone together, out of sight.
-  await expect.poll(async () => {
-    const now = await ambientState(page);
-    return !now.cube && !now.ants.some((a) => team.some((b) => b.slot === a.slot) && a.mode === 'haul');
-  }, { timeout: 60_000 }).toBe(true);
+  await advanceAmbientUntil(page, (now) => !now.cube
+    && !now.ants.some((a) => team.some((b) => b.slot === a.slot) && a.mode === 'haul'), { stepMs: 500 });
   expect(problems).toEqual([]);
 });
 

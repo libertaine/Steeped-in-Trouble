@@ -1,4 +1,5 @@
 import { expect, openGame, test } from './fixtures.js';
+import { freezeTextClock } from './textMischief.js';
 
 // Deterministic presentation scenarios use real collisions for the settled
 // leaves. Only the selected fortune/time is pinned; no production fixtures.
@@ -28,11 +29,6 @@ async function time(page, value) {
   await page.clock.runFor(32);
 }
 
-async function freeze(page) {
-  await page.clock.install();
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
-}
-
 async function capture(page, info, name) {
   // Five representative review images, only from desktop Chromium. Other
   // browser runs retain their own artifacts without rewriting these images.
@@ -55,7 +51,7 @@ async function fits(page) {
 
 export function readingTeaBreakTests() {
   for (const method of ['2', 'pointer']) test(`normal upgrade selection by ${method} needs no extra confirmation`, async ({ page, problems }) => {
-    await freeze(page);
+    await freezeTextClock(page);
     await reading(page);
     await time(page, 3);
     if (method === '2') {
@@ -99,7 +95,7 @@ export function readingTeaBreakTests() {
   });
 
   test('ceremony precedes one explanation; normal no-offer Enter continues', async ({ page, problems }, info) => {
-    await freeze(page);
+    await freezeTextClock(page);
     await reading(page, 'veil', false);
     await expect(page.locator('#readingPresentation')).toBeHidden();
     await expect(page.locator('#mainBtn')).toBeDisabled();
@@ -127,7 +123,7 @@ export function readingTeaBreakTests() {
   });
 
   test('The Leaves Lie without an offer holds Enter until its 4.1-second reading is ready', async ({ page, problems }) => {
-    await freeze(page);
+    await freezeTextClock(page);
     await reading(page, 'lie', false);
     await page.locator('#game').focus();
     for (const value of [2.8, 3.5, 4.05]) {
@@ -148,7 +144,7 @@ export function readingTeaBreakTests() {
   });
 
   test('The Leaves Lie protects retraction from keyboard, focused buttons and touch', async ({ page, problems }, info) => {
-    await freeze(page);
+    await freezeTextClock(page);
     await reading(page, 'lie');
     await time(page, 2.8);
     await expect(page.locator('#readingAnnouncement')).not.toContainText('The Leaves Lie');
@@ -188,7 +184,7 @@ export function readingTeaBreakTests() {
   });
 
   test('both upgrade choices fit representative desktop and mobile views', async ({ page, problems }, info) => {
-    await freeze(page);
+    await freezeTextClock(page);
     await reading(page);
     await time(page, 3);
     for (const [width, height] of [[1280, 720], [800, 600], [375, 667], [844, 390], [800, 1280]]) {
@@ -207,7 +203,7 @@ export function readingTeaBreakTests() {
   });
 
   test('a Tea Tray offer reads as one-cup treats, fits every viewport, and serves the next cup', async ({ page, problems }) => {
-    await freeze(page);
+    await freezeTextClock(page);
     await reading(page, 'veil', ['trayMilk', 'traySugar']);
     await page.evaluate(() => Object.assign(window.__TEACUP__.game.state.spoon, { polished: 3, quickStir: 3, sugarScoop: 2, strainer: 2 }));
     await time(page, 3);
@@ -229,7 +225,7 @@ export function readingTeaBreakTests() {
   });
 
   test('Tea Break has four complete sections and freezes a reading without leaking choices', async ({ page, problems }, info) => {
-    await freeze(page);
+    await freezeTextClock(page);
     await reading(page, 'lie');
     await time(page, 2.8);
     await page.locator('#menuBtn').click();
