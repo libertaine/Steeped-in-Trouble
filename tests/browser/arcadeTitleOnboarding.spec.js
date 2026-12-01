@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { angularError } from './angles.js';
 import { expect, openGame, test } from './fixtures.js';
 import { checkpointRound } from './checkpoint.js';
 
-const VERSION = '0.26.0';
+const { version: VERSION } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
 /** The first screen a visitor sees: the title, then the instruction overlay. */
 const openTitle = async (page, query = '') => {
