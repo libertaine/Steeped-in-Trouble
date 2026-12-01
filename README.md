@@ -17,15 +17,16 @@ does not show all current features.*
 Prefer a still image? [See a screenshot](docs/images/screenshot.png).
 
 
-## 0.26.0 candidate — Tabletop Consolidation
+## v0.26.0 — Back to the Table
 
-The four standalone jobs retire from the pot and the menus. At a Tea
+Play more of each pot at the tabletop. Tea Run, The Daily Pour, Biscuit
+Breakout and Crossing the Street retire from the cup sequence and menus.
+Arcade and Chill progression, the Training Cup, Hot Chocolate Havoc, bosses
+and readings stay in play. Existing saved pots can continue. At a Tea
 Shortage, buy a tin for 20 Tea Cash to queue one Sugar for the next normal
-cup, or skip for free. The Heirloom Parlor artwork carries forward from
-[0.25.0](docs/releases/v0.25.0.md), along with both modes, the Training Cup,
-readings and the existing tabletop encounters.
+cup, or skip for free.
 
-See the [candidate review](docs/CORE_R1.md), [roadmap](docs/ROADMAP.md),
+See the [release notes](docs/releases/v0.26.0.md), [roadmap](docs/ROADMAP.md),
 [retirement and recovery inventory](docs/RETIRED_JOBS.md),
 and [past releases](https://github.com/libertaine/Steeped-in-Trouble/releases).
 
@@ -103,7 +104,7 @@ For the complete rules and rewards, see [Game design](docs/GAME_DESIGN.md).
 - **One responsive layout** puts the HUD above the cup, with reachable
   thumb controls and a **Pause / Menu** button. **The Tea Break**
   holds pot details, tea and fortune explanations, settings, and controls.
-  Required upgrade and Buy / Run / Skip choices stay beside the game; the
+  Required upgrade and Buy / Skip choices stay beside the game. The
   leaf reading reveals before details become available. Short landscape
   windows use a control rail beside the cup. The former Compact layout is
   now permanent; saved view preferences and `?view=compact|full` are ignored.

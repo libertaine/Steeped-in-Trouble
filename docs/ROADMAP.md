@@ -2,9 +2,9 @@
 
 **More variety within the game, rather than more games within the game.**
 
-## v0.26.0 CORE-R1
+## v0.26.0 — Back to the Table
 
-The owner accepted the tabletop-only direction. The research pot flowed better and held attention through its progression. Standalone adventures were partly missed. The owner chose to retire all four. DELIVERY-R0 concluded with Goose Lane and Last Orders remaining research. Hot Chocolate Havoc, Training Cup, readings, shortages, bosses and ambient visitors remain part of the game. [Retirement and recovery](RETIRED_JOBS.md)
+The owner accepted the tabletop-only direction and the resulting CORE-R1 build, including the 20 Tea Cash shortage price. All four standalone jobs retire in v0.26.0. DELIVERY-R0 concluded with Goose Lane and Last Orders remaining research. Hot Chocolate Havoc, Training Cup, readings, shortages, bosses and ambient visitors remain part of the game. [Release notes](releases/v0.26.0.md) · [Retirement and recovery](RETIRED_JOBS.md)
 
 ## Research backlog
 
@@ -16,7 +16,7 @@ The owner accepted the tabletop-only direction. The research pot flowed better a
 | 4 | Ant behavior, dynamic tabletop events and emergent humor | Let the player's actions set up occasional jokes and reactions. Protect choices, safe regions, reduced motion and the independence of the gameplay RNG. |
 | 5 | Late-game gameplay variety | Compare longer Arcade and Chill pots. Look for new decisions as Heat and rematches repeat, and vary formations, timings and interactions. |
 
-The Precision Streaks prototypes and evidence remain in the two local research directories. The H1 implementation and its report are in `Steeped-in-Trouble-v0.24-r0-research/r1a-harmony/`. H1 uses five single tones, five dyads, five triads and a resolved four-hit phrase. Carry the proposed visual pulse into its own feedback trial and check readability, reduced motion and interference with warnings. Precision Streaks stays a separate research item for CORE-R1.
+The Precision Streaks prototypes and evidence remain in the two local research directories. The H1 implementation and its report are in `Steeped-in-Trouble-v0.24-r0-research/r1a-harmony/`. H1 uses five single tones, five dyads, five triads and a resolved four-hit phrase. Carry the proposed visual pulse into its own feedback trial and check readability, reduced motion and interference with warnings. Precision Streaks remains in the research backlog.
 
 Saucer Service is an optional future tabletop experiment from the tabletop-only study. A simple Sugar purchase remains available now. A moving target needs to justify the attention it takes from protecting the rim.
 

@@ -27,12 +27,30 @@ Across 12 matched 60-cup runs (six seeds in each mode), the v0.25.0 all-skip pat
 
 Under successful Tea Runs and declined other jobs, seed 42 through cup 60 had eight shortage opportunities. The final wallet was 500 Cash under v0.25.0 Run, 300 under CORE-R1 Buy and 340 under the 15-Cash Buy. Sugar carried into each new cup was equal under that policy. The v0.25.0 runner fixture awards zero route pickup points. A perfect visit to each of the three other jobs used to add up to 655 points and 15 Cash. Those score and Cash paths retire with the jobs.
 
-## Human acceptance checklist
+## Owner acceptance
+
+The owner reported these results for CORE-R1 commit
+`d93a6185405d3bdc030806bbdc64ae0e0d9eee93`.
+
+| Criterion | Result |
+| --- | --- |
+| Gameplay remains enjoyable without standalone mini-games | PASS |
+| Progression and difficulty feel natural | PASS |
+| Sugar availability and pricing are acceptable | PASS |
+| Menus and instructions are clean | PASS |
+| Boss encounters and power-ups work normally | PASS |
+| Visuals, controls and audio remain satisfactory | PASS |
+| No noticeable performance degradation | PASS |
+
+The owner accepted the 20 Tea Cash shortage purchase. CORE-R2 commit
+`bbcbc251f175ed10ef863936edda5001d133fc7e` changes browser tests and helpers.
+Its six production assets match the accepted CORE-R1 build byte for byte,
+so the owner's acceptance also applies to CORE-R2.
+
+## Original playtest checklist
 
 - Play several consecutive cups in Arcade and Chill. Check whether the reading, upgrade, boss and bonus rhythm keeps your attention.
 - Reach a shortage in the candidate and the price comparison. Try Buy when a charge has room and Skip when your supplies are comfortable. Choose a preferred price after considering the next boss and the reading shop.
 - Reach a Day boundary and a boss. Check that the next cup, fortune, Heat choice or carry, and supplies follow naturally.
 - Continue a copied legacy pot. Confirm its settled score, supplies, upgrades, mode and reading. Check Tea Break and the ready screen for the expected Training and save controls.
 - Try keyboard and, where available, a physical phone in both orientations. Check decision cards, focus, touch controls and the reading pause.
-
-Record an accept or revise decision. The feature branch is the review candidate.
