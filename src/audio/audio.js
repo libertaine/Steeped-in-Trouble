@@ -18,19 +18,6 @@ import { createMusic } from './music.js';
 
 // [frequency Hz, duration s, waveform, gain, delay s, pitch bend (end / start, default 0.6)]
 const SOUNDS = {
-  pourGo: [1760, 0.35, 'sine', 0.024, 0, 0.98], // bicycle bell
-  paperThrow: [420, 0.14, 'triangle', 0.012, 0, 0.4],
-  paperDelivery: [1320, 0.22, 'sine', 0.02, 0, 1.4],
-  paperWindow: [2400, 0.18, 'square', 0.012, 0, 0.15],
-  paperDog: [170, 0.18, 'sawtooth', 0.022, 0, 0.65],
-  // Biscuit Breakout: a spoon's ting, a soft tick off the walls, and a sad little drop.
-  cubeLaunch: [660, 0.12, 'triangle', 0.014, 0, 1.5],
-  cubePaddle: [1175, 0.08, 'sine', 0.016, 0, 1.1],
-  cubeWall: [330, 0.04, 'triangle', 0.006, 0, 0.9],
-  cubeLost: [300, 0.35, 'triangle', 0.018, 0, 0.45],
-  // Crossing the Street: a light metallic hop, and a ding for each new lane.
-  crossingHop: [1568, 0.05, 'triangle', 0.008, 0, 1.25],
-  crossingLane: [1319, 0.1, 'sine', 0.01, 0, 1.1],
   // Karma: a light rubbery boing off the rim, then a soft cartoon puff.
   karmaBounce: [520, 0.16, 'sine', 0.014, 0, 1.7],
   karmaPuff: [1400, 0.16, 'triangle', 0.008, 0, 0.3],
@@ -64,33 +51,10 @@ const SOUNDS = {
   // Strange Happenings: a tape catching, and the impostor's pretend steam (an echo, quieter than the real thing).
   strangeStart: [140, 0.06, 'square', 0.008, 0, 0.8],
   impostorPuff: [880, 0.07, 'sine', 0.004, 0, 0.6],
-  // The Tea Run.
-  runJump: [420, 0.16, 'triangle', 0.016, 0, 1.8], // boing
-  runAerialJump: [640, 0.18, 'triangle', 0.014, 0, 2.1],
-  runAerialFail: [230, 0.12, 'sine', 0.009, 0, 0.65],
-  runBird: [1100, 0.3, 'sine', 0.012, 0, 1.6],
-  runZap: [95, 0.2, 'sawtooth', 0.014, 0, 3],
-  runOrbit: [520, 0.75, 'sine', 0.014, 0, 2.5],
-  runReentry: [180, 0.5, 'triangle', 0.012, 0, 0.35],
-  runSlide: [300, 0.22, 'sawtooth', 0.006, 0, 0.5], // a scrape along the paving
-  runLand: [140, 0.05, 'sine', 0.012],
-  runHit: [160, 0.25, 'square', 0.02, 0, 0.4], // bonk
 };
 
 // Little tunes: lists of notes.
 const TUNES = {
-  pourFinish: [[659, 0.12, 'triangle', 0.024], [880, 0.12, 'triangle', 0.024, 0.12], [1319, 0.4, 'sine', 0.026, 0.24]],
-  breakoutGo: [[784, 0.1, 'triangle', 0.02], [1047, 0.25, 'triangle', 0.022, 0.1]],
-  breakoutFinish: [[523, 0.12, 'triangle', 0.024], [659, 0.12, 'triangle', 0.024, 0.12], [784, 0.12, 'triangle', 0.024, 0.24],
-    [1047, 0.45, 'sine', 0.028, 0.36]],
-  crossingGo: [[988, 0.08, 'triangle', 0.018], [1319, 0.18, 'triangle', 0.02, 0.09]],
-  // A comedic clank (a spoon meeting a bumper), then a wobble.
-  crossingHit: [[196, 0.09, 'square', 0.014], [2349, 0.07, 'triangle', 0.012, 0.02, 0.7], [165, 0.3, 'triangle', 0.018, 0.1, 0.55]],
-  crossingMade: [[659, 0.12, 'triangle', 0.022], [784, 0.12, 'triangle', 0.022, 0.12], [1047, 0.12, 'triangle', 0.022, 0.24],
-    [1568, 0.45, 'sine', 0.026, 0.36]],
-  crossingFailed: [[392, 0.16, 'triangle', 0.02], [370, 0.16, 'triangle', 0.02, 0.16], [262, 0.5, 'triangle', 0.02, 0.32]],
-  // An indignant little squeak from the biscuit with a face.
-  biscuitTalk: [[880, 0.08, 'square', 0.008, 0, 1.4], [1175, 0.14, 'square', 0.008, 0.1, 0.7]],
   // Karma revealed: out and back again.
   karma: [[523, 0.14, 'sine', 0.026], [784, 0.14, 'sine', 0.026, 0.12], [1047, 0.16, 'sine', 0.028, 0.24],
     [784, 0.14, 'sine', 0.022, 0.38], [523, 0.4, 'sine', 0.026, 0.5]],
@@ -188,11 +152,6 @@ const TUNES = {
   shortage: [[392, 0.2, 'sawtooth', 0.02], [370, 0.2, 'sawtooth', 0.02, 0.22], [311, 0.7, 'sawtooth', 0.024, 0.44, 0.9]],
   teaBought: [[1319, 0.08, 'square', 0.012], [1760, 0.3, 'sine', 0.026, 0.08]], // ka-ching
   shortageSkipped: [[523, 0.2, 'sine', 0.016], [440, 0.3, 'sine', 0.016, 0.15]],
-  // The Tea Run: a starting whistle, a coin's ding, and the endings.
-  runGo: [[1568, 0.12, 'square', 0.012], [2093, 0.3, 'square', 0.012, 0.12, 0.98]],
-  runFinish: [[659, 0.12, 'triangle', 0.024], [784, 0.12, 'triangle', 0.024, 0.11], [988, 0.12, 'triangle', 0.024, 0.22],
-    [1319, 0.5, 'sine', 0.032, 0.33]],
-  runFail: [[392, 0.3, 'triangle', 0.018], [349, 0.3, 'triangle', 0.018, 0.3], [262, 0.7, 'triangle', 0.018, 0.6, 0.9]],
 };
 
 /** The tune for a simulation event, if it has one. */
@@ -450,13 +409,6 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
         else if (event.lives === 1) TUNES.stress.forEach(beep);
       }
       else if (event.type === 'gameover') [SOUNDS.gameover, ...TUNES.shatter].forEach(beep);
-      // Coins ding; a tea packet rustles a little lower.
-      // Biscuits crunch a little higher as the wall comes down.
-      else if (event.type === 'crossingFinish') (event.success ? TUNES.crossingMade : TUNES.crossingFailed).forEach(beep);
-      // A soft whoosh as traffic passes close by, lower for the bigger vehicles.
-      else if (event.type === 'crossingWhoosh') beep([event.kind === 'car' ? 340 : 230, 0.26, 'sawtooth', 0.004, 0, 0.5]);
-      else if (event.type === 'biscuitBreak') beep([190 + 9 * (event.broken ?? 0), 0.09, 'sawtooth', 0.012, 0, 0.55]);
-      else if (event.type === 'runPickup') beep(event.kind === 'coin' ? [1760, 0.09, 'sine', 0.014, 0, 1.2] : [880, 0.14, 'triangle', 0.016, 0, 1.3]);
       else if (SOUNDS[event.type]) beep(SOUNDS[event.type]);
       else tuneFor(event)?.forEach(beep);
     },

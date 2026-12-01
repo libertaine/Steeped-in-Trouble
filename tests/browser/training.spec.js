@@ -1,6 +1,6 @@
 import { test, expect, openGame } from './fixtures.js';
 import { startTraining, hold, move, steam, milk, sugar, practice, view, layout, trainingLayoutTests, trainingClock } from './training.js';
-import { checkpointRound } from './collection.js';
+import { checkpointRound } from './checkpoint.js';
 
 test('Training Cup teaches real keyboard actions, retries, pause, reference, replay and start @smoke', async ({ page, problems }, info) => {
   await page.setViewportSize({ width: 1280, height: 720 });

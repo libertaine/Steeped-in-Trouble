@@ -132,6 +132,9 @@ describe('gameplay modes: Chill and Arcade', () => {
     // Downgrade the stored payload to v0.22.0 schema 5 (without `mode`).
     const raw = JSON.parse(storage.getItem(POT_KEY));
     expect(raw.schemaVersion).toBe(POT_SCHEMA_VERSION);
+    Object.assign(raw.state, { run: null, interlude: null, dailyPour: null, biscuitBreakout: null, crossingStreet: null,
+      aerialDiscoveries: [], arcade: { after: { dailyPour: 12, biscuitBreakout: 19, crossingStreet: 27 }, offeredAt: null }, arcadeDue: null });
+    for (const id of ['teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet']) raw.random[id] = { seed: 42, state: 42 };
     raw.schemaVersion = 5;
     delete raw.state.mode;
 
@@ -147,7 +150,7 @@ describe('gameplay modes: Chill and Arcade', () => {
     expect(migratedArcade).not.toBeNull();
     expect(migratedArcade.state.mode).toBe('arcade');
 
-    // A tampered v6 checkpoint claiming arcade + autoSteam is rejected.
+    // A tampered current checkpoint claiming arcade + autoSteam is rejected.
     const invalid = JSON.parse(storage.getItem(POT_KEY));
     invalid.state.mode = 'arcade';
     invalid.state.autoSteam = true;
@@ -205,7 +208,7 @@ describe('seven-lane Sugar and scarce resource economy', () => {
         const s = game.state;
         Object.assign(s, {
           phase: 'reading', readingTime: 10, offer: null, havocDue: false, shortageDue: false,
-          arcadeDue: null, grindDue: boss === 'grind', managerDue: boss === 'manager',
+          grindDue: boss === 'grind', managerDue: boss === 'manager',
           grindAfter: null, managerAfter: null, managerVisits: 2,
           progress: { chapter: 3, starts: [1, 6, 11] }, teaCash: 7,
           milkLeft: full ? 3 : 0, sugarLeft: full ? 2 : 0,
@@ -381,7 +384,7 @@ describe('seven-lane Sugar and scarce resource economy', () => {
     day.state.round = 10;
     completeRound(day);
     Object.assign(day.state, { shortageDue: false, havocDue: false, grindDue: false, managerDue: false,
-      arcadeDue: null, offer: null, readingTime: 99 });
+      offer: null, readingTime: 99 });
     day.primaryAction();
     expect(day.state.phase).toBe('day');
     Object.assign(day.state, { teaCash: 100, milkLeft: 0, sugarLeft: 0 });
@@ -420,7 +423,6 @@ describe('seven-lane Sugar and scarce resource economy', () => {
       havocDue: false,
       grindDue: false,
       shortageDue: false,
-      arcadeDue: null,
       managerDue: true,
       grindAfter: null,
       progress: { chapter: 2, starts: [1, 6] },

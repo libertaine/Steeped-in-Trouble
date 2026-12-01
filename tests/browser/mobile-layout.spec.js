@@ -190,25 +190,20 @@ test('reading details remain accessible without duplicate rewards or starting th
 });
 
 for (const [width, height] of [[360, 740], [844, 390]]) {
-  test(`Tea Shortage and Tea Run remain reachable at ${width} x ${height}`, async ({ page }, info) => {
+  test(`Tea Shortage remains reachable at ${width} x ${height}`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     await openGame(page, '&seed=31');
     await toShortage(page);
     await expectChoiceText(page, '#errandOffer');
-    for (const selector of ['[data-errand="buy"]', '[data-errand="run"]', '[data-errand="skip"]']) {
+    for (const selector of ['[data-errand="buy"]', '[data-errand="skip"]']) {
       await expectChoiceClickable(page.locator(selector));
       await fits(page, [selector]);
     }
-    await page.locator('[data-errand="run"]').click();
-    await fits(page, ['#game', '[data-run="jump"]', '[data-run="slide"]', '#menuBtn']);
-    await page.locator('[data-run="jump"]').tap();
-    await page.screenshot({ scale: 'css', path: info.outputPath('tea-run.png') });
-    await page.locator('#menuBtn').click();
-    const clock = await page.evaluate(() => window.__TEACUP__.game.state.run.clock);
-    await page.waitForTimeout(300);
-    expect(await page.evaluate(() => window.__TEACUP__.game.state.run.clock)).toBe(clock);
-    await page.locator('#closeBreak').click();
-    await expect(page.locator('#hudStatus')).toContainText('THE TEA RUN');
+    await page.screenshot({ scale: 'css', path: info.outputPath('shortage.png') });
+    await page.locator('[data-errand="skip"]').tap();
+    await expect(page.locator('#hudStatus')).toHaveText('DEFEND THE RIM');
+    await expect(page.locator('#roundNum')).toHaveText('10');
+    await fits(page, ['#game', '#menuBtn']);
   });
 }
 

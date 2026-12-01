@@ -2,8 +2,8 @@
 
 ## Creative direction
 
-The silver spoon is the hero: defender of a temperamental cup and reluctant
-star of increasingly unreasonable adventures. Chill offers a comfortable
+The silver spoon defends a temperamental cup and handles increasingly
+unreasonable tabletop encounters. Chill offers a comfortable
 continuation; Arcade always carries its Heat into the next Day.
 
 **Steeped in Trouble is a circular arcade survival game in which the player's
@@ -27,6 +27,16 @@ presentation and keyboard controls, then performance and reliability.
 Tablet compatibility and phone compatibility follow as best effort, in
 that order. Existing touch and responsive layout accommodations remain supported
 by automated tests; physical-device testing is not a publication gate.
+
+## 0.26.0 candidate — Tabletop Consolidation
+
+**More variety within the game, rather than more games within the game.**
+
+The four standalone jobs retire from the pot and the menus. At a Tea
+Shortage, Buy costs 20 Tea Cash and queues one capped Sugar for the next
+normal cup. Skip is free. Existing tabletop encounters, upgrades, supplies,
+reading rewards and both modes continue. Earlier version sections record
+the design at their release. [Roadmap](ROADMAP.md) · [Retirement and recovery](RETIRED_JOBS.md)
 
 ## 0.25.0: presentation only
 
@@ -118,8 +128,7 @@ checkpoint, with no additional completed-cup statistic.
 
 Best score, best round, completed normal cups and finished-pot play counts
 are stored separately for Chill and Arcade in the browser-local mode book.
-The Spoon's Other Jobs retains its separate adventure records. Training
-and development-injected scenarios cannot write legitimate results or
+Training and development-injected scenarios cannot write legitimate results or
 overwrite/clear a normal saved pot; ordinary `?debug` play remains eligible.
 Injected-state provenance is runtime-only and survives restarting the same
 instance. A fresh ordinary pot or restoration of a legitimate saved pot is
@@ -127,9 +136,9 @@ eligible again. These controls cover provided shortcuts, not arbitrary
 manual edits to the writable debug object or browser storage. Previously
 contaminated records cannot be distinguished reliably and are not deleted.
 
-Checkpoint **schema 6** adds mode. Schema 1-5 migration retains the pending
-reading, fortune, upgrades, chapters, encounters, resource inventory and RNG
-cursors. Earlier pots with Auto Steam become Chill; others become Arcade.
+Checkpoint **schema 7** retains the pending reading, fortune, upgrades,
+chapters, tabletop encounters, resource inventory and their RNG cursors.
+Retired job schedules and RNG cursors are removed on restore. Earlier pots with Auto Steam become Chill; others become Arcade.
 Migration is in memory until a successful new checkpoint replaces the stored
 save. Legacy inventory is retained at the restored reading and clamped to
 current capacity on the next normal cup. The development `cup=migrated`

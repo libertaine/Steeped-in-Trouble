@@ -43,7 +43,7 @@ export function playCup({ seed, chapter, heat, round, player, spoon = LATE_SPOON
     offer: null, nextFortune: null, heat: heat - 1, round: round - 1, spoon: { ...spoon },
     progress: chapter === 3 ? { chapter: 3, starts: [1, 6, 11] } : { chapter: 2, starts: [1, 6] },
     grindAfter: null, managerAfter: null, havocDue: false, grindDue: false, managerDue: false, shortageDue: false,
-    arcadeDue: null, dayPending: false, lives: 1e6,
+    dayPending: false, lives: 1e6,
   });
   if (heat === 0) s.heat = 0; // nextHeat() adds one; a Fresh Brew cup starts at none
   game.primaryAction();

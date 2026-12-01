@@ -195,12 +195,6 @@ canvas {
 /* Side-quest gallery framing so street/tray scenes sit in an antique parchment-and-brass mat.
    The canvas keeps square corners: rounding the <canvas> makes Firefox clip it every frame,
    and without GPU compositing that cut the side quests to 8-29 fps (VIS-R1-01). */
-body:is([data-mode="run"], [data-mode="pour"], [data-mode="breakout"], [data-mode="crossing"]) #game {
-  box-shadow:
-    0 14px 32px rgb(38 28 14 / .32),
-    0 0 0 2px #f6eed8,
-    0 0 0 4.5px #a8823c;
-}
 
 .hud-top {
   display: flex;
@@ -316,7 +310,7 @@ body:is([data-mode="run"], [data-mode="pour"], [data-mode="breakout"], [data-mod
   color: #e4eef0;
 }
 
-/* Engraved parchment decision cards (Upgrade, Day, Errand, Arcade Interlude). */
+/* Engraved parchment decision cards (Upgrade, Day, and Tea Shortage). */
 .upgrade-offer {
   position: absolute;
   left: 50%;
@@ -488,56 +482,14 @@ body.game-ui[data-phase="day"] .controls-mobile, body[data-phase="day"] #mainBtn
 
 /*
  * Touch layouts. main.js sets body[data-touch] (easy or classic) and the HUD
- * sets body[data-mode] (cup, shortage, or run), so only one row shows.
+ * sets body[data-mode] (cup, shortage, or day), so only one row shows.
  */
-.controls-easy,
-.controls-pour,
-.controls-breakout,
-.controls-crossing,
-.controls-run {
+.controls-easy {
   display: none;
 }
 
 body[data-touch="easy"] .controls-classic { display: none; }
 body[data-touch="easy"] .controls-easy { display: flex; }
-body[data-mode="run"] .controls-classic,
-body[data-mode="run"] .controls-easy { display: none; }
-body[data-mode="run"] .controls-run { display: flex; }
-
-body[data-mode="pour"] .controls-classic,
-body[data-mode="pour"] .controls-easy,
-body[data-mode="arcadeOffer"] .controls-classic,
-body[data-mode="arcadeOffer"] .controls-easy { display: none; }
-body[data-mode="pour"] .controls-pour { display: flex; }
-.controls-pour button { flex: 1; touch-action: none; }
-.controls-pour [data-paper="throwPaper"] { background: #3b5c3e; color: #fff4cf; }
-body[data-mode="breakout"] .controls-classic,
-body[data-mode="breakout"] .controls-easy { display: none; }
-body[data-mode="breakout"] .controls-breakout { display: flex; align-items: stretch; gap: 12px; }
-.controls-breakout button { flex: 1; touch-action: none; }
-.controls-breakout .launch-pad { flex: 1.3; background: #764c2c; color: #fff4cf; }
-body[data-mode="crossing"] .controls-classic,
-body[data-mode="crossing"] .controls-easy { display: none; }
-body[data-mode="crossing"] .controls-crossing {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(64px, 96px));
-  grid-template-areas: ". up ." "left down right";
-  justify-content: center;
-  gap: 8px;
-}
-.controls-crossing [data-walk="up"] { grid-area: up; }
-.controls-crossing [data-walk="left"] { grid-area: left; }
-.controls-crossing [data-walk="down"] { grid-area: down; }
-.controls-crossing [data-walk="right"] { grid-area: right; }
-.controls-mobile .walk-pad { min-height: 56px; font-size: 24px; touch-action: none; background: #2d5545; color: #fff4cf; }
-.controls-mobile .walk-pad:active { background: #467862; transform: translateY(1px); }
-body.game-ui[data-mode="crossing"] #compactMilk,
-body.game-ui[data-mode="crossing"] #compactSugar,
-body.game-ui[data-mode="breakout"] #compactMilk,
-body.game-ui[data-mode="breakout"] #compactSugar,
-body.game-ui[data-mode="pour"] #compactMilk,
-body.game-ui[data-mode="pour"] #compactSugar,
-body.game-ui[data-phase="arcadeOffer"] #mainBtn { display: none; }
 
 .controls-easy {
   align-items: stretch;
@@ -569,16 +521,7 @@ body:is([data-phase="grind"], [data-phase="manager"], [data-phase="chocolate"]) 
   color: #dfd2be;
 }
 
-.controls-mobile .run-pad, .controls-mobile .paper-pad, .controls-mobile .launch-pad {
-  min-height: 78px;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: .08em;
-}
 
-.run-pad[data-run="jump"] {
-  background: #2f5f49;
-}
 
 body[data-touch="easy"] canvas {
   touch-action: none;
@@ -636,7 +579,7 @@ body[data-touch="easy"] canvas {
 }
 
 .auto:empty, .strainer:empty { display: none; }
-.errand-cards { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.errand-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
 
 .settings {
   display: flex;
@@ -858,8 +801,6 @@ kbd {
   .pill { padding: 4px 7px; }
   .strainer { display: none; }
   .hudlabel { font-size: 9px; }
-  body[data-mode="run"] .hud-top { flex-direction: column; align-items: stretch; gap: 6px; }
-  body[data-mode="run"] .pills { justify-content: space-between; }
   .controls-mobile { gap: 5px; padding: 8px; }
   .controls-mobile button { font-size: 11px; }
   .upgrade-offer { padding: 7px 8px 8px; }
@@ -931,7 +872,7 @@ kbd {
   background: #35614a;
   border-color: #a5dabb;
 }
-#breakCollectionBtn, #breakTrainingBtn {
+#breakTrainingBtn {
   margin: 0 8px 10px 0;
   background: var(--parlor-cream-hi);
   color: var(--parlor-green-deep);
@@ -939,7 +880,7 @@ kbd {
   font: 700 12px/1.3 ui-monospace,monospace;
   letter-spacing: .05em;
 }
-#breakCollectionBtn:hover, #breakTrainingBtn:hover {
+#breakTrainingBtn:hover {
   background: #efe3c4;
   border-color: var(--parlor-green);
 }
@@ -1063,17 +1004,11 @@ body.game-ui .upgrade-card small, body.game-ui .errand-card small { font-size: 1
 body.game-ui .controls-mobile { grid-row: 4; padding: 6px 10px; gap: 10px; }
 body.game-ui .controls-mobile button { min-height: 52px; font-size: 14px; }
 body.game-ui .controls-mobile .steer { min-height: 64px; font-size: 28px; }
-body.game-ui .controls-mobile .run-pad,
-body.game-ui .controls-mobile .paper-pad,
-body.game-ui .controls-mobile .launch-pad { min-height: 74px; font-size: 18px; }
-body.game-ui .controls-mobile .walk-pad { min-height: 56px; font-size: 24px; }
 body.game-ui .easy-hint { font-size: 12px; }
 body.game-ui .action-dock { display: flex; grid-row: 5; gap: 8px; padding: 4px 12px 8px; align-items: center; }
 body.game-ui .action-dock button { min-height: 44px; font-size: 13px; }
 body.game-ui #mainBtn { margin: 0; padding: 9px 16px; flex: 1; }
 body.game-ui #menuBtn { flex: 0 0 auto; padding: 8px 14px; }
-body.game-ui[data-mode="run"] #compactMilk,
-body.game-ui[data-mode="run"] #compactSugar { display: none; }
 body.game-ui[data-active="true"] #mainBtn,
 body.game-ui[data-phase="shortage"] #mainBtn,
 body.game-ui[data-phase="reading"]:has(#upgradeOffer:not([hidden])) #mainBtn { display: none; }
@@ -1101,13 +1036,6 @@ body.game-ui[data-phase="reading"]:has(#upgradeOffer:not([hidden])) #mainBtn { d
   body.game-ui .easy-hint { flex-basis: 100%; order: -1; }
   body.game-ui .controls-easy .easy-steam { flex-basis: 100%; order: -1; }
   body.game-ui .controls-classic button { flex-basis: 28%; }
-  body.game-ui .controls-pour { flex-direction: column; }
-  body.game-ui .controls-breakout { flex-wrap: wrap; gap: 8px; }
-  body.game-ui .controls-breakout .launch-pad { flex-basis: 100%; order: -1; }
-  body.game-ui[data-mode="crossing"] .controls-crossing {
-    grid-template-columns: repeat(3, minmax(48px, 1fr)); gap: 6px;
-  }
-  body.game-ui .controls-mobile .walk-pad { min-height: 52px; }
   body.game-ui .action-dock { grid-column: 2; grid-row: 3; flex-direction: column; }
   body.game-ui .offer-cards { grid-template-columns: 1fr; }
   body.game-ui .upgrade-card small { font-size: 12px; }
@@ -1122,8 +1050,8 @@ body.game-ui[data-phase="reading"]:has(#upgradeOffer:not([hidden])) #mainBtn { d
   body.game-ui[data-phase="day"] .day-offer .errand-card small { font-size: 11px; line-height: 1.25; }
 }
 
-/* The Spoon's Other Jobs & Confirmation dialogs: illustrated vintage tea-tin gallery. */
-#arcadeCollection, #potConfirmation {
+/* Saved-pot confirmation dialog. */
+#potConfirmation {
   color-scheme: light;
   color: var(--parlor-ink);
   background: var(--parlor-cream);
@@ -1132,77 +1060,19 @@ body.game-ui[data-phase="reading"]:has(#upgradeOffer:not([hidden])) #mainBtn { d
   outline: 1px solid var(--parlor-brass);
   outline-offset: -9px;
   border-radius: 10px;
-  width: min(860px, calc(100% - 24px));
+  width: min(450px, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
   padding: 24px 26px;
   overscroll-behavior: contain;
   box-shadow: 0 24px 64px rgb(5 16 12 / .7);
 }
-#arcadeCollection::backdrop, #potConfirmation::backdrop { background: rgb(10 24 19 / .82); }
-#potConfirmation { width: min(450px, calc(100% - 24px)); }
-.collection-heading {
-  text-align: center;
-  margin-bottom: 18px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--parlor-brass);
-}
-.collection-heading h2 {
-  font: 800 clamp(22px, 4vw, 32px)/1.12 Georgia,'Palatino Linotype',serif;
-  color: var(--parlor-green-deep);
-  margin: 6px 0;
-  text-shadow: 1px 1px 0 #fffdf6;
-}
-.collection-heading p { margin: 6px 0; color: var(--parlor-ink-soft); }
-.job-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.job-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border: 1.5px solid var(--parlor-brass);
-  border-radius: 8px;
-  padding: 14px;
-  background: var(--parlor-cream-hi);
-  box-shadow: 3px 3px 0 rgb(176 139 70 / .24);
-}
-.job-card canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 92px;
-  object-fit: contain;
-  border-radius: 4px;
-}
-.job-card h3 { color: var(--parlor-green-deep); font: 700 20px Georgia,serif; margin: 11px 0 0; }
-.job-card p { margin: 8px 0; color: var(--parlor-ink-soft); font-size: 13px; }
-.job-card .job-record { margin-top: auto; padding-top: 8px; color: var(--parlor-burgundy); font: 700 11.5px/1.35 ui-monospace,monospace; }
-.job-card button {
-  width: 100%;
-  margin-top: 8px;
-  background: var(--parlor-green);
-  color: var(--parlor-cream);
-  border: 1.5px solid var(--parlor-green-deep);
-  border-radius: 3px;
-  box-shadow: 2px 2px 0 var(--parlor-brass);
-  font: 700 13px ui-monospace,monospace;
-  letter-spacing: .1em;
-}
-.job-card button:hover { background: #35614a; }
-#arcadeCollection button, #potConfirmation button, .collection-entry button, .practice-bar button { min-height: 44px; }
-#closeCollectionBtn {
-  width: 100%;
-  margin-top: 10px;
-  background: var(--parlor-cream-hi);
-  color: var(--parlor-green-deep);
-  border: 1.5px solid var(--parlor-brass);
-  font: 700 12px ui-monospace,monospace;
-  letter-spacing: .08em;
-}
-#closeCollectionBtn:hover, #closeCollectionTop:hover { background: #efe3c4; border-color: var(--parlor-green); }
+#potConfirmation::backdrop { background: rgb(10 24 19 / .82); }
+#potConfirmation button, .pot-actions button { min-height: 44px; }
 
-/* Bottom tabletop action strip on Ready / Game Over / Practice. */
-.collection-entry, .practice-bar { padding: 4px 12px 10px; text-align: center; }
-.collection-entry { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
-.collection-entry button {
+/* Bottom tabletop action strip on Ready and Game Over. */
+.pot-actions { padding: 4px 12px 10px; text-align: center; }
+.pot-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.pot-actions button {
   background: #fbf6e8;
   color: var(--parlor-green-deep);
   border: 1.5px solid var(--parlor-brass);
@@ -1212,12 +1082,12 @@ body.game-ui[data-phase="reading"]:has(#upgradeOffer:not([hidden])) #mainBtn { d
   letter-spacing: .06em;
   padding: 8px 14px;
 }
-.collection-entry button:hover {
+.pot-actions button:hover {
   background: #fffdf5;
   border-color: var(--parlor-green);
 }
-.practice-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.practice-actions button {
+.confirmation-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.confirmation-actions button {
   flex: 1 1 145px;
   font: 700 12px ui-monospace,monospace;
   letter-spacing: .06em;
@@ -1226,39 +1096,17 @@ body.game-ui[data-phase="reading"]:has(#upgradeOffer:not([hidden])) #mainBtn { d
   border: 1.5px solid var(--parlor-green-deep);
   box-shadow: 2px 2px 0 var(--parlor-brass);
 }
-.practice-label { font: 700 12px ui-monospace,monospace; color: var(--parlor-green-deep); margin: 4px 0 8px; }
-#personalBest { color: var(--parlor-burgundy); margin: 8px 0 12px; }
-#personalBest em { font-size: 12px; color: var(--parlor-ink-soft); }
 .local-notice { color: #5c5340; font: italic 11.5px/1.35 Georgia,serif; padding: 0 12px; text-align: center; }
 .save-controls { padding: 8px 0; }
-.collection-entry[hidden], .practice-bar[hidden], .practice-actions [hidden],
-#personalBest[hidden], #newPotBtn[hidden], #clearPotBtn[hidden], #mainBtn[hidden] { display: none !important; }
-body[data-practice-result="true"] .controls-mobile { display: none; }
-body.game-ui .collection-entry, body.game-ui .practice-bar { grid-row: 6; }
+.pot-actions[hidden], #newPotBtn[hidden], #clearPotBtn[hidden], #mainBtn[hidden] { display: none !important; }
+body.game-ui .pot-actions { grid-row: 6; }
 body.game-ui #potNotice { grid-row: 7; margin: 0 0 6px; font-size: 11px; }
 body.game-ui:not([data-phase="ready"]):not([data-phase="reading"]) #potNotice { display: none; }
-@media (max-width: 540px) {
-  #arcadeCollection { padding: 16px; }
-  .job-cards { grid-template-columns: minmax(0, 1fr); }
-  .collection-heading .eyebrow { font-size: 10px; }
-}
 @media (orientation: landscape) and (max-height: 600px) {
-  body.game-ui .collection-entry, body.game-ui .practice-bar { grid-column: 1 / -1; grid-row: 4; padding: 4px 8px; }
+  body.game-ui .pot-actions { grid-column: 1 / -1; grid-row: 4; padding: 4px 8px; }
   body.game-ui #potNotice { grid-column: 1 / -1; grid-row: 5; }
-  body.game-ui .practice-label { display: none; }
-  body.game-ui #personalBest { margin: 2px 0 6px; }
 }
 
-body.game-ui .job-card canvas { width: 100%; height: auto; }
-#closeCollectionTop {
-  display: block;
-  margin: 0 0 12px auto;
-  font: 700 11px ui-monospace,monospace;
-  letter-spacing: .06em;
-  background: var(--parlor-cream-hi);
-  color: var(--parlor-green-deep);
-  border: 1.5px solid var(--parlor-brass);
-}
 
 /* Field Guide overlay: retains exact tea-label tokens & button states. */
 dialog.instruction-overlay {
@@ -1827,8 +1675,7 @@ body.game-ui[data-onscreen-controls="hidden"]:not([data-phase="reading"]) .stage
 body.game-ui[data-onscreen-controls="hidden"] #phaseChoices { grid-column: 1; grid-row: 3; }
 body.game-ui[data-onscreen-controls="hidden"]:not([data-phase="reading"]) .action-dock { grid-column: 1; grid-row: 4; flex-direction: row; }
 body.game-ui[data-onscreen-controls="hidden"][data-active="true"] .action-dock { display: none; }
-body.game-ui[data-onscreen-controls="hidden"] .collection-entry,
-body.game-ui[data-onscreen-controls="hidden"] .practice-bar { grid-column: 1; grid-row: 5; }
+body.game-ui[data-onscreen-controls="hidden"] .pot-actions { grid-column: 1; grid-row: 5; }
 body.game-ui[data-onscreen-controls="hidden"] #potNotice { grid-column: 1; grid-row: 6; }
 body[data-onscreen-controls="hidden"] header { flex-wrap: wrap; }
 body[data-onscreen-controls="hidden"] .header-actions { flex-wrap: wrap; justify-content: flex-end; }
@@ -1964,8 +1811,7 @@ body.game-ui:is([data-phase="day"], [data-phase="shortage"]) #phaseChoices .erra
   color: var(--parlor-cream);
   border: 1px solid var(--parlor-green-deep);
 }
-body.game-ui[data-training="true"] #collectionEntry,
-body.game-ui[data-training="true"] #breakCollectionBtn,
+body.game-ui[data-training="true"] #potActions,
 body.game-ui[data-training="true"] #breakTrainingBtn,
 body.game-ui[data-training="true"] .save-controls { display: none; }
 body.game-ui[data-training="true"]:not([data-phase="paused"]) #mainBtn { display: none; }
@@ -2025,8 +1871,8 @@ body[data-game-mode="chill"] .hud-mode {
   background: #2f604b;
 }
 
-.collection-entry [data-select-mode][aria-pressed="true"],
-.collection-entry [data-select-mode][aria-pressed="true"]:hover,
+.pot-actions [data-select-mode][aria-pressed="true"],
+.pot-actions [data-select-mode][aria-pressed="true"]:hover,
 [data-select-mode][aria-pressed="true"],
 [data-select-mode].is-selected {
   background: #2f6b53;
@@ -2034,8 +1880,8 @@ body[data-game-mode="chill"] .hud-mode {
   color: #fbf6e8;
   box-shadow: 2px 2px 0 var(--parlor-brass-hi), inset 0 0 0 1px rgb(245 237 214 / .38);
 }
-.collection-entry [data-select-mode="arcade"][aria-pressed="true"],
-.collection-entry [data-select-mode="arcade"][aria-pressed="true"]:hover,
+.pot-actions [data-select-mode="arcade"][aria-pressed="true"],
+.pot-actions [data-select-mode="arcade"][aria-pressed="true"]:hover,
 [data-select-mode="arcade"][aria-pressed="true"],
 [data-select-mode="arcade"].is-selected {
   background: #7c2d36;

@@ -6,7 +6,7 @@ import { POT_SCHEMA_VERSION, RANDOM_STREAMS, migrateCheckpoint, validateCheckpoi
 import { GOLDEN_LEAF_SALT } from '../../src/gameplay/goldenLeaf.js';
 import { readingMemory } from '../../src/gameplay/memory.js';
 import { POT_KEY, createLocalProgress } from '../../src/storage/localProgress.js';
-import { continueFrom, killLast, leave, spill } from '../support/legacyPlay.js';
+import { continueFrom, killLast, leave, omit, retiredState, spill, tabletopReading } from '../support/legacyPlay.js';
 import legacy from '../fixtures/pot-0.16.0.json' with { type: 'json' };
 
 const V1_STREAMS = RANDOM_STREAMS.filter((id) => id !== 'goldenLeaf' && id !== 'manager');
@@ -31,7 +31,7 @@ describe('Continue Pot: 0.16.0 saves', () => {
     expect({ managerAfter, lastManager, managerVisits, managerDue, manager, mushroomCups, strangeFirst, rush, mode }).toEqual({
       managerAfter: null, lastManager: 0, managerVisits: 0, managerDue: false, manager: null, mushroomCups: 0, strangeFirst: 0, rush: null, mode: 'arcade' });
     const { modifiers: heldModifiers, ...held } = original.state;
-    expect(kept).toEqual(held);
+    expect(kept).toEqual(omit(held, retiredState));
     expect(modifiers).toEqual({ ...heldModifiers, puffballChance: 0 }); // schema 3: the neutral puffball chance
     expect(spores).toEqual([]);
     expect(tray).toBeNull(); // schema 4: no Tea Tray treat waits at a saved reading
@@ -66,17 +66,16 @@ describe('Continue Pot: 0.16.0 saves', () => {
     game.update(5);
     if (game.state.offer) game.chooseUpgrade(0); else game.primaryAction();
     for (let i = 0; i < 10 && game.state.round === 10; i++) {
-      if (game.state.phase === 'arcadeOffer') game.chooseInterlude(false);
-      else game.primaryAction(), game.update(60), game.primaryAction();
+      game.primaryAction(); game.update(60); game.primaryAction();
     }
     expect(game.chooseDay('fresh')).toBe(false);
     expect(game.state).toMatchObject({ phase: 'playing', round: 11, heat: 10 });
   });
 
-  it('plays on exactly as 0.16.0 did, cup by cup, every original random stream included', () => {
+  it('plays on exactly as 0.16.0 did, cup by cup, including every retained random stream', () => {
     for (const name of ['critical', 'dayEnd']) {
       const { readings } = continueFrom(createGame, legacy.checkpoints[name], legacy.continuations[name].length, V1_STREAMS);
-      expect(readings).toEqual(legacy.continuations[name]);
+      expect(readings).toEqual(legacy.continuations[name].map(tabletopReading));
     }
   });
 

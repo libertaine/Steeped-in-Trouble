@@ -83,10 +83,9 @@ Sent the first time, in a page load, that a normal game actually begins or resum
 
 - **New pot:** the main pot raises `matchStart`.
 - **Continued pot:** the player chooses Continue Your Pot and the restored pot takes
-  over. A restore raises no game events, so `collectionUI`'s `onActivate` reports it.
+  over. A restore raises no game events, so `potUI`'s `onActivate` reports it.
 
-Not sent for the title screen, the instructions, the Tea Break, a practice
-adventure, debug scenarios, or pausing and resuming. A second pot in the same
+Not sent for the title screen, the instructions, the Tea Break, the Training Cup, debug scenarios, or pausing and resuming. A second pot in the same
 page load does not send it again, so `game_start / pageviews` stays a true
 visit-to-start ratio. New and continued pots are deliberately not distinguished
 in the event.
@@ -110,16 +109,16 @@ session held someone. They are not an exact departure time.
 
 | Phase | Counts |
 |---|---|
-| `playing`, `chocolate`, `grind`, `manager`, `teaRun`, `dailyPour`, `biscuitBreakout`, `crossingStreet` | Yes, until 60 s pass with no input (`ACTIVE_IDLE_MS`) |
-| `reading`, `day`, `shortage`, `arcadeOffer` | Yes, until 30 s pass with no input (`PASSIVE_IDLE_MS`) |
+| `playing`, `chocolate`, `grind`, `manager` | Yes, until 60 s pass with no input (`ACTIVE_IDLE_MS`) |
+| `reading`, `day`, `shortage` | Yes, until 30 s pass with no input (`PASSIVE_IDLE_MS`) |
 | `ready`, `paused`, `gameover` | No |
-| Any phase behind the title, instructions, Tea Break, collection or a confirmation | No |
-| Any phase in a practice session | No |
+| Any phase behind the title, instructions, Tea Break or a confirmation | No |
+| Any phase in the Training Cup | No |
 | Any phase while the page is hidden or the window is unfocused | No |
 
 The idle clock restarts on a key press, a pointer press or a change of phase, and
 counting resumes on the next input. Only the moment of an input is kept, never
-which key or where. The active limit exists because adventure result and launch
+which key or where. The active limit exists because encounter result and launch
 screens wait indefinitely. It can briefly undercount someone holding one touch
 button for over a minute.
 

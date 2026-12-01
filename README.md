@@ -5,8 +5,8 @@
 **One small spoon. An unreasonable amount of responsibility.**
 
 Defend a temperamental teacup with steam, milk and sugar, upgrade your silver
-spoon, and read tea-leaf fortunes that change the next cup. Optional little
-adventures and unexpected humor keep finding their way into the pot.
+spoon, and read tea-leaf fortunes that change the next cup. Boss bouts, ant mischief,
+and Hot Chocolate Havoc give the tabletop its own rhythm.
 
 **[▶ Play it in your browser](https://libertaine.github.io/Steeped-in-Trouble/)**
 
@@ -16,38 +16,30 @@ adventures and unexpected humor keep finding their way into the pot.
 does not show all current features.*
 Prefer a still image? [See a screenshot](docs/images/screenshot.png).
 
-## 0.25.0 — The Heirloom Parlor
 
-The tabletop has been redrawn as an heirloom parlor: a bone-china cup and
-saucer glazed for each mode and boss, new title medallion artwork, restyled
-leaves, teaspoon and steam, and parchment-and-brass styling for the HUD,
-choices, readings, the Tea Break and The Spoon's Other Jobs. The bosses and
-side quests share the new look.
+## 0.26.0 candidate — Tabletop Consolidation
 
-How the game plays has not changed. Chill and Arcade, carried Milk and Sugar,
-Tea Cash supplies at readings, the Training Cup and the single responsive
-layout work as in [0.23.0](docs/releases/v0.23.0.md), and saved pots and
-records carry straight over. There is no 0.24.0: that version number was
-skipped after a roadmap change.
+The four standalone jobs retire from the pot and the menus. At a Tea
+Shortage, buy a tin for 20 Tea Cash to queue one Sugar for the next normal
+cup, or skip for free. The Heirloom Parlor artwork carries forward from
+[0.25.0](docs/releases/v0.25.0.md), along with both modes, the Training Cup,
+readings and the existing tabletop encounters.
 
-See the [release notes](docs/releases/v0.25.0.md),
-[changelog](CHANGELOG.md) and
-[past releases](https://github.com/libertaine/Steeped-in-Trouble/releases).
+See the [candidate review](docs/CORE_R1.md), [roadmap](docs/ROADMAP.md),
+[retirement and recovery inventory](docs/RETIRED_JOBS.md),
+and [past releases](https://github.com/libertaine/Steeped-in-Trouble/releases).
 
 ## What's in the pot
 
 - **Teacup arcade defense:** living tea, distinct brews, spoon upgrades,
   fortunes influenced by your play, and increasingly unreasonable opponents.
   Mushroom Tea and its Mycelium Manager await later chapters.
-- **Optional mini-adventures:** The Tea Run, The Daily Pour, Biscuit Breakout
-  and Crossing the Street. Skip them freely during a pot, or jump straight
-  into **The Spoon's Other Jobs** to chase browser-local personal records.
 - **Days and Chapters:** every ten normal cups, Chill lets you choose Fresh
   Brew or carry Heat forward. Arcade carries Heat automatically. Days control
   difficulty; Chapters open content.
 - **Continue Your Pot:** completed normal cups save automatically. Return to
   the last reading and pending choices; mid-round positions are not saved.
-  Progress and arcade records stay in this browser on this device. Clearing
+  Progress and mode records stay in this browser on this device. Clearing
   browser data may erase them; there is no account or cloud synchronization.
 - **Room for tea:** one responsive layout, Easy and Classic Touch, optional
   Auto Steam in Chill, an illustrated resource HUD, and an adaptive synthesized score.
@@ -96,14 +88,7 @@ emulation. Extended human playtesting and physical-device testing remain open.
 | Start, next cup, new pot | <kbd>Enter</kbd> | main button |
 | Pick a spoon upgrade | <kbd>1</kbd> / <kbd>2</kbd> | tap a card |
 | Restart after game over | <kbd>R</kbd> | main button |
-| Tea Shortage: Buy / Run / Skip | <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> | tap a choice |
-| Tea Run: jump / slide | <kbd>Space</kbd> or <kbd>↑</kbd> / <kbd>↓</kbd> | **JUMP** / **SLIDE** |
-| The Daily Pour: Deliver / No thanks | <kbd>1</kbd> / <kbd>2</kbd> | tap a choice |
-| The Daily Pour: aim porch / mailbox, throw | <kbd>↑</kbd> / <kbd>↓</kbd>, <kbd>Space</kbd> | **AIM** / **THROW** |
-| Biscuit Breakout: Break / Leave them alone | <kbd>1</kbd> / <kbd>2</kbd> | tap a choice |
-| Biscuit Breakout: move the spoon, launch the cube | <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>, <kbd>Space</kbd> | hold **◀** / **▶**, **LAUNCH** |
-| Crossing the Street: Cross / Stay | <kbd>1</kbd> / <kbd>2</kbd> | tap a choice |
-| Crossing the Street: hop (hold to repeat) | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | **▲** **◀** **▼** **▶** pad |
+| Tea Shortage: Buy / Skip | <kbd>1</kbd> / <kbd>3</kbd> | tap a choice |
 
 Phones start with **Easy Touch**: hold the two
 steering pads, double-tap the cup for milk, and hold the cup for sugar.
@@ -111,9 +96,7 @@ In Chill, Easy Touch uses Auto Steam, firing only at targets lined up with
 your spoon. Arcade adds a manual STEAM button. Select **Classic Touch** for
 the buttons in the table; it also works with Auto Steam in Chill.
 
-Mini-adventures explain their controls when offered. Skipping or failing one
-never costs a cup. For the complete rules and rewards (with spoilers), see
-[Game design](docs/GAME_DESIGN.md).
+For the complete rules and rewards, see [Game design](docs/GAME_DESIGN.md).
 
 ## Options
 
@@ -203,10 +186,6 @@ On Windows PowerShell, run `$env:BASE_URL="https://libertaine.github.io/Steeped-
   (secrets included, so beware of spoilers), and future ideas
 - [Day testing](docs/DAYS_TESTING.md): practice shortcuts,
   deterministic tuning and human testing instructions
-- [Crossing the Street testing](docs/CROSSING_STREET_TESTING.md): practice
-  shortcuts, deterministic replay and testing instructions
-- [Arcade Collection testing](docs/ARCADE_COLLECTION_TESTING.md):
-  Continue Your Pot and the human playtesting checklist
 - [The Cup Remembers testing](docs/CUP_REMEMBERS_TESTING.md): fortune
   explanations, porcelain damage, Golden Leaves, save migration and
   playtesting instructions

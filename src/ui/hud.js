@@ -3,7 +3,7 @@
 //
 // update() runs every frame but only writes text that actually changed. It
 // also marks the page with what is going on (body[data-mode]: 'cup',
-// 'shortage', or 'run'), so the stylesheet can show the right touch controls.
+// 'shortage', or 'day'), so the stylesheet can show the right touch controls.
 
 import { CONFIG } from '../config.js';
 import { DAY_CAPTIONS, cupOfDay, dayOf, maxHeatFor } from '../gameplay/days.js';
@@ -16,10 +16,6 @@ import { SECRETS } from '../gameplay/secrets.js';
 import { grindInProgress } from '../gameplay/grind.js';
 import { managerInProgress } from '../gameplay/mycelium.js';
 import { canBuyTea } from '../gameplay/shortage.js';
-import { runInProgress } from '../gameplay/teaRun.js';
-import { pourInProgress } from '../gameplay/dailyPour.js';
-import { breakoutInProgress } from '../gameplay/biscuitBreakout.js';
-import { TRAFFIC_ROWS, crossingInProgress } from '../gameplay/crossingStreet.js';
 import { TEAS } from '../gameplay/teas.js';
 import { UPGRADES, strainerCapacity } from '../gameplay/upgrades.js';
 import { TRAY } from '../gameplay/teaTray.js';
@@ -38,11 +34,6 @@ const COPY = {
     [PHASE.GRIND]: 'THE DAILY GRIND',
     [PHASE.MANAGER]: 'THE MYCELIUM MANAGER',
     [PHASE.SHORTAGE]: 'THE TEA SHORTAGE',
-    [PHASE.TEA_RUN]: 'THE TEA RUN',
-    [PHASE.ARCADE_OFFER]: 'EXTRA! EXTRA!',
-    [PHASE.DAILY_POUR]: 'THE DAILY POUR',
-    [PHASE.BISCUIT_BREAKOUT]: 'BISCUIT BREAKOUT',
-    [PHASE.CROSSING_STREET]: 'CROSSING THE STREET',
     [PHASE.GAME_OVER]: 'THE CUP RUNNETH OVER',
   },
   title: {
@@ -55,11 +46,6 @@ const COPY = {
     [PHASE.GRIND]: () => GRIND.title.fight,
     [PHASE.MANAGER]: () => MANAGER.title.fight,
     [PHASE.SHORTAGE]: () => 'The tea tin is empty!',
-    [PHASE.TEA_RUN]: () => RUN.title.run,
-    [PHASE.ARCADE_OFFER]: () => 'A spoon with a second job',
-    [PHASE.DAILY_POUR]: () => 'The Daily Pour',
-    [PHASE.BISCUIT_BREAKOUT]: () => 'Biscuit Breakout',
-    [PHASE.CROSSING_STREET]: () => 'Crossing the Street',
     [PHASE.GAME_OVER]: () => 'The last drop',
   },
   button: {
@@ -71,12 +57,7 @@ const COPY = {
     [PHASE.CHOCOLATE]: 'Pause / resume (P)',
     [PHASE.GRIND]: 'Pause / resume (P)',
     [PHASE.MANAGER]: 'Pause / resume (P)',
-    [PHASE.SHORTAGE]: 'Buy, run, or skip (1 / 2 / 3)',
-    [PHASE.TEA_RUN]: 'Pause / resume (P)',
-    [PHASE.ARCADE_OFFER]: 'Deliver or skip (1 / 2)',
-    [PHASE.DAILY_POUR]: 'Pause / resume (P)',
-    [PHASE.BISCUIT_BREAKOUT]: 'Pause / resume (P)',
-    [PHASE.CROSSING_STREET]: 'Pause / resume (P)',
+    [PHASE.SHORTAGE]: 'Buy or skip (1 / 3)',
     [PHASE.GAME_OVER]: 'Start a fresh pot →',
   },
   tip: {
@@ -87,66 +68,12 @@ const COPY = {
     [PHASE.CHOCOLATE]: '',
     [PHASE.GRIND]: '',
     [PHASE.MANAGER]: '',
-    [PHASE.SHORTAGE]: `Buy a tin with Tea Cash, run to the shop for one, or carry on without. A restock means ${CONFIG.shortage.restockSugar} extra sugar burst next cup; skipping costs nothing. Your cups, spoon, and next fortune wait for you either way.`,
-    [PHASE.TEA_RUN]: '',
-    [PHASE.ARCADE_OFFER]: 'The Daily Pour needs a delivery spoon. Deliver papers, or carry on brewing. Skipping costs nothing.',
-    [PHASE.DAILY_POUR]: '',
-    [PHASE.BISCUIT_BREAKOUT]: '',
-    [PHASE.CROSSING_STREET]: '',
+    [PHASE.SHORTAGE]: `Buy a tin with Tea Cash or carry on without. A restock means ${CONFIG.shortage.restockSugar} extra sugar burst next cup; skipping costs nothing. Your cups, spoon, and next fortune wait for you either way.`,
     [PHASE.READING]: 'The pattern was made by the leaves you defeated, though the leaves have opinions of their own. The omen applies to the next cup.',
     [PHASE.GAME_OVER]: 'Three spills end the pot. Brew again to rewrite the future.',
   },
 };
 
-// The Arcade Interlude offer, per adventure: the same card, in its own words.
-export const ARCADE_OFFERS = Object.freeze({
-  dailyPour: {
-    status: 'EXTRA! EXTRA!', title: 'A spoon with a second job', heading: 'EXTRA! EXTRA!',
-    pitch: 'The Daily Pour needs a delivery spoon.',
-    accept: 'DELIVER PAPERS', acceptInfo: 'A short, optional paper route',
-    skip: 'NO THANKS', skipInfo: 'Costs nothing. Carry on brewing.',
-    button: 'Deliver or skip (1 / 2)',
-    tip: 'The Daily Pour needs a delivery spoon. Deliver papers, or carry on brewing. Skipping costs nothing.',
-  },
-  biscuitBreakout: {
-    status: 'THE BISCUITS ARE REVOLTING!', title: 'A wall has been built', heading: 'THE BISCUITS ARE REVOLTING!',
-    pitch: '“Their demands are unclear. Their formation is not.”',
-    accept: 'BREAK THE BISCUITS', acceptInfo: 'A short, optional brick-breaking round',
-    skip: 'LEAVE THEM ALONE', skipInfo: 'Costs nothing. Carry on brewing.',
-    button: 'Break or skip (1 / 2)',
-    tip: 'The spoon is the paddle and a sugar cube is the ball. Break the biscuits, or leave them alone. Skipping costs nothing.',
-  },
-  crossingStreet: {
-    status: 'WHY DID THE SPOON CROSS THE ROAD?', title: 'A busy road', heading: 'WHY DID THE SPOON CROSS THE ROAD?',
-    pitch: '“Nobody knows. But apparently, it’s our problem now.”',
-    accept: 'CROSS THE ROAD', acceptInfo: 'A short, optional dash through traffic',
-    skip: 'STAY RIGHT HERE', skipInfo: 'Costs nothing. Carry on brewing.',
-    button: 'Cross or stay (1 / 2)',
-    tip: 'Hop the spoon across five lanes of traffic to the tea shop, or stay right here. Skipping costs nothing.',
-  },
-});
-
-// Crossing the Street, stage by stage.
-const CROSSING = {
-  button: { intro: 'Start crossing →', play: 'Pause / resume (P)', outro: 'Back to the tea →' },
-  tip: {
-    intro: 'Arrow keys or WASD hop the spoon one square; hold to keep hopping. On touch, use the arrow pad.',
-    play: `Reach the tea shop in ${CONFIG.crossingStreet.duration} seconds. A bump sends the spoon back to the curb and costs one of ${CONFIG.crossingStreet.attempts} attempts, never a cup. The median is safe.`,
-    outro: 'Your cups, your spoon, and the next fortune are exactly as you left them.',
-  },
-};
-
-// Biscuit Breakout, stage by stage.
-const BREAKOUT = {
-  button: { intro: 'Start breaking →', play: 'Pause / resume (P)', outro: 'Back to the tea →' },
-  tip: {
-    intro: '← / → (or A / D) move the spoon; Space launches the sugar cube. On touch, hold ◀ / ▶ and tap LAUNCH.',
-    play: 'Catch the cube on the spoon: its edges send it off at an angle. Three cubes and 45 seconds. Nothing here costs a cup.',
-    outro: 'Your cups, your spoon, and the next fortune are exactly as you left them.',
-  },
-};
-
-// Hot Chocolate Havoc, stage by stage.
 const HAVOC = {
   status: { intro: () => 'THE CHOCOLATE PROPHECY', play: (c) => `HOT CHOCOLATE HAVOC · ${Math.ceil(c.left)}s`, outro: () => 'BACK TO TEA' },
   title: { intro: 'Something is brewing…', play: 'Bonus: Hot Chocolate Havoc', outro: 'A sweeter interlude' },
@@ -199,24 +126,6 @@ const MANAGER = {
   },
 };
 
-// The Tea Run, stage by stage.
-const RUN = {
-  status: {
-    intro: () => 'ON YOUR MARKS',
-    run: (r) => `THE TEA RUN · ${Math.ceil(r.left)}s`,
-    finish: () => 'NEARLY THERE',
-    outro: (r) => (r.result === 'success' ? 'MISSION ACCOMPLISHED' : 'PEAR-SHAPED'),
-  },
-  title: { intro: 'Run to the store!', run: 'Errand: The Tea Run', finish: 'The tea shop!', outro: 'Back to the tea' },
-  button: { intro: 'Start running →', run: 'Pause / resume (P)', finish: 'Entering the tea shop…', outro: 'Back to the tea →' },
-  tip: {
-    intro: 'The spoon runs by itself. Jump (Space or ↑) over sugar cubes and puddles; slide (↓) under the coffee cups. On a touch screen, tap JUMP and SLIDE.',
-    run: 'Jump the sugar and the puddles, slide under the coffee. Three stumbles and the errand is off, but it can’t cost you a cup.',
-    finish: 'In through the door…',
-    outro: 'Your cups, your spoon, and the next fortune are exactly as you left them.',
-  },
-};
-
 const pad = (n, width) => String(n).padStart(width, '0');
 const pips = (level, max) => '●'.repeat(level) + '○'.repeat(max - level);
 
@@ -225,7 +134,6 @@ function statusText(state) {
   if (state.phase === PHASE.CHOCOLATE) return HAVOC.status[state.chocolate.stage](state.chocolate);
   if (state.phase === PHASE.GRIND) return GRIND.status[state.grind.stage](state.grind);
   if (state.phase === PHASE.MANAGER) return MANAGER.status[state.manager.stage](state.manager);
-  if (state.phase === PHASE.TEA_RUN) return RUN.status[state.run.stage](state.run);
   if (state.phase === PHASE.PLAYING) {
     if (state.goldenSpoon > 0) return `✦ GOLDEN SPOON ${Math.ceil(state.goldenSpoon)}s`;
     if (state.graceTime > 0) return 'THE CUP RECOVERS';
@@ -273,8 +181,7 @@ function omenStatus(state) {
 
 /** The small in-play indicator of the fortune shaping this round. */
 function omenText(state, fortune) {
-  if (!fortune || havocInProgress(state) || grindInProgress(state) || managerInProgress(state) || runInProgress(state) || pourInProgress(state)
-    || breakoutInProgress(state) || crossingInProgress(state)) return '';
+  if (!fortune || havocInProgress(state) || grindInProgress(state) || managerInProgress(state)) return '';
   if (state.phase !== PHASE.PLAYING && state.phase !== PHASE.PAUSED) return '';
   return `✦ ${fortune.name} · ${fortune.tag} · ${omenStatus(state)}`;
 }
@@ -282,8 +189,7 @@ function omenText(state, fortune) {
 /** The small in-play indicator of the tea brewed for this round. */
 function teaText(state) {
   if (state.phase !== PHASE.PLAYING && state.phase !== PHASE.PAUSED) return '';
-  if (havocInProgress(state) || grindInProgress(state) || managerInProgress(state) || runInProgress(state) || pourInProgress(state)
-    || breakoutInProgress(state) || crossingInProgress(state)) return '';
+  if (havocInProgress(state) || grindInProgress(state) || managerInProgress(state)) return '';
   const tea = TEAS[state.tea];
   return `☕ ${tea.name} · ${tea.tag}`;
 }
@@ -307,15 +213,11 @@ function autoText(state) {
   return from === PHASE.PLAYING || from === PHASE.GRIND || from === PHASE.MANAGER ? 'AUTO STEAM' : '';
 }
 
-/** What the page is showing, for the touch controls: the cup, the shortage's choice, or the errand. */
+/** What the page is showing, for the touch controls: the cup, the shortage's choice, or the Day choice. */
 export function pageMode(state) {
   if (state.phase === PHASE.DAY) return 'day';
-  if (pourInProgress(state)) return 'pour';
-  if (breakoutInProgress(state)) return 'breakout';
-  if (crossingInProgress(state)) return 'crossing';
-  if (state.phase === PHASE.ARCADE_OFFER) return 'arcadeOffer';
   if (state.phase === PHASE.SHORTAGE) return 'shortage';
-  return runInProgress(state) ? 'run' : 'cup';
+  return 'cup';
 }
 
 /**
@@ -329,7 +231,6 @@ export function errandView(state) {
   const affordable = canBuyTea(state);
   return {
     buy: { enabled: affordable, info: affordable ? `${price} Tea Cash of your ${state.teaCash}` : `Needs ${price} Tea Cash (you have ${state.teaCash})` },
-    run: { enabled: true, info: 'A quick dash to the shop' },
     skip: { enabled: true, info: 'Carry on without' },
   };
 }
@@ -364,13 +265,9 @@ export function hudText(state) {
   const havoc = havocInProgress(state);
   const grind = grindInProgress(state);
   const manager = managerInProgress(state);
-  const run = runInProgress(state);
-  const pour = pourInProgress(state);
-  const breakout = breakoutInProgress(state);
-  const street = crossingInProgress(state);
-  // Between rounds (a reading, the bonus, the boss, or an errand) the panel looks ahead to the next cup.
-  const between = state.phase === PHASE.DAY || state.phase === PHASE.READING || state.phase === PHASE.SHORTAGE || state.phase === PHASE.ARCADE_OFFER
-    || !!havoc || !!grind || !!manager || !!run || !!pour || !!breakout || !!street;
+  // Between rounds (a reading, the bonus, the boss, or a shortage) the panel looks ahead to the next cup.
+  const between = state.phase === PHASE.DAY || state.phase === PHASE.READING || state.phase === PHASE.SHORTAGE
+    || !!havoc || !!grind || !!manager;
   const shown = between ? state.nextFortune : state.fortune;
   const fortune = shown ? FORTUNES[shown] : null;
   const offering = state.phase === PHASE.READING && !!state.offer;
@@ -452,81 +349,6 @@ export function hudText(state) {
     || 'No temporary spoon effect is active.';
   values.upgradeProgression = `The cupboard offers help after cup ${CONFIG.upgrades.firstOffer}, then every ${CONFIG.upgrades.offerEvery} cups, Upgrades stack for this pot; once they run short, the Tea Tray fills the gaps with treats for the next cup only.`;
   if (state.phase === PHASE.SHORTAGE) values.roundNum = `${pad(state.round, 2)}½`;
-  if (state.phase === PHASE.ARCADE_OFFER) {
-    const offer = ARCADE_OFFERS[state.interlude?.id] ?? ARCADE_OFFERS.dailyPour;
-    Object.assign(values, {
-      hudStatus: offer.status, roundTitle: offer.title, mainBtn: offer.button, gameTip: offer.tip,
-      arcadeTitle: offer.heading, arcadePitch: offer.pitch, arcadeAccept: offer.accept,
-      arcadeAcceptInfo: offer.acceptInfo, arcadeSkip: offer.skip, arcadeSkipInfo: offer.skipInfo,
-    });
-  }
-  if (breakout) {
-    const B = CONFIG.biscuitBreakout;
-    const paused = state.phase === PHASE.PAUSED;
-    Object.assign(values, {
-      roundTitle: breakout.stage === 'outro' ? breakout.summary.title : 'Biscuit Breakout',
-      roundNum: `${pad(state.round, 2)}½`,
-      hudStatus: paused ? 'BREAKOUT PAUSED' : breakout.stage === 'outro' ? 'CRUMBS COUNTED'
-        : `BISCUIT BREAKOUT · ${Math.max(0, Math.ceil(B.duration - breakout.clock - 1e-6))}s`,
-      hudScore: `BISCUITS ${breakout.broken}/${breakout.total}`,
-      hudLives: `CUBES ${'■ '.repeat(breakout.cubes)}${'□ '.repeat(B.cubes - breakout.cubes)}`.trim(),
-      hudStrainer: '', teaName: 'Biscuits, regrettably',
-      killLabel: 'Biscuits broken', killCount: `${breakout.broken} / ${breakout.total}`,
-      compactProgress: `Biscuits ${breakout.broken}/${breakout.total}`,
-      mainBtn: paused ? 'Resume breakout →' : BREAKOUT.button[breakout.stage],
-      gameTip: BREAKOUT.tip[breakout.stage],
-    });
-  }
-  if (street) {
-    const C = CONFIG.crossingStreet;
-    const paused = state.phase === PHASE.PAUSED;
-    const points = street.summary?.points ?? street.credited.length * C.lanePoints;
-    Object.assign(values, {
-      roundTitle: street.stage === 'outro' ? street.summary.title : 'Crossing the Street',
-      roundNum: `${pad(state.round, 2)}½`,
-      hudStatus: paused ? 'TRAFFIC PAUSED' : street.stage === 'outro' ? (street.summary.success ? 'SAFELY ACROSS' : 'BACK ON THE CURB')
-        : `CROSSING THE STREET · ${Math.max(0, Math.ceil(C.duration - street.clock - 1e-6))}s`,
-      hudScore: `POINTS ${points}`,
-      hudLives: `ATTEMPTS ${'● '.repeat(Math.max(0, street.attempts))}${'○ '.repeat(C.attempts - Math.max(0, street.attempts))}`.trim(),
-      hudStrainer: '', teaName: 'Across the road, apparently',
-      killLabel: 'Lanes crossed', killCount: `${street.credited.length} / ${TRAFFIC_ROWS.length}`,
-      compactProgress: `Lanes ${street.credited.length}/${TRAFFIC_ROWS.length} · ${points} pts`,
-      mainBtn: paused ? 'Resume crossing →' : CROSSING.button[street.stage],
-      gameTip: CROSSING.tip[street.stage],
-    });
-  }
-  if (pour) {
-    Object.assign(values, {
-      roundTitle: pour.stage === 'outro' ? pour.summary.title : 'The Daily Pour',
-      hudStatus: state.phase === PHASE.PAUSED ? 'PAPER ROUTE PAUSED' : `THE DAILY POUR · ${Math.ceil(CONFIG.dailyPour.duration - pour.clock)}s`,
-      hudScore: `DELIVERED ${pour.delivered}/${pour.scheduled}`,
-      hudLives: `PAPERS ${pour.papers}`,
-      hudStrainer: '', teaName: 'News, freshly brewed',
-      killLabel: 'Deliveries', killCount: `${pour.delivered} / ${pour.scheduled}`,
-      compactProgress: `Route ${Math.round(100 * pour.clock / CONFIG.dailyPour.duration)}%`,
-      aimPaperBtn: `AIM: ${pour.aim === 'near' ? 'MAILBOX' : 'PORCH'}`,
-      mainBtn: state.phase === PHASE.PAUSED ? 'Resume paper route →' : pour.stage === 'intro' ? 'Ring bell & ride →'
-        : pour.stage === 'outro' ? 'Back to the tea →' : 'Pause / resume (P)',
-      gameTip: '↑ aims for porches; ↓ for mailboxes. Space throws. Match the marked subscriber target as it crosses your landing ring. On touch, use AIM and THROW. No paper for houses marked NO PAPER.',
-    });
-  }
-  if (run) {
-    // On the sidewalk the pills count what matters there: the pickups, and the stumbles left.
-    const left = Math.max(0, CONFIG.teaRun.hits - run.hits);
-    Object.assign(values, {
-      roundTitle: RUN.title[run.stage],
-      roundNum: `${pad(state.round, 2)}½`,
-      teaName: 'None, yet',
-      killLabel: 'Coins · tea packets',
-      killCount: `${run.coins} · ${run.packets}`,
-      hudScore: `COINS ${run.coins} · TEA ${run.packets}`,
-      hudLives: `STUMBLES ${'♥ '.repeat(left)}${'♡ '.repeat(run.hits)}`.trim(),
-      hudStrainer: '',
-      gameTip: RUN.tip[run.stage],
-      compactProgress: `${Math.round(100 * Math.min(1, run.distance / run.finish))}%`,
-    });
-    values.mainBtn = state.phase === PHASE.PAUSED ? 'Resume errand →' : RUN.button[run.stage];
-  }
   if (havoc) {
     const { tally, stage } = havoc;
     Object.assign(values, {
@@ -607,7 +429,6 @@ export function createHud(doc = document) {
   }
 
   const errand = doc.getElementById('errandOffer');
-  const arcade = doc.getElementById('arcadeOffer');
   const day = doc.getElementById('dayOffer');
   const errandButtons = errand ? [...errand.querySelectorAll('[data-errand]')] : [];
   let shownErrand = null;
@@ -665,7 +486,6 @@ export function createHud(doc = document) {
       updateOffer(state);
       updateErrand(state);
       updateRestock(state);
-      if (arcade) arcade.hidden = state.phase !== PHASE.ARCADE_OFFER;
       if (day) day.hidden = state.phase !== PHASE.DAY || state.mode === 'arcade';
       const mode = pageMode(state);
       if (doc.body && doc.body.dataset.mode !== mode) doc.body.dataset.mode = mode;
@@ -690,8 +510,7 @@ export function createHud(doc = document) {
       resources.update(state, values);
       const reference = doc.getElementById('referenceResources');
       if (reference) {
-        const special = havocInProgress(state) || runInProgress(state) || pourInProgress(state)
-          || breakoutInProgress(state) || crossingInProgress(state);
+        const special = havocInProgress(state);
         const label = special ? 'Normal pot resources suspended.' : grindInProgress(state) || managerInProgress(state)
           ? 'Boss milk and sugar are active; normal pot protection is suspended.' : 'Active cup resources.';
         if (reference.textContent !== label) reference.textContent = label;

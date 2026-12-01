@@ -27,7 +27,7 @@ export function prepareManager(game, visit = 1) {
     round, heat: round - 1, phase: 'reading', readingTime: 10, offer: null, nextFortune: 'star', dayPending: round % 10 === 0,
     progress: milestone ? { chapter: 2, starts: [1, 6] } : { chapter: 3, starts: [1, 6, 11] },
     grindAfter: null, lastGrind: round - 1, havocAfter: null, lastHavoc: round - 1, shortageAfter: round + 5,
-    havocDue: false, grindDue: false, shortageDue: false, arcadeDue: null,
+    havocDue: false, grindDue: false, shortageDue: false,
     managerDue: true, managerAfter: milestone ? round : null, managerVisits: milestone ? 0 : appearance - 2, lastManager: 0,
   });
   game.primaryAction();

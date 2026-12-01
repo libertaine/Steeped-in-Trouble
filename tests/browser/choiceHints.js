@@ -1,5 +1,5 @@
 import { expect, openGame, test } from './fixtures.js';
-import { checkpointRound } from './collection.js';
+import { checkpointRound } from './checkpoint.js';
 import { toShortage } from './errand.js';
 
 async function expectHints(page, selector, numbers) {
@@ -54,10 +54,12 @@ export function choiceHintsTests() {
       }
       await openGame(page, `&seed=42`);
       await toShortage(page);
-      await expectHints(page, '#errandOffer .errand-card', ['1', '2', '3']);
+      await expectHints(page, '#errandOffer .errand-card', ['1', '3']);
       await page.locator('#game').focus();
       await page.keyboard.press('2');
-      await expect(page.locator('body')).toHaveAttribute('data-phase', 'teaRun');
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'shortage');
+      await page.keyboard.press('3');
+      await expect(page.locator('body')).toHaveAttribute('data-phase', 'playing');
       expect(problems).toEqual([]);
     });
   }

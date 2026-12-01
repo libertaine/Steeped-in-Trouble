@@ -17,7 +17,7 @@ async function reading(page, fortune = 'veil', offer = true) {
     }
     const cards = Array.isArray(offer) ? offer : offer ? ['polished', 'strainer'] : null;
     Object.assign(s, { nextFortune: fortune, readingTime: 0, offer: cards,
-      fortune: 'star', havocDue: false, grindDue: false, shortageDue: false, arcadeDue: null });
+      fortune: 'star', havocDue: false, grindDue: false, shortageDue: false });
   }, { fortune, offer });
   await page.clock.runFor(32);
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'reading');

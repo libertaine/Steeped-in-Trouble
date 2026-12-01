@@ -3,7 +3,7 @@ import { CONFIG } from '../../src/config.js';
 import { createGame } from '../../src/core/game.js';
 import { scheduleNextShortage, shortageDue } from '../../src/gameplay/shortage.js';
 import { createProgress } from '../../src/gameplay/progress.js';
-import { hudText, errandView, pageMode } from '../../src/ui/hud.js';
+import { hudText, errandView } from '../../src/ui/hud.js';
 import { answerShortage, atShortage, brewNext, completeRound, finishBonus, playTo, playingGame, step } from './helpers.js';
 
 const S = CONFIG.shortage;
@@ -23,7 +23,6 @@ function leaveReading(game, { win = false } = {}) {
   const shortage = game.state.phase === 'shortage';
   answerShortage(game);
   finishBonus(game, { win });
-  game.chooseInterlude(false);
   game.chooseDay('keep');
   return shortage;
 }
@@ -99,18 +98,9 @@ describe('when the tea runs out', () => {
     }
   });
 
-  it.each(['buy', 'skip', 'success', 'failed'])('keeps the next visit after %s and rejects duplicate answers', (choice) => {
+  it.each(['buy', 'skip'])('keeps the next visit after %s and rejects duplicate answers', (choice) => {
     const game = atShortage(6);
-    if (choice === 'buy' || choice === 'skip') game.chooseErrand(choice);
-    else {
-      game.chooseErrand('run'); game.primaryAction();
-      if (choice === 'success') game.state.run.distance = game.state.run.finish;
-      else game.state.run.left = 0; // expire through the normal clock below
-      if (choice === 'failed') game.state.run.clock = CONFIG.teaRun.timeLimit;
-      step(game, 3);
-      game.state.run.time = 3;
-      game.primaryAction();
-    }
+    expect(game.chooseErrand(choice)).toBe(true);
     expect(game.state.shortageAfter).toBe(16);
     expect(game.chooseErrand('skip')).toBe(false);
     expect(game.state.round).toBe(10);
@@ -164,7 +154,7 @@ describe('when the tea runs out', () => {
   });
 });
 
-describe('the three answers', () => {
+describe('the two answers', () => {
   it('buy: spends Tea Cash, never points, and adds a sugar burst to the next normal cup', () => {
     const game = atShortage(6);
     const { teaCash, score, sugarLeft: beforeSugar } = game.state;
@@ -197,16 +187,10 @@ describe('the three answers', () => {
     expect(game.state.sugarLeft).toBe(Math.min(CONFIG.sugar.max, beforeSugar + game.state.modifiers.bonusSugar));
   });
 
-  it('run: sets off for the shop', () => {
-    const game = atShortage(6);
-    expect(game.chooseErrand('run')).toBe(true);
-    expect(game.state.phase).toBe('teaRun');
-    expect(pageMode(game.state)).toBe('run');
-  });
-
   it('ignores anything that is not one of the answers', () => {
     const game = atShortage(6);
     expect(game.chooseErrand('steal')).toBe(false);
+    expect(game.chooseErrand('run')).toBe(false);
     expect(game.state.phase).toBe('shortage');
   });
 
@@ -283,6 +267,6 @@ describe('a fresh game', () => {
   it('has no shortage in its first rounds', () => {
     const game = createGame({ seed: 1 });
     game.primaryAction();
-    expect(game.state).toMatchObject({ teaCash: 0, shortageDue: false, shortage: null, run: null, shortageAfter: S.firstAfter });
+    expect(game.state).toMatchObject({ teaCash: 0, shortageDue: false, shortage: null, shortageAfter: S.firstAfter });
   });
 });

@@ -220,27 +220,13 @@ test('malformed and unavailable storage default to Auto and permit manual overri
 });
 
 test('normal and special modes preserve appropriate controls and required choices', async ({ page, problems }) => {
-  for (const [id, selector] of [['teaRun', '.controls-run'], ['dailyPour', '.controls-pour'], ['biscuitBreakout', '.controls-breakout'], ['crossingStreet', '.controls-crossing']]) {
-    await openGame(page, '&seed=42');
-    await page.locator('#collectionBtn').click();
-    await page.locator(`[data-job="${id}"]`).click();
-    await page.waitForFunction(id => window.__TEACUP__.game.practice === id, id);
-    await expectVisibility(page, false);
-    await fits(page);
-    await preference(page, 'show');
-    await expectVisibility(page, true, selector);
-    await page.locator('#mainBtn').click();
-    await preference(page, 'hide');
-    await expectVisibility(page, false);
-    await fits(page);
-  }
   for (const phase of ['chocolate', 'grind']) {
     await openGame(page, '&seed=42');
     await page.keyboard.press('Enter');
     await page.evaluate(phase => {
       const g = window.__TEACUP__.game;
       Object.assign(g.state, { phase: 'reading', readingTime: 10, offer: null,
-        havocDue: phase === 'chocolate', grindDue: phase === 'grind', shortageDue: false, arcadeDue: null });
+        havocDue: phase === 'chocolate', grindDue: phase === 'grind', shortageDue: false });
       g.primaryAction(); g.primaryAction();
     }, phase);
     await expect(page.locator('body')).toHaveAttribute('data-phase', phase);
@@ -250,9 +236,5 @@ test('normal and special modes preserve appropriate controls and required choice
     await preference(page, 'hide');
     await fits(page);
   }
-  // Optional adventure offers are phase choices, never gameplay pads.
-  await page.evaluate(() => { Object.assign(window.__TEACUP__.game.state, { phase: 'arcadeOffer', arcadeDue: 'dailyPour' }); });
-  await expect(page.locator('[data-interlude="accept"]')).toBeVisible();
-  await expect(page.locator('[data-interlude="skip"]')).toBeVisible();
   expect(problems).toEqual([]);
 });

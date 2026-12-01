@@ -125,7 +125,7 @@ describe('the isolated Training Cup', () => {
     analytics.gameStarted(); sent.length = 0;
     sessions.train(); const g = sessions.game;
     move(g); steam(g); milk(g); sugar(g); practice(g);
-    expect(g.exportCheckpoint()).toBeNull(); expect(g.practice).toBeNull();
+    expect(g.exportCheckpoint()).toBeNull();
     for (const e of g.drainEvents()) { sessions.handle(e); analytics.handle(e, sessions.ordinary); }
     for (const e of [{ type: 'matchStart' }, { type: 'checkpoint', checkpoint: {} }, { type: 'gameover' }, { type: 'roundStart', round: 10 }]) {
       sessions.handle(e); analytics.handle(e, sessions.ordinary);
@@ -134,10 +134,10 @@ describe('the isolated Training Cup', () => {
       time += 100; analytics.noteInput(); analytics.frame('playing', sessions.ordinary);
     }
     expect(analytics.engagedMs).toBe(0);
-    expect(sent).toEqual([]); expect(sessions.settle()).toBeNull();
+    expect(sent).toEqual([]);
     expect(storage.getItem(POT_KEY)).toBe(saved); expect(entries.size).toBe(1);
     sessions.back(); expect(g.state).toBe(main.state); expect(main.state).toEqual(before); expect(main.exportRandom()).toEqual(random);
-    sessions.train(); expect(stage(g)).toBe(0); sessions.open(); expect(sessions.training).toBeNull();
+    sessions.train(); expect(stage(g)).toBe(0); sessions.back(); expect(sessions.training).toBeNull();
   });
   it('cannot attach training to a saved pot or borrowed RNG', () => {
     expect(() => createGame({ training: {}, random: {} })).toThrow('isolated');

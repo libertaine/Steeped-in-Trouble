@@ -1,5 +1,5 @@
 import { test, expect, openGame, autoplayUntilReading } from '../browser/fixtures.js';
-import { checkpointRound } from '../browser/collection.js';
+import { checkpointRound } from '../browser/checkpoint.js';
 
 const keys = ['steeped-in-trouble:pot-save', 'steeped-in-trouble:mode-records', 'steeped-in-trouble:arcade-records'];
 const stored = (page) => page.evaluate((keys) => keys.map((k) => localStorage.getItem(k)), keys);
@@ -8,7 +8,6 @@ for (const scenario of [
   'day=near', 'day=end', 'day=fresh', 'day=keep', 'day=max',
   'cup=healthy', 'cup=cracked', 'cup=critical', 'cup=leaf', 'cup=repair', 'cup=seams', 'cup=shatter', 'cup=migrated',
   'boss=manager', 'progress=manager', 'fortune=karma',
-  'arcade=dailyPour', 'arcade=biscuitBreakout', 'arcade=crossingStreet',
 ]) {
   test(`DEV ${scenario} cannot change legitimate records or the saved pot`, async ({ page, problems }) => {
     await openGame(page, '&mode=arcade&seed=42');
@@ -62,27 +61,13 @@ test('ordinary ?debug keyboard play still records a real cup and restores its sa
   expect(problems).toEqual([]);
 });
 
-test('DEV practice and personal-best shortcuts cannot create collection records', async ({ page, problems }) => {
-  await openGame(page, '&seed=42');
-  expect(await page.evaluate(() => {
-    window.__TEACUP__.launchPractice('dailyPour');
-    return window.__TEACUP__.personalBest();
-  })).toBe(true);
-  expect(await stored(page)).toEqual([null, null, null]);
-  expect(problems).toEqual([]);
-});
-
-test('DEV fortune, adventure and aerial console shortcuts preserve existing storage', async ({ page, problems }) => {
+test('DEV fortune console shortcut preserves existing storage', async ({ page, problems }) => {
   await openGame(page, '&seed=42');
   await checkpointRound(page);
   const before = await stored(page);
   await page.evaluate(() => {
     const d = window.__TEACUP__;
     d.brewWithFortune('karma');
-    d.launchDailyPour(); d.launchBiscuitBreakout(); d.launchCrossingStreet();
-    d.launchPractice('teaRun');
-    d.game.primaryAction();
-    d.previewAerial('bird');
     d.game.update(60);
   });
   expect(await stored(page)).toEqual(before);

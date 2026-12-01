@@ -6,10 +6,7 @@
 //
 // Once the pot reaches CONFIG.shortage.minChapter, the reading after round
 // state.shortageAfter (or the first reading after it) announces that the tea
-// tin is empty. The player buys tea with Tea Cash, runs to the shop for it
-// (the Tea Run, gameplay/teaRun.js), or skips it; whichever they choose, the
-// game goes on. Buying and a successful run restock the same: extra sugar
-// for the next normal cup.
+// tin is empty. Buy tea to queue extra Sugar for the next normal cup, or skip.
 //
 // The shortage comes straight after the reading (and any upgrade choice), and
 // before any Hot Chocolate Havoc or Daily Grind decided at that reading, so
@@ -24,8 +21,8 @@ import { managerMilestoneDue } from './mycelium.js';
 
 const S = CONFIG.shortage;
 
-/** The three answers to an empty tea tin, in the order they are offered (keys 1, 2, 3). */
-export const ERRANDS = Object.freeze(['buy', 'run', 'skip']);
+/** Shortage decisions. Key 2 is vacant so 3 remains Skip. */
+export const ERRANDS = Object.freeze({ 0: 'buy', 2: 'skip' });
 
 /** At a reading: is the tea tin empty? */
 export function shortageDue(state) {

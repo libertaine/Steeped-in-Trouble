@@ -52,28 +52,6 @@ for (const [choice, key, heat, target] of [['fresh', '1', 0, 16], ['keep', '2', 
   });
 }
 
-test('a scheduled paper route finishes before the Day 2 choice, then mouse selection works', async ({ page, problems }) => {
-  await openGame(page, '&seed=42');
-  await toDayReading(page, { round: 20, encounter: 'dailyPour' });
-  await expect(page.locator('#arcadeOffer')).toBeVisible();
-  await expect(page.locator('#dayOffer')).toBeHidden();
-  await page.locator('[data-interlude="accept"]').click();
-  await page.locator('#mainBtn').click();
-  await page.evaluate(() => {
-    const { game } = window.__TEACUP__;
-    for (let i = 0; i < 35 * 120; i++) game.update(1 / 120);
-  });
-  await page.locator('#mainBtn').click();
-  await expectDayButtons(page);
-  expect(await page.evaluate(() => {
-    const s = window.__TEACUP__.game.state;
-    return [s.round, s.dayPending, s.nextFortune, s.arcade.after.dailyPour];
-  })).toEqual([20, true, 'karma', 34]);
-  await page.locator('[data-day="fresh"]').dblclick();
-  await expect(page.locator('#hudDay')).toHaveText('DAY 3 · CUP 1/10 · HEAT 0');
-  expect(await page.evaluate(() => window.__TEACUP__.game.state.fortune)).toBe('karma');
-  expect(problems).toEqual([]);
-});
 
 test('desktop layout keeps Day choices and global progression readable', async ({ page, problems }, info) => {
   await page.setViewportSize({ width: 1280, height: 900 });

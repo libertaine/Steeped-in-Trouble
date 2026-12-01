@@ -54,10 +54,9 @@ mode above) prepares another checkpoint; it continues existing RNG streams.
 5. Check the next fortune, spoon upgrades, Tea Cash, score and remaining
    cups before and after a choice. The fortune must apply to the next normal
    cup. Karma must still bounce rim contacts, then puff returning leaves.
-6. Keep playing through Tea Shortages, Tea Run, Hot Chocolate Havoc, The
-   Daily Grind, Daily Pour and Biscuit Breakout. Scheduled activities come
-   before the Day choice; returning from them must not skip it. Heat must
-   not change side adventures. Defeating the milestone must still open Chapter 2.
+6. Keep playing through Tea Shortages, Hot Chocolate Havoc, The Daily Grind
+   and The Mycelium Manager. Check that encounters resolve before the Day
+   boundary and that defeating each milestone opens the next chapter.
 7. Try keyboard, mouse and touch on desktop, phone portrait,
    phone landscape and tablet landscape. Read every line; check both buttons
    fit, the global cup remains visible, and normal controls return afterwards.

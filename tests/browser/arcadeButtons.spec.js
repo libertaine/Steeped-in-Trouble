@@ -1,5 +1,5 @@
 import { expect, openGame, test } from './fixtures.js';
-import { checkpointRound } from './collection.js';
+import { checkpointRound } from './checkpoint.js';
 
 for (const width of [1280, 375]) {
   test(`tea-label buttons retain their palette through hover, focus and press at ${width}px`, async ({ page, problems }, testInfo) => {

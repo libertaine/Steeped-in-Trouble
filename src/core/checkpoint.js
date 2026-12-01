@@ -19,6 +19,7 @@
 // Schema 6 (0.23.0): adds state.mode ('chill' | 'arcade'). Pre-0.23.0 saves
 //   with autoSteam enabled migrate to 'chill' so Auto Steam stays active; all
 //   others migrate to 'arcade'.
+// Schema 7 (0.26.0): drops retired job phases, schedules and RNG streams.
 import { CONFIG } from '../config.js';
 import { recordEligible } from './recordEligibility.js';
 import { createRandom, toSeed } from './random.js';
@@ -30,16 +31,20 @@ import { TRAY } from '../gameplay/teaTray.js';
 import { SECRETS } from '../gameplay/secrets.js';
 import { COMBOS } from '../gameplay/combos.js';
 import { MAX_HEAT, endsDay } from '../gameplay/days.js';
-import { INTERLUDES, eligibleInterlude } from '../gameplay/arcadeInterludes.js';
 import { FRACTURE_KINDS, cracksFor, porcelainForLives } from '../gameplay/porcelain.js';
 import { GOLDEN_LEAF_SALT } from '../gameplay/goldenLeaf.js';
 import { MANAGER_SALT } from '../gameplay/mycelium.js';
 
-export const POT_SCHEMA_VERSION = 6;
+export const POT_SCHEMA_VERSION = 7;
 const V1_STREAMS = Object.freeze(['normal', 'chocolate', 'boss', 'tea',
   'teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet']);
 const V2_STREAMS = Object.freeze([...V1_STREAMS, 'goldenLeaf']);
-export const RANDOM_STREAMS = Object.freeze([...V2_STREAMS, 'manager']);
+const V6_STREAMS = Object.freeze([...V2_STREAMS, 'manager']);
+export const RANDOM_STREAMS = Object.freeze(['normal', 'chocolate', 'boss', 'tea', 'goldenLeaf', 'manager']);
+const RETIRED_MISSIONS = ['run', 'interlude', 'dailyPour', 'biscuitBreakout', 'crossingStreet'];
+const RETIRED_STATE = [...RETIRED_MISSIONS, 'aerialDiscoveries', 'arcade', 'arcadeDue'];
+const RETIRED_OFFERS = ['dailyPour', 'biscuitBreakout', 'crossingStreet'];
+const RETIRED_PHASES = ['teaRun', 'arcadeOffer', ...RETIRED_OFFERS];
 const V2_STATE = Object.freeze(['porcelain', 'goldenLeaf', 'goldenLeafTimer']);
 const V3_STATE = Object.freeze(['spores']);
 const V3_MODIFIERS = Object.freeze(['puffballChance']);
@@ -48,7 +53,7 @@ const V5_STATE = Object.freeze(['managerAfter', 'lastManager', 'managerVisits', 
   'mushroomCups', 'strangeFirst', 'rush']);
 const V6_STATE = Object.freeze(['mode']);
 const LATER_STATE = Object.freeze([...V2_STATE, ...V3_STATE, ...V4_STATE, ...V5_STATE, ...V6_STATE]);
-const without = (later) => Object.keys(createInitialState()).filter((key) => !later.includes(key));
+const without = (later) => [...Object.keys(createInitialState()), ...RETIRED_STATE].filter((key) => !later.includes(key));
 const own = (o, k) => Object.hasOwn(o, k);
 const object = (o) => o !== null && typeof o === 'object' && !Array.isArray(o)
   && Object.getPrototypeOf(o) === Object.prototype;
@@ -161,14 +166,35 @@ function fromVersion4(data) {
  * @returns {object|null} a valid schema 6 checkpoint, or null if `data` is not a sound schema 5 save
  */
 function fromVersion5(data) {
-  if (!keys(data, ['schemaVersion', 'state', 'random', 'pinnedTea']) || !keys(data.random, RANDOM_STREAMS)) return null;
+  if (!keys(data, ['schemaVersion', 'state', 'random', 'pinnedTea']) || !keys(data.random, V6_STREAMS)) return null;
   if (!keys(data.state, without(V6_STATE))) return null;
   const s = structuredClone(data.state);
   const mode = s.autoSteam ? 'chill' : 'arcade';
-  const migrated = {
-    schemaVersion: POT_SCHEMA_VERSION,
+  return {
+    schemaVersion: 6,
     state: { ...s, mode },
     random: structuredClone(data.random),
+    pinnedTea: data.pinnedTea,
+  };
+}
+
+function fromVersion6(data) {
+  if (!keys(data, ['schemaVersion', 'state', 'random', 'pinnedTea']) || !keys(data.random, V6_STREAMS)) return null;
+  const s = data.state;
+  if (!keys(s, without([])) || s.phase !== PHASE.READING || RETIRED_MISSIONS.some((key) => s[key] !== null)) return null;
+  if (!keys(s.arcade, ['after', 'offeredAt']) || !keys(s.arcade.after, RETIRED_OFFERS)
+    || !Object.values(s.arcade.after).every((r) => integer(r, 1))
+    || !(s.arcade.offeredAt === null || integer(s.arcade.offeredAt, 1, s.round))
+    || !(s.arcadeDue === null || RETIRED_OFFERS.includes(s.arcadeDue))
+    || !ids(s.aerialDiscoveries, { bird: true, power: true, orbit: true })) return null;
+
+  const state = structuredClone(s);
+  for (const key of RETIRED_STATE) delete state[key];
+  if (RETIRED_PHASES.includes(state.pausedFrom)) state.pausedFrom = PHASE.PLAYING;
+  const migrated = {
+    schemaVersion: POT_SCHEMA_VERSION,
+    state,
+    random: Object.fromEntries(RANDOM_STREAMS.map((id) => [id, structuredClone(data.random[id])])),
     pinnedTea: data.pinnedTea,
   };
   return validateCheckpoint(migrated) ? migrated : null;
@@ -183,7 +209,7 @@ export function migrateCheckpoint(data) {
   try {
     if (data?.schemaVersion === POT_SCHEMA_VERSION) return validateCheckpoint(data) ? data : null;
     // Each step checks the layout it reads; only the last validates everything.
-    const steps = [fromVersion1, fromVersion2, fromVersion3, fromVersion4, fromVersion5];
+    const steps = [fromVersion1, fromVersion2, fromVersion3, fromVersion4, fromVersion5, fromVersion6];
     if (!Number.isSafeInteger(data?.schemaVersion) || data.schemaVersion < 1 || data.schemaVersion >= POT_SCHEMA_VERSION) return null;
     let at = data;
     for (let v = data.schemaVersion; v < POT_SCHEMA_VERSION && at; v++) at = steps[v - 1](at);
@@ -223,9 +249,9 @@ export function validateCheckpoint(data) {
     // Check every scalar rather than accepting unexamined nested data. Empty
     // fields at this stable boundary must stay empty, never active missions.
     const nested = ['progress', 'spoon', 'offer', 'modifiers', 'teaServed', 'secrets', 'discovered',
-      'stir', 'volleys', 'aerialDiscoveries', 'arcade', 'residue', 'roundStats', 'porcelain'];
+      'stir', 'volleys', 'residue', 'roundStats', 'porcelain'];
     for (const [key, value] of Object.entries(template)) {
-      if (nested.includes(key) || ['fortune', 'nextFortune', 'arcadeDue', 'havocAfter', 'grindAfter', 'shortageAfter',
+      if (nested.includes(key) || ['fortune', 'nextFortune', 'havocAfter', 'grindAfter', 'shortageAfter',
         'managerAfter'].includes(key)) continue;
       if (value === null) { if (s[key] !== null) return false; }
       else if (Array.isArray(value)) { if (!Array.isArray(s[key]) || s[key].length) return false; }
@@ -263,13 +289,9 @@ export function validateCheckpoint(data) {
       typeof v === 'number' ? finite(s.modifiers[k]) && s.modifiers[k] >= 0 : typeof s.modifiers[k] === typeof v)) return false;
     if (!object(s.teaServed) || !Object.entries(s.teaServed).every(([id, r]) => known(id, TEAS) && integer(r, 1, s.round))
       || s.teaServed[s.tea] !== s.round) return false;
-    if (!ids(s.secrets, SECRETS) || !ids(s.discovered, COMBOS) || !ids(s.aerialDiscoveries, CONFIG.teaRun.aerial)) return false;
+    if (!ids(s.secrets, SECRETS) || !ids(s.discovered, COMBOS)) return false;
     if (!keys(s.stir, ['dir', 'time']) || s.stir.dir !== 0 || s.stir.time !== 0 || !keys(s.volleys, [])) return false;
-    if (!keys(s.arcade, ['after', 'offeredAt']) || !keys(s.arcade.after, Object.keys(INTERLUDES))
-      || !Object.values(s.arcade.after).every((r) => integer(r, 1))
-      || !(s.arcade.offeredAt === null || integer(s.arcade.offeredAt, 1, s.round))
-      || !(s.arcadeDue === null || known(s.arcadeDue, INTERLUDES))) return false;
-    if (s.arcadeDue !== eligibleInterlude(s) || [s.havocDue, s.grindDue, s.managerDue].filter(Boolean).length > 1) return false;
+    if ([s.havocDue, s.grindDue, s.managerDue].filter(Boolean).length > 1) return false;
     if (!Array.isArray(s.residue) || s.residue.length > CONFIG.residue.maxLeaves || !s.residue.every((leaf) =>
       keys(leaf, ['lane', 'radius', 'angle', 'spin', 'size']) && integer(leaf.lane, 0, CONFIG.arena.lanes - 1)
         && ['radius', 'angle', 'spin', 'size'].every((k) => finite(leaf[k])) && leaf.size > 0 && leaf.radius >= 0)) return false;

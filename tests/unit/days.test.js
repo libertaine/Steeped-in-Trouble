@@ -77,7 +77,7 @@ describe('Day completion and deliberate choices', () => {
   });
 
   it.each([10, 20])('resolves every encounter before the choice after round %i', (round) => {
-    for (const encounter of ['shortage', 'run', 'havoc', 'grind', 'dailyPour', 'biscuitBreakout']) {
+    for (const encounter of ['shortage', 'havoc', 'grind', 'manager']) {
       const g = boundary(round, round - 1), s = g.state;
       s.progress = { chapter: 2, starts: [1, 6] };
       s.nextFortune = 'karma';
@@ -85,21 +85,13 @@ describe('Day completion and deliberate choices', () => {
       if (encounter === 'shortage' || encounter === 'run') s.shortageDue = true;
       else if (encounter === 'havoc') s.havocDue = true;
       else if (encounter === 'grind') s.grindDue = true;
-      else s.arcadeDue = encounter;
+      else s.managerDue = true;
       g.primaryAction(); expect(s.phase).toBe('reading');
       g.update(5); expect(g.chooseUpgrade(0)).toBe(true);
       expect(g.chooseDay('fresh')).toBe(false);
       expect(s.dayPending).toBe(true); expect(s.round).toBe(round);
-      if (encounter === 'shortage' || encounter === 'run') {
-        g.update(5); g.chooseErrand(encounter === 'run' ? 'run' : 'skip');
-        if (encounter === 'run') {
-          g.primaryAction(); step(g, 40); s.run.time = 5; g.primaryAction();
-        }
-      } else if (encounter === 'havoc' || encounter === 'grind') finishBonus(g, { win: true });
-      else {
-        expect(s.phase).toBe('arcadeOffer'); g.chooseInterlude(true); g.primaryAction();
-        step(g, encounter === 'dailyPour' ? 35 : 50); g.primaryAction();
-      }
+      if (encounter === 'shortage') { g.update(5); g.chooseErrand('skip'); }
+      else finishBonus(g, { win: true });
       expect(s.phase).toBe('day'); expect(s.round).toBe(round);
       expect(s.heat).toBe(round - 1);
       g.primaryAction(); g.primaryAction();
@@ -176,13 +168,13 @@ describe('sixty completed normal rounds', () => {
     expect(game.state.round).toBe(61); expect(game.state.progress.chapter).toBe(3);
   });
 
-  it('keeps chapter unlocks, tea selection and adventure scheduling identical across policies', () => {
+  it('keeps chapter unlocks, tea selection and encounter scheduling identical across policies', () => {
     const a = simulateDays(['fresh'], 60, 'chill'), b = simulateDays(['keep'], 60, 'chill');
     expect(a.offers).toEqual(b.offers);
     expect(a.rows.map(({ tea, age, chapter, fortune }) => ({ tea, age, chapter, fortune })))
       .toEqual(b.rows.map(({ tea, age, chapter, fortune }) => ({ tea, age, chapter, fortune })));
-    expect(a.offers.some((x) => x.arcade === 'dailyPour')).toBe(true);
-    expect(a.offers.some((x) => x.arcade === 'biscuitBreakout')).toBe(true);
+    expect(a.offers.some((x) => x.havoc)).toBe(true);
+    expect(a.offers.some((x) => x.manager)).toBe(true);
     expect(simulateDays(['keep'], 60, 'chill').rows).toEqual(b.rows);
   });
 

@@ -8,7 +8,7 @@ export async function stageTextReading(page, { offer = false, fortune = 'veil' }
     const s = window.__TEACUP__.game.state;
     Object.assign(s, { phase: 'reading', nextFortune: fortune, readingTime: 5,
       offer: offer ? ['polished', 'strainer'] : null,
-      havocDue: false, grindDue: false, shortageDue: false, arcadeDue: null });
+      havocDue: false, grindDue: false, shortageDue: false });
   }, { offer, fortune });
 }
 

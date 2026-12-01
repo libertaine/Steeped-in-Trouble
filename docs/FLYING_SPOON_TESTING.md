@@ -1,5 +1,7 @@
 # Flying Spoon testing — spoilers
 
+> Historical testing guide. Use the v0.25.0 checkout for this activity. [Recovery instructions](RETIRED_JOBS.md)
+
 This is a developer/playtester guide for 0.11.0 Milestone 2.
 The normal README and control instructions intentionally omit the surprises.
 Milestone 1 history remains in [MOBILE_TESTING.md](MOBILE_TESTING.md).

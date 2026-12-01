@@ -66,16 +66,6 @@
         </div>
         <p id="dayCaption"></p>
       </div>
-      <div class="upgrade-offer" id="arcadeOffer" role="group" aria-labelledby="arcadeTitle" hidden>
-        <div class="offer-head">
-          <strong id="arcadeTitle">EXTRA! EXTRA!</strong>
-          <em id="arcadePitch">The Daily Pour needs a delivery spoon.</em>
-        </div>
-        <div class="offer-cards">
-          <button class="errand-card" data-interlude="accept"><kbd>1</kbd><span><strong id="arcadeAccept">DELIVER PAPERS</strong><small id="arcadeAcceptInfo">A short, optional paper route</small></span></button>
-          <button class="errand-card" data-interlude="skip"><kbd>2</kbd><span><strong id="arcadeSkip">NO THANKS</strong><small id="arcadeSkipInfo">Costs nothing. Carry on brewing.</small></span></button>
-        </div>
-      </div>
       <div class="upgrade-offer errand-offer" id="errandOffer" role="group" aria-labelledby="errandTitle" hidden>
         <div class="offer-head">
           <strong id="errandTitle">The tea tin is empty!</strong>
@@ -83,7 +73,6 @@
         </div>
         <div class="offer-cards errand-cards">
           <button class="errand-card" data-errand="buy"><kbd>1</kbd><span><strong>Buy tea</strong><small></small></span></button>
-          <button class="errand-card" data-errand="run"><kbd>2</kbd><span><strong>Run to the store</strong><small></small></span></button>
           <button class="errand-card" data-errand="skip"><kbd>3</kbd><span><strong>Skip</strong><small></small></span></button>
         </div>
       </div>
@@ -161,25 +150,6 @@
       <button class="easy-steam" data-hold="fire" aria-label="Shoot steam">STEAM ↑</button>
       <button class="steer" data-hold="right" aria-label="Rotate clockwise">▶</button>
     </div>
-    <div class="controls-mobile controls-run">
-      <button class="run-pad" data-run="jump" aria-label="Jump">JUMP ▲</button>
-      <button class="run-pad" data-run="slide" aria-label="Slide">SLIDE ▼</button>
-    </div>
-    <div class="controls-mobile controls-pour">
-      <button class="paper-pad" data-paper="aimPaper" id="aimPaperBtn" aria-label="Toggle delivery aim">AIM: MAILBOX</button>
-      <button class="paper-pad" data-paper="throwPaper" aria-label="Throw newspaper">THROW ▷</button>
-    </div>
-    <div class="controls-mobile controls-breakout">
-      <button class="steer" data-hold="left" aria-label="Move the spoon left">◀</button>
-      <button class="launch-pad" data-biscuit="launchCube" aria-label="Launch the sugar cube">LAUNCH ▲</button>
-      <button class="steer" data-hold="right" aria-label="Move the spoon right">▶</button>
-    </div>
-    <div class="controls-mobile controls-crossing" role="group" aria-label="Hop the spoon">
-      <button class="walk-pad" data-walk="up" aria-label="Hop forward">▲</button>
-      <button class="walk-pad" data-walk="left" aria-label="Hop left">◀</button>
-      <button class="walk-pad" data-walk="down" aria-label="Hop back">▼</button>
-      <button class="walk-pad" data-walk="right" aria-label="Hop right">▶</button>
-    </div>
     <div id="actionDock" class="action-dock">
       <div id="restockOffer" class="restock-offer" role="group" aria-label="Tea Cash Supplies" hidden>
         <span class="restock-cash" id="restockCash">Cash: 0</span>
@@ -188,22 +158,11 @@
       </div>
       <button id="menuBtn" aria-haspopup="dialog">Pause / Menu</button>
     </div>
-    <div class="collection-entry" id="collectionEntry">
+    <div class="pot-actions" id="potActions">
       <button id="chillModeBtn" type="button" data-select-mode="chill" aria-pressed="false">CHILL MODE</button>
       <button id="arcadeModeBtn" type="button" data-select-mode="arcade" aria-pressed="true">ARCADE MODE</button>
-      <button id="collectionBtn" aria-haspopup="dialog">THE SPOON'S OTHER JOBS</button>
       <button id="trainingBtn">TRAINING CUP</button>
       <button id="newPotBtn" hidden>BREW A NEW POT</button>
-    </div>
-    <div id="practiceBar" class="practice-bar" hidden>
-      <p class="practice-label">ARCADE PRACTICE · Your teacup is waiting.</p>
-      <p id="personalBest" role="status" hidden><strong>NEW PERSONAL BEST!</strong><br /><em>The spoon is requesting a trophy. Management is reviewing the budget.</em></p>
-      <div class="practice-actions">
-        <button id="playAgainBtn" hidden>PLAY AGAIN</button>
-        <button id="retryBtn" hidden>RETRY THIS ONE</button>
-        <button id="chooseJobBtn">CHOOSE ANOTHER JOB</button>
-        <button id="backPotBtn">BACK TO THE TEACUP</button>
-      </div>
     </div>
     <p id="potNotice" class="local-notice" role="status"></p>
   </section>
@@ -270,9 +229,6 @@
       <div class="keyrow"><span>Pause / next cup</span><span><kbd>P</kbd> / <kbd>Enter</kbd></span></div>
       <div class="keyrow"><span>Mute / Unmute Audio</span><span><kbd>M</kbd></span></div>
       <div class="keyrow"><span>Pick a spoon upgrade</span><span><kbd>1</kbd> / <kbd>2</kbd></span></div>
-      <div class="keyrow"><span>Tea Run: jump / slide</span><span><kbd>Space</kbd> / <kbd>↑</kbd> · <kbd>↓</kbd></span></div>
-      <div class="keyrow"><span>Biscuit Breakout: move / launch</span><span><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> · <kbd>Space</kbd></span></div>
-      <div class="keyrow"><span>Crossing the Street: hop</span><span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> / <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>
       <p class="note">Hold STEAM to fire continuously, or turn on Auto Steam in Chill Mode to fire at whatever lines up with the spoon. Milk washes the leaves in its wedge back into the cup and slows them; sugar shoots seven strong crystalline darts across a wide arc. The tea strainer catches the first leaf to escape each cup.</p>
       <p class="note">Milk and Sugar carry between cups. Chill restores 1 Milk after each normal cup; Arcade after every 2. At a reading, once the supply bar appears, buy +1 Milk for 10 Tea Cash or +1 Sugar for 25, before choosing an upgrade. Sugar has no automatic per-cup refill.</p>
       <p class="note"><b>Chill</b> offers Fresh Brew or Keep the Kettle On each Day; <b>Arcade</b> always keeps the kettle on and carries Heat automatically. Chapters and encounters keep their own progress.</p>
@@ -350,36 +306,23 @@
 </dialog>
 <dialog id="teaBreak" aria-labelledby="teaBreakTitle">
   <div class="break-head"><h2 id="teaBreakTitle">The Tea Break</h2><div class="break-head-actions"><button id="breakSoundBtn" class="sound-toggle" data-sound-toggle="break" data-muted="true" aria-label="Unmute audio" title="Unmute audio (M)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="sound-waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="sound-cross" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="closeBreak" autofocus>Back to cup</button></div></div>
-  <button id="breakCollectionBtn">THE SPOON'S OTHER JOBS</button>
   <button id="breakTrainingBtn">TRAINING CUP</button>
   <div class="save-controls">
     <p id="savedPotInfo"></p><button id="clearPotBtn" hidden>Clear saved pot</button>
     <p class="note">The latest completed normal round is saved. Closing mid-round returns to that checkpoint.</p>
-    <p class="note">Progress and arcade records are saved in this browser on this device. Clearing browser data may erase them.</p>
+    <p class="note">Progress and mode records are saved in this browser on this device. Clearing browser data may erase them.</p>
     <p class="note" id="analyticsNotice">This game uses cookie-free Umami analytics to estimate visits, game starts, progress milestones, and active playtime. We do not send gameplay inputs, scores, or saved games. The provider processes limited browser and network information for aggregate reporting. Add <code>?analytics=off</code> to the game URL to disable analytics.</p>
   </div>
   <div id="breakContent"></div>
 </dialog>
-<dialog id="arcadeCollection" aria-labelledby="collectionTitle">
-  <button id="closeCollectionTop" aria-label="Back to the teacup">BACK TO THE TEACUP</button>
-  <div class="collection-heading">
-    <p class="eyebrow">Four adventures. One overworked utensil.</p>
-    <h2 id="collectionTitle">THE SPOON'S OTHER JOBS</h2>
-    <p><em>Apparently, defending a teacup doesn't pay enough.</em></p>
-  </div>
-  <div id="jobCards" class="job-cards"></div>
-  <p id="recordNotice" class="local-notice" role="status"></p>
-  <p class="note">Progress and arcade records are saved in this browser on this device. Clearing browser data may erase them.</p>
-  <button id="closeCollectionBtn">BACK TO THE TEACUP</button>
-</dialog>
 <dialog id="potConfirmation" aria-labelledby="confirmPotTitle">
   <h2 id="confirmPotTitle">Replace your saved pot?</h2>
-  <p id="confirmPotText">Your saved pot will be replaced. Arcade records stay.</p>
+  <p id="confirmPotText">Your saved pot will be replaced. Your records stay.</p>
   <div class="mode-confirm-picker" role="group" aria-label="Mode for new pot">
     <button type="button" data-select-mode="chill" aria-pressed="false">Chill Mode</button>
     <button type="button" data-select-mode="arcade" aria-pressed="true">Arcade Mode</button>
   </div>
-  <div class="practice-actions"><button id="cancelPotBtn" autofocus>Keep it</button><button id="confirmPotBtn">Replace pot</button></div>
+  <div class="confirmation-actions"><button id="cancelPotBtn" autofocus>Keep it</button><button id="confirmPotBtn">Replace pot</button></div>
 </dialog>
 <div class="bottom">Original teacup concept; all artwork procedurally drawn with HTML Canvas paths. No arcade-game assets, fonts, or external game libraries. Cookie-free visit analytics; add <code>?analytics=off</code> to the URL to disable them.</div>
 <script type="module" src="/src/main.js"></script>

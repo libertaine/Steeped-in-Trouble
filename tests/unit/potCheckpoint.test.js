@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createGame } from '../../src/core/game.js';
 import { createRandom } from '../../src/core/random.js';
-import { validateCheckpoint, RANDOM_STREAMS } from '../../src/core/checkpoint.js';
+import { migrateCheckpoint, validateCheckpoint, RANDOM_STREAMS } from '../../src/core/checkpoint.js';
+import legacy025 from '../fixtures/pot-0.25.0.json';
+import { omit, retiredState, retiredStreams } from '../support/legacyPlay.js';
 import { checkpointAfter, finishNormal, leaveReading } from '../support/checkpoints.js';
 
 describe('Mulberry32 cursor continuity', () => {
@@ -38,8 +40,7 @@ describe('genuine normal-round checkpoints', () => {
     if (round === 9) expect(checkpoint.state.shortageDue).toBe(true);
     if (round === 10) expect(checkpoint.state).toMatchObject({ dayPending: true, managerDue: true }); // Chapter 2's fifth cup
     if (round === 11) expect(checkpoint.state).toMatchObject({ tea: 'mushroom', teaAge: 1, mushroomCups: 1, progress: { chapter: 3 } });
-    if (round === 19) expect(checkpoint.state).toMatchObject({ managerDue: true, arcadeDue: null }); // a rematch; the biscuits wait
-    if (round === 20) expect(checkpoint.state.arcadeDue).toBe('biscuitBreakout');
+    if (round === 19) expect(checkpoint.state).toMatchObject({ managerDue: true });
     if (round >= 8) expect(Object.values(checkpoint.state.spoon).some((n) => n > 0)).toBe(true);
   });
   it.each([[1, 'fresh'], [1, 'keep'], [31, 'fresh'], [31, 'keep']])('matches uninterrupted choices and encounters from checkpoint %s through round 40: %s', (start, day) => {
@@ -66,30 +67,32 @@ describe('genuine normal-round checkpoints', () => {
     const score = snapshot.state.score; game.state.score++;
     expect(snapshot.state.score).toBe(score);
   });
-  it('does not capture ready, combat, transient or practice states', () => {
+  it('does not capture ready, combat or paused states', () => {
     const game = createGame({ seed: 42 }); expect(game.exportCheckpoint()).toBeNull();
     game.primaryAction(); expect(game.exportCheckpoint()).toBeNull();
-    const practice = createGame({ seed: 42, practice: 'teaRun' }); expect(practice.exportCheckpoint()).toBeNull();
+    game.pause(); expect(game.exportCheckpoint()).toBeNull();
   });
-  it.each(['dailyPour', 'biscuitBreakout', 'crossingStreet'])('resumes a reading with %s genuinely pending', (id) => {
-    const round = { dailyPour: 12, biscuitBreakout: 19, crossingStreet: 27 }[id];
-    const game = checkpointAfter(round - 1).game;
-    leaveReading(game);
-    const s = game.state;
-    s.grindAfter = null; s.lastGrind = round; s.havocAfter = round + 100;
-    s.managerAfter = null; s.lastManager = s.progress.chapter >= 3 ? round : 0; // no boss at this reading
-    s.shortageAfter = round + 100;
-    for (const other of Object.keys(s.arcade.after)) s.arcade.after[other] = other === id ? round : round + 100;
-    finishNormal(game);
-    const checkpoint = game.exportCheckpoint();
-    expect(checkpoint.state.arcadeDue).toBe(id);
-    const restored = createGame({ checkpoint });
-    for (const g of [game, restored]) {
-      g.update(5);
-      if (g.state.offer) g.chooseUpgrade(0); else g.primaryAction();
-      expect(g.state.phase).toBe('arcadeOffer'); g.chooseInterlude(true);
-    }
-    expect(restored.state).toEqual(game.state); expect(restored.exportRandom()).toEqual(game.exportRandom());
+  it.each(Object.entries(legacy025.checkpoints))('migrates a v0.25.0 reading with %s pending', (id, saved) => {
+    const original = structuredClone(saved);
+    const migrated = migrateCheckpoint(original);
+    expect(original).toEqual(saved);
+    expect(migrated.state).toEqual({ ...omit(saved.state, retiredState), pausedFrom: 'playing' });
+    expect(migrated.random).toEqual(omit(saved.random, retiredStreams));
+    const restored = createGame({ checkpoint: original });
+    expect(restored.state).toEqual(migrated.state);
+    leaveReading(restored);
+    expect(restored.state.round).toBe(saved.state.round + 1);
+    expect(restored.state.score).toBe(saved.state.score);
+    expect(restored.state.teaCash).toBe(saved.state.teaCash);
+    expect(restored.drainEvents().map((event) => event.type)).not.toContain('arcadeOffer');
+  });
+  it('rejects active legacy missions and corrupt retained RNG cursors', () => {
+    const active = structuredClone(legacy025.checkpoints.dailyPour);
+    active.state.dailyPour = {};
+    expect(migrateCheckpoint(active)).toBeNull();
+    const corrupt = structuredClone(legacy025.checkpoints.dailyPour);
+    corrupt.random.tea.state = -1;
+    expect(migrateCheckpoint(corrupt)).toBeNull();
   });
   it('retains pinned-tea semantics as well as the random cursor', () => {
     const game = createGame({ seed: 42, tea: 'chai' }); game.primaryAction(); finishNormal(game);
@@ -105,7 +108,8 @@ describe('genuine normal-round checkpoints', () => {
     (c) => { c.state.spoon.polished = 99; }, (c) => { c.state.offer = ['missing']; },
     (c) => { c.state.progress.starts = []; }, (c) => { c.state.dayPending = true; },
     (c) => { c.state.run = {}; }, (c) => { c.random.normal.state = -1; },
-    (c) => { delete c.random.teaRun; }, (c) => { c.state.modifiers = {}; },
+    (c) => { delete c.random.tea; }, (c) => { c.state.modifiers = {}; },
+    (c) => { c.state.stir.time = 1; }, (c) => { c.state.volleys[1] = {}; },
     (c) => { c.state.discovered = ['bogus']; }, (c) => { c.state.extra = true; },
   ])('fails closed on malformed or inconsistent saved data', (corrupt) => {
     const c = checkpointAfter(1).checkpoint; corrupt(c);

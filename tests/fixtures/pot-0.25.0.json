@@ -1,0 +1,611 @@
+{
+ "source": "b570cf1fcf4dd88046769c12c6b1e6ac21b7b08c",
+ "checkpoints": {
+  "dailyPour": {
+   "schemaVersion": 6,
+   "state": {
+    "mode": "arcade",
+    "phase": "reading",
+    "pausedFrom": "teaRun",
+    "round": 12,
+    "heat": 11,
+    "dayPending": false,
+    "score": 1163,
+    "lives": 4,
+    "kills": 32,
+    "target": 32,
+    "milkLeft": 3,
+    "sugarLeft": 4,
+    "strainerLeft": 1,
+    "graceTime": 0,
+    "porcelain": {
+     "serial": 0,
+     "fractures": []
+    },
+    "progress": {
+     "chapter": 3,
+     "starts": [
+      1,
+      6,
+      11
+     ]
+    },
+    "spoon": {
+     "polished": 1,
+     "quickStir": 3,
+     "sugarScoop": 2,
+     "strainer": 0
+    },
+    "goldenSpoon": 11.849999999999993,
+    "offer": null,
+    "fortune": "veil",
+    "nextFortune": "golden",
+    "modifiers": {
+     "bonusSugar": 0,
+     "milkDurationBonus": 2.5,
+     "steamSpeedMultiplier": 1,
+     "scoreMultiplier": 1,
+     "laneDrift": false,
+     "sugarRegenInterval": 0,
+     "twinSteam": false,
+     "enemySpeedMultiplier": 1.025,
+     "goldenCube": false,
+     "stormyMilk": false,
+     "karma": false,
+     "spawnIntervalMultiplier": 0.984,
+     "dartChance": 0,
+     "wanderChance": 0.4,
+     "spiceCurrents": false,
+     "puffballChance": 0
+    },
+    "tea": "earlGrey",
+    "teaAge": 12,
+    "teaServed": {
+     "house": 4,
+     "earlGrey": 12,
+     "herbal": 9,
+     "chai": 6,
+     "green": 8,
+     "black": 10,
+     "mushroom": 11
+    },
+    "current": null,
+    "angle": 4.71238898038469,
+    "shotCooldown": 0.01166666666666668,
+    "spawnTimer": 999999.9166666664,
+    "readingTime": 0.16666666666666666,
+    "sugarRegenTimer": 0,
+    "goldenTimer": null,
+    "golden": null,
+    "prismaticTimer": null,
+    "prismatic": null,
+    "goldenLeafTimer": null,
+    "goldenLeaf": null,
+    "extraSugar": 1,
+    "tray": null,
+    "secrets": [],
+    "discovered": [],
+    "stir": {
+     "dir": 0,
+     "time": 0
+    },
+    "wake": null,
+    "volleys": {},
+    "havocAfter": 112,
+    "lastHavoc": 11,
+    "havocDue": false,
+    "chocolate": null,
+    "grindAfter": null,
+    "lastGrind": 12,
+    "grindDue": false,
+    "grind": null,
+    "managerAfter": null,
+    "lastManager": 12,
+    "managerVisits": 0,
+    "managerDue": false,
+    "manager": null,
+    "mushroomCups": 1,
+    "strangeFirst": 0,
+    "teaCash": 95,
+    "shortageAfter": 112,
+    "aerialDiscoveries": [
+     "bird"
+    ],
+    "shortageDue": false,
+    "shortage": null,
+    "run": null,
+    "arcade": {
+     "after": {
+      "dailyPour": 12,
+      "biscuitBreakout": 112,
+      "crossingStreet": 112
+     },
+     "offeredAt": null
+    },
+    "arcadeDue": "dailyPour",
+    "interlude": null,
+    "dailyPour": null,
+    "biscuitBreakout": null,
+    "crossingStreet": null,
+    "autoSteam": false,
+    "shots": [],
+    "enemies": [],
+    "clouds": [],
+    "pulse": 0,
+    "spores": [],
+    "rush": null,
+    "residue": [
+     {
+      "lane": 0,
+      "radius": 78.42028596997261,
+      "angle": -1.545560787800003,
+      "spin": -0.8191652866080403,
+      "size": 6.349288209341466
+     }
+    ],
+    "roundStats": {
+     "milkKills": 0,
+     "milkUses": 0,
+     "sugarUses": 0,
+     "escapes": 0,
+     "nearMisses": 0,
+     "motionTime": 0,
+     "volleys": 1,
+     "wastedVolleys": 0,
+     "steamKills": 1,
+     "karmaBounces": 0,
+     "karmaPuffs": 0
+    }
+   },
+   "random": {
+    "normal": {
+     "seed": 42,
+     "state": 432435821
+    },
+    "chocolate": {
+     "seed": 1592639722,
+     "state": 1712945816
+    },
+    "boss": {
+     "seed": 12648388,
+     "state": 3675780014
+    },
+    "tea": {
+     "seed": 8300480,
+     "state": 1016207032
+    },
+    "teaRun": {
+     "seed": 5963860,
+     "state": 5963860
+    },
+    "dailyPour": {
+     "seed": 3658592301,
+     "state": 3658592301
+    },
+    "biscuitBreakout": {
+     "seed": 2975596895,
+     "state": 2975596895
+    },
+    "crossingStreet": {
+     "seed": 203445703,
+     "state": 203445703
+    },
+    "goldenLeaf": {
+     "seed": 1612573285,
+     "state": 1612573285
+    },
+    "manager": {
+     "seed": 1830564144,
+     "state": 1830564144
+    }
+   },
+   "pinnedTea": null
+  },
+  "biscuitBreakout": {
+   "schemaVersion": 6,
+   "state": {
+    "mode": "chill",
+    "phase": "reading",
+    "pausedFrom": "teaRun",
+    "round": 19,
+    "heat": 8,
+    "dayPending": false,
+    "score": 1746,
+    "lives": 4,
+    "kills": 24,
+    "target": 24,
+    "milkLeft": 3,
+    "sugarLeft": 4,
+    "strainerLeft": 3,
+    "graceTime": 0,
+    "porcelain": {
+     "serial": 0,
+     "fractures": []
+    },
+    "progress": {
+     "chapter": 3,
+     "starts": [
+      1,
+      6,
+      11
+     ]
+    },
+    "spoon": {
+     "polished": 2,
+     "quickStir": 3,
+     "sugarScoop": 2,
+     "strainer": 2
+    },
+    "goldenSpoon": 11.483333333333308,
+    "offer": [
+     "polished",
+     "trayCatch"
+    ],
+    "fortune": "crown",
+    "nextFortune": "crown",
+    "modifiers": {
+     "bonusSugar": 1,
+     "milkDurationBonus": 0,
+     "steamSpeedMultiplier": 1,
+     "scoreMultiplier": 1,
+     "laneDrift": false,
+     "sugarRegenInterval": 0,
+     "twinSteam": false,
+     "enemySpeedMultiplier": 0.88,
+     "goldenCube": false,
+     "stormyMilk": false,
+     "karma": false,
+     "spawnIntervalMultiplier": 1.12,
+     "dartChance": 0,
+     "wanderChance": 0,
+     "spiceCurrents": false,
+     "puffballChance": 0.24
+    },
+    "tea": "mushroom",
+    "teaAge": 9,
+    "teaServed": {
+     "house": 13,
+     "earlGrey": 16,
+     "herbal": 17,
+     "chai": 14,
+     "green": 15,
+     "black": 18,
+     "mushroom": 19
+    },
+    "current": null,
+    "angle": 4.71238898038469,
+    "shotCooldown": 0.028333333333333346,
+    "spawnTimer": 999999.9333333331,
+    "readingTime": 0.18333333333333332,
+    "sugarRegenTimer": 0,
+    "goldenTimer": null,
+    "golden": null,
+    "prismaticTimer": null,
+    "prismatic": null,
+    "goldenLeafTimer": null,
+    "goldenLeaf": null,
+    "extraSugar": 1,
+    "tray": null,
+    "secrets": [],
+    "discovered": [],
+    "stir": {
+     "dir": 0,
+     "time": 0
+    },
+    "wake": null,
+    "volleys": {},
+    "havocAfter": 119,
+    "lastHavoc": 14,
+    "havocDue": false,
+    "chocolate": null,
+    "grindAfter": null,
+    "lastGrind": 19,
+    "grindDue": false,
+    "grind": null,
+    "managerAfter": null,
+    "lastManager": 19,
+    "managerVisits": 0,
+    "managerDue": false,
+    "manager": null,
+    "mushroomCups": 2,
+    "strangeFirst": 0,
+    "teaCash": 140,
+    "shortageAfter": 119,
+    "aerialDiscoveries": [
+     "bird"
+    ],
+    "shortageDue": false,
+    "shortage": null,
+    "run": null,
+    "arcade": {
+     "after": {
+      "dailyPour": 119,
+      "biscuitBreakout": 19,
+      "crossingStreet": 119
+     },
+     "offeredAt": 13
+    },
+    "arcadeDue": "biscuitBreakout",
+    "interlude": null,
+    "dailyPour": null,
+    "biscuitBreakout": null,
+    "crossingStreet": null,
+    "autoSteam": false,
+    "shots": [],
+    "enemies": [],
+    "clouds": [],
+    "pulse": 0,
+    "spores": [],
+    "rush": null,
+    "residue": [
+     {
+      "lane": 0,
+      "radius": 112.33655675314367,
+      "angle": -1.5937321940159912,
+      "spin": -0.8980612633749843,
+      "size": 6.00979962782003
+     }
+    ],
+    "roundStats": {
+     "milkKills": 0,
+     "milkUses": 0,
+     "sugarUses": 0,
+     "escapes": 0,
+     "nearMisses": 0,
+     "motionTime": 0,
+     "volleys": 1,
+     "wastedVolleys": 0,
+     "steamKills": 1,
+     "karmaBounces": 0,
+     "karmaPuffs": 0
+    }
+   },
+   "random": {
+    "normal": {
+     "seed": 42,
+     "state": 1816413255
+    },
+    "chocolate": {
+     "seed": 1592639722,
+     "state": 3984523708
+    },
+    "boss": {
+     "seed": 12648388,
+     "state": 2412108674
+    },
+    "tea": {
+     "seed": 8300480,
+     "state": 888324638
+    },
+    "teaRun": {
+     "seed": 5963860,
+     "state": 5963860
+    },
+    "dailyPour": {
+     "seed": 3658592301,
+     "state": 3658592301
+    },
+    "biscuitBreakout": {
+     "seed": 2975596895,
+     "state": 2975596895
+    },
+    "crossingStreet": {
+     "seed": 203445703,
+     "state": 203445703
+    },
+    "goldenLeaf": {
+     "seed": 1612573285,
+     "state": 1612573285
+    },
+    "manager": {
+     "seed": 1830564144,
+     "state": 566892804
+    }
+   },
+   "pinnedTea": null
+  },
+  "crossingStreet": {
+   "schemaVersion": 6,
+   "state": {
+    "mode": "arcade",
+    "phase": "reading",
+    "pausedFrom": "teaRun",
+    "round": 27,
+    "heat": 26,
+    "dayPending": false,
+    "score": 2844,
+    "lives": 4,
+    "kills": 32,
+    "target": 32,
+    "milkLeft": 3,
+    "sugarLeft": 4,
+    "strainerLeft": 3,
+    "graceTime": 0,
+    "porcelain": {
+     "serial": 0,
+     "fractures": []
+    },
+    "progress": {
+     "chapter": 3,
+     "starts": [
+      1,
+      6,
+      11
+     ]
+    },
+    "spoon": {
+     "polished": 3,
+     "quickStir": 3,
+     "sugarScoop": 2,
+     "strainer": 2
+    },
+    "goldenSpoon": 11.73333333333332,
+    "offer": [
+     "trayCatch",
+     "traySugar"
+    ],
+    "fortune": "golden",
+    "nextFortune": "crown",
+    "modifiers": {
+     "bonusSugar": 0,
+     "milkDurationBonus": 0,
+     "steamSpeedMultiplier": 1,
+     "scoreMultiplier": 1,
+     "laneDrift": false,
+     "sugarRegenInterval": 0,
+     "twinSteam": false,
+     "enemySpeedMultiplier": 1.2,
+     "goldenCube": true,
+     "stormyMilk": false,
+     "karma": false,
+     "spawnIntervalMultiplier": 0.864,
+     "dartChance": 0,
+     "wanderChance": 0,
+     "spiceCurrents": true,
+     "puffballChance": 0
+    },
+    "tea": "chai",
+    "teaAge": 22,
+    "teaServed": {
+     "house": 21,
+     "earlGrey": 24,
+     "herbal": 25,
+     "chai": 27,
+     "green": 23,
+     "black": 22,
+     "mushroom": 26
+    },
+    "current": null,
+    "angle": 4.71238898038469,
+    "shotCooldown": 0.028333333333333346,
+    "spawnTimer": 999999.9333333331,
+    "readingTime": 0.18333333333333332,
+    "sugarRegenTimer": 0,
+    "goldenTimer": null,
+    "golden": null,
+    "prismaticTimer": null,
+    "prismatic": null,
+    "goldenLeafTimer": null,
+    "goldenLeaf": null,
+    "extraSugar": 1,
+    "tray": null,
+    "secrets": [],
+    "discovered": [],
+    "stir": {
+     "dir": 0,
+     "time": 0
+    },
+    "wake": null,
+    "volleys": {},
+    "havocAfter": 127,
+    "lastHavoc": 24,
+    "havocDue": false,
+    "chocolate": null,
+    "grindAfter": null,
+    "lastGrind": 27,
+    "grindDue": false,
+    "grind": null,
+    "managerAfter": null,
+    "lastManager": 27,
+    "managerVisits": 1,
+    "managerDue": false,
+    "manager": null,
+    "mushroomCups": 3,
+    "strangeFirst": 0,
+    "teaCash": 200,
+    "shortageAfter": 127,
+    "aerialDiscoveries": [
+     "bird"
+    ],
+    "shortageDue": false,
+    "shortage": null,
+    "run": null,
+    "arcade": {
+     "after": {
+      "dailyPour": 127,
+      "biscuitBreakout": 127,
+      "crossingStreet": 27
+     },
+     "offeredAt": 20
+    },
+    "arcadeDue": "crossingStreet",
+    "interlude": null,
+    "dailyPour": null,
+    "biscuitBreakout": null,
+    "crossingStreet": null,
+    "autoSteam": false,
+    "shots": [],
+    "enemies": [],
+    "clouds": [],
+    "pulse": 0,
+    "spores": [],
+    "rush": null,
+    "residue": [
+     {
+      "lane": 0,
+      "radius": 62.90044280141592,
+      "angle": -1.5577344673199134,
+      "spin": 1.230370121076703,
+      "size": 5.62522896961309
+     }
+    ],
+    "roundStats": {
+     "milkKills": 0,
+     "milkUses": 0,
+     "sugarUses": 0,
+     "escapes": 0,
+     "nearMisses": 0,
+     "motionTime": 0,
+     "volleys": 1,
+     "wastedVolleys": 0,
+     "steamKills": 1,
+     "karmaBounces": 0,
+     "karmaPuffs": 0
+    }
+   },
+   "random": {
+    "normal": {
+     "seed": 42,
+     "state": 3200390689
+    },
+    "chocolate": {
+     "seed": 1592639722,
+     "state": 1329298634
+    },
+    "boss": {
+     "seed": 12648388,
+     "state": 2980003147
+    },
+    "tea": {
+     "seed": 8300480,
+     "state": 128606574
+    },
+    "teaRun": {
+     "seed": 5963860,
+     "state": 5963860
+    },
+    "dailyPour": {
+     "seed": 3658592301,
+     "state": 3658592301
+    },
+    "biscuitBreakout": {
+     "seed": 2975596895,
+     "state": 2975596895
+    },
+    "crossingStreet": {
+     "seed": 203445703,
+     "state": 203445703
+    },
+    "goldenLeaf": {
+     "seed": 1612573285,
+     "state": 1612573285
+    },
+    "manager": {
+     "seed": 1830564144,
+     "state": 1766622947
+    }
+   },
+   "pinnedTea": null
+  }
+ }
+}

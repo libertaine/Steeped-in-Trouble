@@ -17,7 +17,6 @@ export function resolveReading(game) {
   else game.primaryAction();
   answerShortage(game);
   finishBonus(game, { win: true });
-  game.chooseInterlude(false);
 }
 
 export function simulateDays(choices, rounds = 60, mode = 'arcade') {
@@ -35,7 +34,7 @@ export function simulateDays(choices, rounds = 60, mode = 'arcade') {
       fortune: s.fortune });
     finishNormal(game);
     const scheduled = { round: s.round, shortage: s.shortageDue, havoc: s.havocDue,
-      grind: s.grindDue, arcade: s.arcadeDue };
+      grind: s.grindDue, manager: s.managerDue };
     offers.push(scheduled);
     resolveReading(game);
     if (s.phase === 'day') game.chooseDay(choices[(dayOf(s.round) - 1) % choices.length]);

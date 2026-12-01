@@ -8,7 +8,8 @@ import { LANES, LANE_STEP, laneAngle, wrapLane } from '../../src/gameplay/arena.
 import { autoSteamWantedInManager } from '../../src/gameplay/autoSteam.js';
 import { MEETING_LINE, claimedLanes, inviteList, twistsFor } from '../../src/gameplay/mycelium.js';
 import { SKILLS, fight } from '../support/managerBot.js';
-import { V5_KEYS, omit } from '../support/legacyPlay.js';
+import legacy025 from '../fixtures/pot-0.25.0.json';
+import { V5_KEYS, omit, retiredStreams } from '../support/legacyPlay.js';
 import { answerShortage, completeRound, finishBonus, finishManager, playingGame, step } from './helpers.js';
 
 const M = CONFIG.manager;
@@ -25,7 +26,7 @@ function arena({ seed = 1, appearance = 1, quiet = true } = {}) {
   game.primaryAction();
   const s = game.state;
   Object.assign(s, { phase: 'reading', readingTime: 10, offer: null, havocDue: false, grindDue: false, shortageDue: false,
-    arcadeDue: null, managerDue: true, grindAfter: null, progress: appearance === 1 ? { chapter: 2, starts: [1, 6] } : { chapter: 3, starts: [1, 6, 11] },
+    managerDue: true, grindAfter: null, progress: appearance === 1 ? { chapter: 2, starts: [1, 6] } : { chapter: 3, starts: [1, 6, 11] },
     managerAfter: appearance === 1 ? s.round : null, managerVisits: Math.max(0, appearance - 2) });
   game.primaryAction();
   game.primaryAction(); // skip the entrance
@@ -49,7 +50,6 @@ function potTo(round, { win = true } = {}) {
     game.primaryAction();
     answerShortage(game);
     finishBonus(game, { win: game.state.phase === 'grind' || win });
-    game.chooseInterlude(false);
     game.chooseDay('keep');
   }
   return game;
@@ -533,7 +533,7 @@ describe('when the Manager comes', () => {
     const game = potTo(10);
     const s = game.state;
     expect(s.progress).toEqual({ chapter: 2, starts: [1, 6] });
-    expect(s).toMatchObject({ managerAfter: 10, managerDue: true, grindDue: false, havocDue: false, shortageDue: false, arcadeDue: null });
+    expect(s).toMatchObject({ managerAfter: 10, managerDue: true, grindDue: false, havocDue: false, shortageDue: false });
     s.offer = null;
     game.primaryAction();
     expect(s.phase).toBe('manager');
@@ -563,7 +563,6 @@ describe('when the Manager comes', () => {
     game.primaryAction();
     answerShortage(game);
     finishBonus(game, { win: true });
-    game.chooseInterlude(false);
     expect(s).toMatchObject({ phase: 'playing', round: 10 });
     s.shortageAfter = 10; // a shortage is due at this reading too
     s.current = null;
@@ -619,13 +618,14 @@ describe('saving with the Manager', () => {
     s.target = CONFIG.rounds.baseTarget + 12;
     completeRound(game);
     const saved = game.exportCheckpoint();
-    const state = omit(saved.state, V5_KEYS);
-    const random = omit(saved.random, ['manager']);
+    const legacy = legacy025.checkpoints.dailyPour;
+    const state = omit({ ...legacy.state, ...saved.state, arcadeDue: null }, V5_KEYS);
+    const random = omit({ ...legacy.random, ...saved.random }, ['manager']);
     const stream = saved.random.manager;
     const v4 = { schemaVersion: 4, state, random, pinnedTea: null };
     const migrated = migrateCheckpoint(v4);
     expect(migrated.state).toEqual(saved.state);
-    expect(migrated.random).toEqual({ ...random, manager: stream });
+    expect(migrated.random).toEqual({ ...omit(random, retiredStreams), manager: stream });
     // A layout that is not schema 4's is refused, not guessed at.
     expect(migrateCheckpoint({ ...v4, state: { ...state, mushroomCups: 0 } })).toBeNull();
   });

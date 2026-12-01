@@ -9,10 +9,10 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
   const aside = doc.querySelector('aside');
   const main = doc.querySelector('main');
   const primary = doc.getElementById('mainBtn');
-  const collectionEntry = doc.getElementById('collectionEntry');
+  const potActions = doc.getElementById('potActions');
   const dock = doc.getElementById('actionDock');
   const choices = doc.getElementById('phaseChoices');
-  const offers = ['errandOffer', 'arcadeOffer', 'dayOffer'].map((id) => doc.getElementById(id)).filter(Boolean);
+  const offers = ['errandOffer', 'dayOffer'].map((id) => doc.getElementById(id)).filter(Boolean);
   const sections = [...aside.querySelectorAll('details')];
   sections[3].querySelector('.panel').prepend(doc.querySelector('.settings'));
   sections[0].querySelector('.panel').append(doc.querySelector('.save-controls'));
@@ -75,7 +75,7 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
   doc.addEventListener('visibilitychange', visibility);
   // One layout: offers stay beside the cup and reference panels live in Tea Break.
   dock.prepend(primary);
-  if (collectionEntry) doc.querySelector('.playfield').append(collectionEntry);
+  if (potActions) doc.querySelector('.playfield').append(potActions);
   offers.forEach((offer) => choices.append(offer));
   resetInput();
 
@@ -87,13 +87,10 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
     update() {
       const s = game.state;
       body.dataset.phase = s.phase;
-      body.dataset.active = String(game.touchGestures() !== null || (s.phase === 'teaRun' && s.run.stage === 'run')
-        || (s.phase === 'dailyPour' && s.dailyPour.stage === 'play')
-        || (s.phase === 'biscuitBreakout' && s.biscuitBreakout.stage === 'play')
-        || (s.phase === 'crossingStreet' && s.crossingStreet.stage === 'play'));
+      body.dataset.active = String(game.touchGestures() !== null);
       // The modal can suspend a reading at any point without advancing its clock.
       menu.disabled = s.phase === 'shortage';
-      menu.textContent = ['playing', 'chocolate', 'grind', 'manager', 'teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet'].includes(s.phase) ? 'Pause / Menu' : 'Tea Break';
+      menu.textContent = ['playing', 'chocolate', 'grind', 'manager'].includes(s.phase) ? 'Pause / Menu' : 'Tea Break';
     },
     dispose() {
       closeMenu();

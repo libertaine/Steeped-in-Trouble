@@ -5,14 +5,11 @@ import { createGame } from './core/game.js';
 import { createSessions } from './core/sessions.js';
 import { excludeScenario } from './core/recordEligibility.js';
 import { createLocalProgress } from './storage/localProgress.js';
-import { createCollectionUI } from './ui/collection.js';
+import { createPotUI } from './ui/pot.js';
 import { createTrainingUI } from './ui/training.js';
 import { createLoop } from './core/timing.js';
 import { ERRANDS } from './gameplay/shortage.js';
 import { FORTUNES } from './gameplay/fortunes.js';
-import { createDailyPour } from './gameplay/dailyPour.js';
-import { BREAKOUT_SALT, createBreakout } from './gameplay/biscuitBreakout.js';
-import { createRandom, toSeed } from './core/random.js';
 import { createControls } from './input/controls.js';
 import { initialMode, initialSettings, initialSound, isTouchDevice, normalize, saveMode, saveSettings } from './input/settings.js';
 import { createAudio } from './audio/audio.js';
@@ -25,8 +22,7 @@ import { createHud } from './ui/hud.js';
 import { createPresentation } from './ui/presentation.js';
 import { createOnScreenControls } from './ui/onScreenControls.js';
 import { prepareDayPractice } from './dev/days.js';
-import { crossForMe, prepareCrossingPractice } from './dev/crossing.js';
-import { prepareCheckpoint, prepareRecord } from './dev/collection.js';
+import { prepareCheckpoint } from './dev/checkpoint.js';
 import { prepareCup, seedLegacyPot } from './dev/cup.js';
 import { prepareManager, prepareProgression } from './dev/manager.js';
 import { POT_SCHEMA_VERSION } from './core/checkpoint.js';
@@ -129,7 +125,7 @@ function boot() {
   const modeSelectButtons = [...document.querySelectorAll('[data-select-mode]')];
   let lastModeSyncKey = '';
   function syncModeUI() {
-    const canSwitch = !sessions.practice && !sessions.training
+    const canSwitch = !sessions.training
       && (game.state.phase === 'ready' || game.state.phase === 'gameover');
     const activeMode = game.state.mode === 'chill' ? 'chill' : 'arcade';
     const key = `${activeMode}:${currentMode}:${canSwitch}:${settings.autoSteam}:${settings.touch}`;
@@ -166,7 +162,7 @@ function boot() {
     if (nextMode !== 'chill' && nextMode !== 'arcade') return false;
     currentMode = nextMode;
     if (save) saveMode(storage, currentMode);
-    if (!sessions.practice && !sessions.training && (game.state.phase === 'ready' || game.state.phase === 'gameover')) {
+    if (!sessions.training && (game.state.phase === 'ready' || game.state.phase === 'gameover')) {
       game.setMode(currentMode);
       game.setAutoSteam(settings.autoSteam);
     }
@@ -191,8 +187,8 @@ function boot() {
     document.getElementById('activeControls').textContent = !onScreen.visible
       ? `On-screen gameplay buttons are hidden. Use a keyboard to steer and play adventures; Space fires steam, and milk and sugar shortcuts still work. ${autoOn ? 'Auto Steam is on. ' : ''}${settings.touch === 'easy' ? 'Easy Touch cup gestures still work: double-tap for milk, hold for sugar or hot-chocolate flames. ' : ''}Choose Show to restore the buttons on a touch-only device.`
       : settings.touch === 'easy'
-      ? `Easy Touch: hold ◀ / ▶ to steer; ${autoAllowed ? 'Auto Steam fires at targets; ' : 'hold Steam to fire; '}double-tap the cup for milk; hold the cup for sugar. In hot chocolate, hold the cup for flames. On the Tea Run use Jump / Slide; in Biscuit Breakout, hold ◀ / ▶ and tap LAUNCH; crossing the street, tap the arrow pad. Keyboard controls work too.`
-      : 'Classic Touch: hold Turn to steer and Steam to fire; tap Milk or Sugar. On the Tea Run use Jump / Slide; in Biscuit Breakout, hold ◀ / ▶ and tap LAUNCH; crossing the street, tap the arrow pad. Keyboard controls work too.';
+      ? `Easy Touch: hold ◀ / ▶ to steer; ${autoAllowed ? 'Auto Steam fires at targets; ' : 'hold Steam to fire; '}double-tap the cup for milk; hold the cup for sugar. In hot chocolate, hold the cup for flames. Keyboard controls work too.`
+      : 'Classic Touch: hold Turn to steer and Steam to fire; tap Milk or Sugar. Keyboard controls work too.';
   }
   applySettings(settings);
   touchButton?.addEventListener('click', () => {
@@ -232,7 +228,7 @@ function boot() {
     ring.classList.add(kind === 'press' ? 'charging' : kind);
   }
 
-  let presentation, collectionUI, overlay, title, trainingUI;
+  let presentation, potUI, overlay, title, trainingUI;
   controls = createControls({
     doc: document,
     commands: {
@@ -240,35 +236,24 @@ function boot() {
       fire: () => !strange.holding && game.fireSteam(),
       milk: () => !strange.holding && game.pourMilk(),
       sugar: () => !strange.holding && game.sugarBurst(),
-      confirm: () => collectionUI?.primary() || game.confirm(),
+      confirm: () => potUI?.primary() || game.confirm(),
       togglePause: game.togglePause,
-      restart: () => game.state.phase === 'gameover' && (collectionUI?.primary() || game.restart()),
+      restart: () => game.state.phase === 'gameover' && (potUI?.primary() || game.restart()),
       pause: game.pause,
-      // 1 and 2 pick an upgrade; during the Tea Shortage, 1 / 2 / 3 answer it.
+      // 1 and 2 pick an upgrade; during the Tea Shortage, 1 buys tea and 3 skips it.
       choose: (index) => game.chooseUpgrade(index) || game.chooseErrand(ERRANDS[index])
-        || (index < 2 && game.chooseInterlude(index === 0))
         || (index < 2 && game.chooseDay(index === 0 ? 'fresh' : 'keep')),
       day: game.chooseDay,
-      interlude: game.chooseInterlude,
-      paperControls: game.paperControls,
-      aimPaper: game.aimPaper,
-      throwPaper: game.throwPaper,
-      breakoutControls: game.breakoutControls,
-      launchCube: game.launchCube,
-      crossingControls: game.crossingControls,
-      hop: game.hop,
       errand: game.chooseErrand,
       buySupply: game.buySupply,
-      jump: game.jump,
-      slide: game.slide,
     },
     gestureMode: game.touchGestures,
     scheme: () => settings.touch,
     onGesture: showRing,
-    enabled: () => !title?.blocked && !presentation?.blocked && !collectionUI?.blocked && !overlay?.blocked && document.visibilityState !== 'hidden',
+    enabled: () => !title?.blocked && !presentation?.blocked && !potUI?.blocked && !overlay?.blocked && document.visibilityState !== 'hidden',
   });
   title = createTitleScreen({ doc: document, onTraining: () => trainingUI.launch(), onGraphics: toggleGraphics, sound: document.getElementById('titleSoundBtn'), onContinue: () => {
-    controls.settle(true);
+    controls.settle();
     overlay.show({ hasSavedPot: !!progress.pot });
   } });
   overlay = createInstructionOverlay({
@@ -277,30 +262,29 @@ function boot() {
     onTraining: () => trainingUI.launch(),
     touch: () => ({ scheme: settings.touch, autoSteam: game.state.autoSteam, visible: onScreen.visible }),
     onStart: ({ fromTeaBreak, isNewPot }) => {
-      controls.settle(true);
+      controls.settle();
       if (fromTeaBreak) return;
       if (isNewPot) {
-        collectionUI.askNewPot();
+        potUI.askNewPot();
         return;
       }
-      if (!collectionUI.primary()) game.confirm();
+      if (!potUI.primary()) game.confirm();
       document.getElementById('game')?.focus({ preventScroll: true });
     },
-    onClose: () => controls.settle(true),
+    onClose: () => controls.settle(),
   });
   presentation = createPresentation({
     doc: document,
     game,
-    resetInput: () => controls.settle(true),
+    resetInput: () => controls.settle(),
     onShowControls: (returnToMenu) => overlay.show({ fromTeaBreak: true, onReturn: returnToMenu }),
     onOpenMenu: () => { if (!overlay.fromTeaBreak) overlay.close(); },
   });
-  collectionUI = createCollectionUI({
+  potUI = createPotUI({
     doc: document,
     sessions,
     progress,
-    presentation,
-    settleInput: () => controls.settle(true),
+    settleInput: () => controls.settle(),
     getMode: () => currentMode,
     onActivate: () => {
       currentMode = game.state.mode;
@@ -313,11 +297,11 @@ function boot() {
     onOpen: () => overlay.close(),
   });
   trainingUI = createTrainingUI({ doc: document, sessions, controls, settings: () => settings,
-    visible: () => onScreen.visible, presentation, overlay, collectionUI });
+    visible: () => onScreen.visible, presentation, overlay, potUI });
 
   document.getElementById('mainBtn').addEventListener('click', () => {
     if (game.state.phase === 'reading') { game.confirm(); return; }
-    if (!collectionUI.primary()) game.primaryAction();
+    if (!potUI.primary()) game.primaryAction();
   });
 
   const graphicsButton = document.getElementById('graphicsBtn');
@@ -351,16 +335,9 @@ function boot() {
     seed: params.has('debug') ? seedFromUrl(params, 'ambientSeed') : undefined,
     ants: params.has('debug') ? seedFromUrl(params, 'ambientAnts') : undefined }) : null;
 
-  // Holds and half-made gestures never cross into (or out of) the shortage or the errand.
+  // Holds and half-made gestures never cross into (or out of) the shortage.
   const RESETS = new Set(['paused', 'resumed', 'matchStart', 'roundStart', 'reading', 'shortage',
-    'dayEnd', 'dayStart',
-    'arcadeOffer', 'arcadeSkipped', 'pourStart', 'pourGo', 'pourFinish', 'pourEnd',
-    // Not breakoutGo: a direction held through the introduction keeps steering the spoon.
-    'breakoutStart', 'breakoutFinish', 'breakoutEnd',
-    // The street needs a fresh press for every first hop, so nothing held carries in.
-    'crossingStart', 'crossingGo', 'crossingFinish', 'crossingEnd',
-    'runBird', 'runZap', 'runOrbit', 'runReturn',
-    'runStart', 'runGo', 'runFinish', 'runFail', 'runEnd', 'chocolateStart', 'havocStart', 'havocEnd',
+    'dayEnd', 'dayStart', 'chocolateStart', 'havocStart', 'havocEnd',
     'grindStart', 'grindFight', 'grindDefeat', 'grindEscape',
     'managerStart', 'managerFight', 'managerDefeat', 'managerEscape', 'gameover']);
 
@@ -369,31 +346,24 @@ function boot() {
       recordAnalytics('handle', event, sessions.ordinary);
       sessions.handle(event);
       strange.handle(event);
-      // Leaving an adventure, a Space still held from it must not become steam in the cup.
-      if (event.type === 'pourEnd' || event.type === 'breakoutEnd') controls.settle();
-      // Nor may an arrow still held from the street start turning the spoon.
-      else if (event.type === 'crossingEnd') controls.settle(true);
-      else if (RESETS.has(event.type)) controls.reset();
+      if (RESETS.has(event.type)) controls.reset();
       effects.handle(event);
       audio.handle(event);
       hud.handle(event);
       dayPalette.handle(event);
     }
-    sessions.settle();
   }
 
   const loop = createLoop((dt) => {
     // A rewind holds time still: the simulation and its particles wait for it.
     if (!strange.holding) effects.update(dt, game.state);
     controls.update();
-    // Input can leave the runner between frames. Clear its holds before the
-    // next cup advances, so the Space used to go home cannot also fire steam.
     handleEvents();
-    if (overlay.isOpen && !overlay.fromTeaBreak && (game.state.phase !== 'ready' || sessions.practice)) {
+    if (overlay.isOpen && !overlay.fromTeaBreak && game.state.phase !== 'ready') {
       overlay.close();
     }
-    const blocked = title.blocked || presentation.blocked || collectionUI.blocked || overlay.blocked;
-    if (!blocked && !strange.holding) game.update(dt, controls.held, controls.walk);
+    const blocked = title.blocked || presentation.blocked || potUI.blocked || overlay.blocked;
+    if (!blocked && !strange.holding) game.update(dt, controls.held);
     handleEvents();
     analytics?.frame(game.state.phase, !blocked && sessions.ordinary);
     strange.update(dt, game.state, { blocked });
@@ -409,7 +379,7 @@ function boot() {
     hud.update(shown);
     dayPalette.update(game.state, { quality: renderer.quality });
     presentation.update();
-    collectionUI.update();
+    potUI.update();
     syncModeUI();
     trainingUI.update();
     title.update(dt, renderer.quality);
@@ -417,16 +387,16 @@ function boot() {
     const s = game.state;
     ambient?.update(dt, { phase: s.phase, pausedFrom: s.pausedFrom, offer: !!s.offer, holding: strange.holding,
       readingReady: document.body.dataset.readingReady === 'true', readingKey: `${s.round}:${s.nextFortune}:${s.tea}`,
-      blocked: title.blocked || presentation.blocked || collectionUI.blocked || overlay.blocked });
+      blocked: title.blocked || presentation.blocked || potUI.blocked || overlay.blocked });
   });
 
   hud.update(game.state);
   dayPalette.update(game.state, { quality: renderer.quality });
   presentation.update();
-  collectionUI.update();
+  potUI.update();
   loop.start();
 
-  const isDirectScenario = params.has('arcade') || params.has('day') || params.has('cup') || params.has('fortune')
+  const isDirectScenario = params.has('day') || params.has('cup') || params.has('fortune')
     || params.has('boss') || params.has('progress') || params.has('noOverlay');
   title.ready({ bypass: isDirectScenario && !params.has('holdSplash') });
 
@@ -437,7 +407,7 @@ function boot() {
       controls.dispose();
       onScreen.dispose();
       presentation.dispose();
-      collectionUI.dispose();
+      potUI.dispose();
       trainingUI.dispose();
       overlay.dispose();
       title.dispose();
@@ -482,18 +452,8 @@ function boot() {
       },
     };
     if (import.meta.env.DEV) {
-      window.__TEACUP__.openCollection = () => collectionUI.open();
-      window.__TEACUP__.launchPractice = (id, seed = 42) => {
-        collectionUI.open();
-        const ok = sessions.launch(id, seed);
-        if (ok) excludeScenario(game);
-        if (ok) document.getElementById('arcadeCollection').close();
-        controls.settle(true);
-        return ok;
-      };
-      window.__TEACUP__.personalBest = () => prepareRecord(sessions);
       window.__TEACUP__.createCheckpoint = () => prepareCheckpoint(sessions);
-      window.__TEACUP__.restoreCheckpoint = () => { controls.settle(true); return sessions.continuePot(); };
+      window.__TEACUP__.restoreCheckpoint = () => { controls.settle(); return sessions.continuePot(); };
       window.__TEACUP__.saveSchema = () => POT_SCHEMA_VERSION;
       window.__TEACUP__.practiceDay = (mode = 'end') => {
         const result = prepareDayPractice(game, mode);
@@ -501,48 +461,6 @@ function boot() {
         return result;
       };
       if (params.has('day')) window.__TEACUP__.practiceDay(params.get('day'));
-      let routeSeed = game.seed;
-      // Console-only practice, compiled out of production. Call again without
-      // an argument to replay the exact course, starting a fresh practice pot.
-      window.__TEACUP__.launchDailyPour = (seed = routeSeed) => {
-        excludeScenario(game);
-        routeSeed = seed;
-        game.state.phase = 'gameover';
-        game.restart();
-        Object.assign(game.state, { round: 12, progress: { chapter: 2, starts: [1, 6] },
-          phase: 'arcadeOffer', grindAfter: null, havocDue: false, grindDue: false, shortageDue: false });
-        game.chooseInterlude(true);
-        game.state.dailyPour = createDailyPour(createRandom(toSeed(seed) ^ 0xda11b007));
-        controls.reset();
-      };
-      if (params.get('arcade') === 'dailyPour') window.__TEACUP__.launchDailyPour();
-      let wallSeed = game.seed;
-      // The same for Biscuit Breakout: call again without an argument to rebuild the same wall.
-      window.__TEACUP__.launchBiscuitBreakout = (seed = wallSeed) => {
-        excludeScenario(game);
-        wallSeed = seed;
-        game.state.phase = 'gameover';
-        game.restart();
-        Object.assign(game.state, { round: 19, progress: { chapter: 2, starts: [1, 6] },
-          phase: 'arcadeOffer', interlude: { id: 'biscuitBreakout' },
-          grindAfter: null, havocDue: false, grindDue: false, shortageDue: false });
-        game.chooseInterlude(true);
-        game.state.biscuitBreakout = createBreakout(createRandom(toSeed(seed) ^ BREAKOUT_SALT));
-        controls.reset();
-      };
-      if (params.get('arcade') === 'biscuitBreakout') window.__TEACUP__.launchBiscuitBreakout();
-      let roadSeed = game.seed;
-      // And Crossing the Street: call again without a seed to replay the same traffic. A mode of
-      // 'late' starts with 5 seconds left, 'last' with one attempt left (see dev/crossing.js).
-      window.__TEACUP__.launchCrossingStreet = (seed = roadSeed, mode = 'start') => {
-        roadSeed = seed;
-        const ok = prepareCrossingPractice(game, seed, mode);
-        controls.reset();
-        return ok;
-      };
-      // Plays a cautious, collision-free crossing from wherever the spoon is.
-      window.__TEACUP__.crossForMe = () => crossForMe(game);
-      if (params.get('arcade') === 'crossingStreet') window.__TEACUP__.launchCrossingStreet(roadSeed, params.get('crossing') ?? 'start');
       // A fresh pot brewed straight into a cup (cup 2 by default) under a chosen fortune, through the real reading
       // hand-off (so it lasts exactly that one cup). ?fortune=karma does this on load.
       window.__TEACUP__.brewWithFortune = (id = 'karma', { cup = 2 } = {}) => {
@@ -551,7 +469,7 @@ function boot() {
         game.state.phase = 'gameover';
         game.restart();
         Object.assign(game.state, { round: Math.max(1, cup - 1), phase: 'reading', readingTime: 10, nextFortune: id, offer: null,
-          grindAfter: null, havocDue: false, grindDue: false, shortageDue: false, arcadeDue: null });
+          grindAfter: null, havocDue: false, grindDue: false, shortageDue: false });
         game.primaryAction();
         controls.reset();
         return game.state.fortune === id;
@@ -580,17 +498,6 @@ function boot() {
       if (params.get('boss') === 'manager') window.__TEACUP__.manager(params.get('visit') ?? 1);
       if (params.get('progress') === 'manager') window.__TEACUP__.managerProgression();
     }
-    // Vite removes this helper from production. No player-facing secret menu.
-    if (import.meta.env.DEV) window.__TEACUP__.previewAerial = (kind) => {
-      const run = game.state.run;
-      if (game.state.phase !== 'teaRun' || run?.stage !== 'run' || !CONFIG.teaRun.aerial[kind]) return false;
-      excludeScenario(game);
-      run.opportunity = kind;
-      run.encountered = null;
-      run.encounter = null;
-      Object.assign(run.spoon, { action: 'jump', time: 0, launchHeight: CONFIG.teaRun.aerial[kind].altitude, queued: null });
-      return true;
-    };
   }
   return instance;
 }

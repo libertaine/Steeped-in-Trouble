@@ -14,7 +14,7 @@ export function trainingInstruction(stage, { touch, autoSteam, visible }) {
   ][stage];
 }
 
-export function createTrainingUI({ doc, sessions, controls, settings, visible, presentation, overlay, collectionUI }) {
+export function createTrainingUI({ doc, sessions, controls, settings, visible, presentation, overlay, potUI }) {
   const el = (id) => doc.getElementById(id);
   const cleanups = [];
   const on = (id, action) => {
@@ -24,13 +24,13 @@ export function createTrainingUI({ doc, sessions, controls, settings, visible, p
   };
   const focusCup = () => el('game').focus({ preventScroll: true });
   function launch() {
-    presentation.closeMenu(); overlay.close(); controls.settle(true);
+    presentation.closeMenu(); overlay.close(); controls.settle();
     sessions.train({ released: () => controls.released });
     sessions.game.setAutoSteam(settings().autoSteam);
     update(); focusCup();
   }
   function leave(menu = true) {
-    presentation.closeMenu(); overlay.close(); controls.settle(true);
+    presentation.closeMenu(); overlay.close(); controls.settle();
     sessions.back(); update();
     focusCup();
     if (menu) presentation.openMenu();
@@ -38,7 +38,7 @@ export function createTrainingUI({ doc, sessions, controls, settings, visible, p
   for (const id of ['trainingBtn', 'breakTrainingBtn']) on(id, launch);
   on('trainingExit', () => leave());
   on('trainingRetry', () => {
-    controls.settle(true); sessions.training?.training.retry(); el('phaseChoices').scrollTop = 0; focusCup();
+    controls.settle(); sessions.training?.training.retry(); el('phaseChoices').scrollTop = 0; focusCup();
   });
   on('trainingAgain', launch);
   on('trainingGuide', () => { presentation.openMenu(); presentation.handleBreakControls(); });
@@ -46,7 +46,7 @@ export function createTrainingUI({ doc, sessions, controls, settings, visible, p
     leave(false);
     const game = sessions.game;
     if (game.state.phase === 'ready' || game.state.phase === 'gameover') {
-      if (!collectionUI.primary()) game.confirm();
+      if (!potUI.primary()) game.confirm();
     } else if (game.state.phase === 'paused') game.resume();
     focusCup();
   });
@@ -77,7 +77,7 @@ export function createTrainingUI({ doc, sessions, controls, settings, visible, p
     el('trainingAgain').hidden = !v.complete;
     if (lastStage !== v.stage) {
       lastStage = v.stage;
-      controls.settle(true);
+      controls.settle();
       el('phaseChoices').scrollTop = 0;
       if (v.complete) el('trainingHeading').focus({ preventScroll: true });
     }

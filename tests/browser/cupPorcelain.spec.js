@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, openGame, test } from './fixtures.js';
 import { capture, finishCup, fractures, offerLeaf, quiet, revealed, spill, steamLeaf } from './cup.js';
-import { finishPractice, openCollection } from './collection.js';
 
 const legacy = JSON.parse(readFileSync(new URL('../fixtures/pot-0.16.0.json', import.meta.url), 'utf8'));
 const read = (page) => page.evaluate(() => localStorage.getItem('steeped-in-trouble:pot-save'));
@@ -72,7 +71,7 @@ test('a continued pot keeps its cracks and gold seams', { tag: '@smoke' }, async
   await finishCup(page);
   await page.waitForFunction(() => localStorage.getItem('steeped-in-trouble:pot-save'));
   const saved = JSON.parse(await read(page));
-  expect(saved.schemaVersion).toBe(6);
+  expect(saved.schemaVersion).toBe(7);
   expect(saved.state.porcelain.fractures.map((f) => f.kind)).toEqual(['crack', 'seam']);
   await page.reload();
   await page.locator('#mainBtn').click();
@@ -98,7 +97,8 @@ test('an authentic 0.16.0 save continues, cracked, with its reading and upgrade 
   expect(state).toMatchObject({ phase: 'reading', round: v1.state.round, lives: 1, nextFortune: v1.state.nextFortune,
     offer: v1.state.offer });
   expect(state.porcelain.fractures.map((f) => f.kind)).toEqual(['crack', 'crack']);
-  for (const id of Object.keys(v1.random)) expect(rng[id]).toEqual(v1.random[id]);
+  for (const id of ['normal', 'chocolate', 'boss', 'tea']) expect(rng[id]).toEqual(v1.random[id]);
+  for (const id of ['teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet']) expect(rng).not.toHaveProperty(id);
   await expect(page.locator('#hudLives')).toHaveText('STRUCTURAL FAILURE IMMINENT');
   await expect(page.locator('#readingMemory')).not.toBeEmpty();
   await revealed(page);
@@ -119,24 +119,7 @@ test('an authentic 0.16.0 save continues, cracked, with its reading and upgrade 
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'playing');
   await quiet(page);
   await finishCup(page);
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('steeped-in-trouble:pot-save')).schemaVersion === 6);
-  expect(problems).toEqual([]);
-});
-
-test('the Arcade Collection leaves a cracked cup exactly as it was', async ({ page, problems }) => {
-  await openGame(page, '&seed=42');
-  await page.keyboard.press('Enter');
-  await quiet(page);
-  await spill(page, 5);
-  await page.evaluate(() => window.__TEACUP__.game.pause());
-  const before = await snapshot(page);
-  await openCollection(page, 'menu');
-  await page.locator('[data-job="biscuitBreakout"]').click();
-  await finishPractice(page, 'biscuitBreakout', true);
-  await expect(page.locator('#hudLives')).toHaveText(/^CUBES/); // the adventure keeps its own counter
-  await page.locator('#backPotBtn').click();
-  expect(await snapshot(page)).toEqual(before);
-  await expect(page.locator('#hudLives')).toHaveText('PORCELAIN CRACKED');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('steeped-in-trouble:pot-save')).schemaVersion === 7);
   expect(problems).toEqual([]);
 });
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.26.0 candidate — Tabletop Consolidation
+
+- Retire Tea Run, The Daily Pour, Biscuit Breakout and Crossing the Street from scheduled play, practice and menus.
+- Keep Tea Shortage Buy for 20 Tea Cash and Skip for free. Restocks and normal tabletop rewards keep their existing amounts.
+- Continue legacy pots with their settled readings, earned rewards and mode records. [Save compatibility and recovery](docs/RETIRED_JOBS.md)
+- Document the [tabletop research roadmap](docs/ROADMAP.md), including Precision Streaks as a future research item.
+
 All notable changes to this project are documented here. The project uses
 [semantic versioning](https://semver.org/).
 

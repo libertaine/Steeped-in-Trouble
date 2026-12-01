@@ -53,7 +53,7 @@ for (const [label, size] of [['portrait', null], ['landscape', { width: 915, hei
 
     await page.locator('#menuBtn').tap();
     await expect(page.locator('#teaBreak')).toBeVisible();
-    await expectClear(page, '#breakSoundBtn', ['#closeBreak', '#teaBreakTitle', '#breakCollectionBtn']);
+    await expectClear(page, '#breakSoundBtn', ['#closeBreak', '#teaBreakTitle', '#breakTrainingBtn']);
     await page.locator('#breakSoundBtn').tap();
     await expect.poll(async () => (await audio(page)).enabled).toBe(true);
     await expect(page.locator('#headerSoundBtn')).toHaveAttribute('aria-label', 'Mute audio');

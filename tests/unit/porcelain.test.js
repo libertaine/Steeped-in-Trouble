@@ -360,7 +360,6 @@ describe('a long seeded pot', () => {
         if (game.offerOpen()) game.chooseUpgrade(0);
         else if (s.phase === 'reading' && s.readingTime > 3) game.primaryAction();
         if (s.phase === 'shortage' && s.shortage.time > 2) game.chooseErrand('skip');
-        if (s.phase === 'arcadeOffer') game.chooseInterlude(false);
         if (s.phase === 'day') game.chooseDay('keep');
         // The bonus rounds play out; only their introductions and results are hurried along.
         const bonus = s.chocolate ?? s.grind;
