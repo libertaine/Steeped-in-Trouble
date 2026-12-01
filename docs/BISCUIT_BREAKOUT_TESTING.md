@@ -1,5 +1,7 @@
 # Biscuit Breakout and Karma — developer and playtest guide
 
+> Historical testing guide. Use the v0.25.0 checkout for this activity. [Recovery instructions](RETIRED_JOBS.md)
+
 0.13.0 adds Biscuit Breakout, a second optional Arcade Interlude, and
 Karma, a rare fortune. This guide covers the automated checks, the
 development-only shortcuts with deterministic replay, and what to look for

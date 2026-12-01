@@ -1,12 +1,12 @@
 import { expect, openGame, test } from './fixtures.js';
-import { checkpointRound } from './collection.js';
+import { checkpointRound } from './checkpoint.js';
 
-const VERSION = '0.25.0';
+const VERSION = '0.26.0';
 
 /** The first screen a visitor sees: the title, then the instruction overlay. */
 const openTitle = async (page, query = '') => {
   await openGame(page, query, { onboarding: true });
-  if (!/[&](noOverlay|arcade|day|cup|fortune)/.test(query)) {
+  if (!/[&](noOverlay|day|cup|fortune)/.test(query)) {
     await page.locator('#titleContinueBtn').click();
   }
 };
@@ -493,8 +493,8 @@ test.describe('Tea packaging title and instruction overlay', () => {
     expect(problems).toEqual([]);
   });
 
-  test('13: Direct scenario links skip the initial overlay', async ({ page, problems }) => {
-    for (const query of ['&noOverlay', '&arcade=dailyPour']) {
+  test('13: The no-overlay link goes directly to the table', async ({ page, problems }) => {
+    for (const query of ['&noOverlay']) {
       await openTitle(page, query);
       await expect(page.locator('#instructionOverlay')).toBeHidden();
       expect(await page.evaluate(() => window.__TEACUP__.overlay.isOpen)).toBe(false);

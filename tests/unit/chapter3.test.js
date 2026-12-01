@@ -22,7 +22,6 @@ function play(seed, { until, day = 'keep', manager = 'win', pinned } = {}) {
     answerShortage(game);
     if (s.phase === 'manager') finishManager(game, { win: manager === 'win' });
     finishBonus(game, { win: true });
-    game.chooseInterlude(false);
     game.chooseDay(day);
   }
   cups.push({ round: game.state.round, tea: game.state.tea, chapter: game.state.progress.chapter, age: game.state.teaAge });
@@ -97,7 +96,6 @@ describe('saving around the unlock', () => {
       g.primaryAction();
       answerShortage(g);
       finishManager(g, { win: true });
-      g.chooseInterlude(false);
       g.chooseDay('keep');
     }
     expect(restored.state).toMatchObject({ round: 11, tea: 'mushroom', progress: { chapter: 3, starts: [1, 6, 11] } });
@@ -119,7 +117,6 @@ describe('saving around the unlock', () => {
       g.primaryAction();
       answerShortage(g);
       finishBonus(g, { win: true });
-      g.chooseInterlude(false);
       g.chooseDay('keep');
     }
     expect(restored.state.tea).toBe(game.state.tea);

@@ -1,5 +1,4 @@
 import { expect, gameState, openGame, test } from './fixtures.js';
-import { expectRunnerHud, runErrand, toShortage } from './errand.js';
 
 // Easy Touch on a phone, with real touch input: taps through Playwright's
 // touchscreen, and long presses through the DevTools touch protocol.
@@ -164,64 +163,3 @@ test('gestures are left behind when the round ends: none reach the reading, the 
   expect(await page.evaluate(() => window.__TEACUP__.game.state.roundStats.milkUses)).toBe(0);
   expect(problems).toEqual([]);
 });
-
-test('the Tea Run is playable with the JUMP and SLIDE pads alone', async ({ page, problems }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  await openGame(page, '&seed=31');
-  const before = await viewport(page);
-  await toShortage(page);
-  await page.locator('[data-errand="run"]').tap();
-  await expect(page.locator('.controls-run')).toBeVisible();
-  await expectRunnerHud(page);
-  await expect(page.locator('.controls-easy')).toBeHidden();
-  const pads = await page.locator('.run-pad').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
-  for (const pad of pads) {
-    expect(pad.height).toBeGreaterThanOrEqual(70);
-    expect(pad.bottom).toBeLessThanOrEqual(740);
-  }
-  // A real tap on JUMP starts the run, and another one jumps.
-  const jump = await page.locator('[data-run="jump"]').boundingBox();
-  await page.touchscreen.tap(jump.x + jump.width / 2, jump.y + jump.height / 2);
-  await expect(page.locator('#hudStatus')).toContainText('THE TEA RUN');
-  await page.touchscreen.tap(jump.x + jump.width / 2, jump.y + jump.height / 2);
-  expect(await page.evaluate(() => window.__TEACUP__.game.state.run.spoon.action)).toBe('jump');
-  await runErrand(page, 'pads');
-  expect(await page.evaluate(() => window.__TEACUP__.game.state.run.result)).toBe('success');
-  await expectRunnerHud(page);
-  await page.waitForTimeout(1700);
-  await page.touchscreen.tap(jump.x + jump.width / 2, jump.y + jump.height / 2);
-  await expect(page.locator('#hudStatus')).toHaveText('DEFEND THE RIM');
-  await expect(page.locator('.controls-easy')).toBeVisible();
-  expect((await viewport(page)).scale).toBe(before.scale);
-  expect((await viewport(page)).overflow).toBeLessThanOrEqual(0);
-  expect(problems).toEqual([]);
-});
-
-for (const quality of ['high', 'low']) {
-  test('runner HUD fits narrow phones through pause and failure with ' + quality + ' graphics', async ({ page, problems }) => {
-    await page.setViewportSize({ width: 320, height: 740 });
-    await openGame(page, '&seed=24&graphics=' + quality);
-    await toShortage(page);
-    await page.locator('[data-errand="run"]').tap();
-    await expectRunnerHud(page);
-    await page.keyboard.press('Space');
-    await page.keyboard.press('KeyP');
-    await expect(page.locator('#hudStatus')).toHaveText('PAUSED');
-    await expectRunnerHud(page);
-    // Keep the normal collision path, but advance fixed steps instead of waiting in real time.
-    await page.evaluate(() => {
-      const g = window.__TEACUP__.game;
-      g.resume();
-      for (let i = 0; i < 1000 && g.state.run.stage === 'run'; i++) g.update(0.04);
-    });
-    await expect(page.locator('#hudStatus')).toHaveText('PEAR-SHAPED');
-    await expectRunnerHud(page);
-    await page.waitForTimeout(1700);
-    await page.locator('[data-run="jump"]').tap();
-    await expect(page.locator('#hudStatus')).toHaveText('DEFEND THE RIM');
-    await expect(page.locator('#hudScore')).toContainText('SCORE');
-    await expect(page.locator('#hudLives')).toHaveText(/^(REINFORCED|CUP STABLE|PORCELAIN CRACKED|STRUCTURAL FAILURE IMMINENT)$/);
-    expect((await viewport(page)).overflow).toBeLessThanOrEqual(0);
-    expect(problems).toEqual([]);
-  });
-}

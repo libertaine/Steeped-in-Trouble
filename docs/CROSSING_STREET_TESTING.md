@@ -1,5 +1,7 @@
 # Crossing the Street — 0.15.0 testing
 
+> Historical testing guide. Use the v0.25.0 checkout for this activity. [Recovery instructions](RETIRED_JOBS.md)
+
 **0.15.0 — Crossing the Street** was approved for release by the project
 owner on 2026-10-30 after playtesting: the game looks good. Gameplay,
 traffic, scoring, movement timing and controls were frozen for

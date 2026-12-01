@@ -2,7 +2,7 @@
 // request is answered here: the site comes from the local preview server, the
 // tracker is a stub, and nothing can reach the real analytics service.
 import { expect, test } from './fixtures.js';
-import { checkpointRound } from './collection.js';
+import { checkpointRound } from './checkpoint.js';
 
 const SITE = 'https://libertaine.github.io/Steeped-in-Trouble/';
 const TRACKER = 'https://cloud.umami.is/script.js';
@@ -213,17 +213,16 @@ export function analyticsTests() {
       await expect.poll(() => calls(page)).toEqual([['game_start'], ['round_milestone', { round: 1 }]]);
     });
 
-    test('practice sessions add no events', async ({ page, baseURL }) => {
+    test('Training Cup adds no events', async ({ page, baseURL }) => {
       const seen = await publish(page, baseURL);
       await page.goto(SITE);
       await startGame(page);
       await expect.poll(() => calls(page)).toHaveLength(2);
       await page.locator('#menuBtn').click();
-      await page.locator('#breakCollectionBtn').click();
-      await page.locator('[data-job="teaRun"]').click();
-      await expect(page.locator('#practiceBar')).toBeVisible();
+      await page.locator('#breakTrainingBtn').click();
+      await expect(page.locator('#trainingExit')).toBeVisible();
       await page.waitForTimeout(500);
-      await page.locator('#backPotBtn').click();
+      await page.locator('#trainingExit').click();
       await page.waitForTimeout(250);
       expect(await calls(page)).toEqual([['game_start'], ['round_milestone', { round: 1 }]]);
       expect(seen.errors).toEqual([]);

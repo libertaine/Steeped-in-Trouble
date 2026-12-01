@@ -669,7 +669,6 @@ export const CONFIG = deepFreeze({
     round: 5, // each normal round completed
     milestone: 15, // beating a chapter's milestone boss
     rematch: 10, // beating a boss rematch
-    runBonus: 5, // reaching the shop in the Tea Run
     milkPrice: 10, // Milk refill price per charge
     sugarPrice: 25, // Sugar refill price per charge
   },
@@ -679,132 +678,11 @@ export const CONFIG = deepFreeze({
     firstAfter: 9, // the first shortage follows this round's reading…
     minChapter: 2, // …once the pot has reached this chapter (otherwise the first reading after it has)
     repeatEvery: 7, // targets 9, 16, 23…; delayed visits skip missed targets
-    teaPrice: 20, // Tea Cash to buy tea instead of running for it
-    restockSugar: 1, // buying or fetching tea: extra sugar bursts for the next normal cup
+    teaPrice: 20, // Tea Cash to buy a tin of tea
+    restockSugar: 1, // buying tea: extra sugar bursts for the next normal cup
     chooseAt: 1.2, // seconds of announcement before the choice can be made
   },
 
-  // The Tea Run: the side-scrolling errand (gameplay/teaRun.js). Distances are
-  // logical canvas units along the sidewalk; heights are above the paving.
-  teaRun: {
-    introTime: 3, // the announcement (Enter, or JUMP, skips it)
-    outroMin: 1.6, // the result can't be dismissed by accident before this
-    finishTime: 1.4, // the spoon trotting into the shop
-    speed: 330, // units per second, steady for the whole run
-    courseTime: 34, // seconds of running from the gate to the shop door
-    timeLimit: 45, // the shop shuts after this many seconds of running
-    hits: 3, // stumbles that end the errand (never a cup)
-    tumbleTime: 0.45, // seconds of tumbling after a stumble, at…
-    tumblePace: 0.45, // …this share of the usual speed
-    safeTime: 1.3, // seconds after a stumble before another can land
-
-    spoon: { halfWidth: 12, height: 66, slideHeight: 26 },
-    jumpTime: 0.6, // seconds from takeoff to landing
-    jumpHeight: 125, // at the top of the arc
-    aerialChance: 0.7, // independent roll per fresh airborne press; failure locks until landing
-    aerial: {
-      // One hidden opportunity per errand, drawn from the runner's own stream.
-      orbit: { altitude: 850, chance: 0.01, duration: 5.4 },
-      power: { altitude: 380, chance: 0.08, duration: 3.2 },
-      bird: { altitude: 210, chance: 0.14, duration: 3.6 },
-    },
-    slideTime: 0.6,
-    recoverTime: 0.08, // a moment on its feet after landing or standing up
-    bufferTime: 0.18, // a press during another action waits this long for the spoon to be ready
-
-    // The course: obstacles meet the spoon at planned times, never closer than minGap.
-    firstAt: 2.6, // seconds into the run
-    gapStart: 2.3, // seconds between obstacles at the start…
-    gapEnd: 1.55, // …easing to this by the shop
-    gapJitter: 0.45, // plus up to this much
-    minGap: 1.4,
-    clearRun: 2, // seconds of clear sidewalk before the shop door
-
-    // Hitboxes are the drawn shapes, inset a little so a near miss looks like one.
-    obstacles: {
-      sugarCube: { width: 38, height: 38, inset: 5, roll: 45, action: 'jump' }, // rolls towards the spoon
-      puddle: { width: 90, height: 8, inset: 14, action: 'jump' },
-      coffeeCup: { width: 76, height: 78, clearance: 40, inset: 8, action: 'slide' }, // rope is decorative
-    },
-    // Things to pick up on the way: a few points each, kept however the run ends.
-    coinGap: 1.6, // a row of coins may sit in a gap at least this long…
-    coinChance: 0.45, // …this often
-    packetChance: 0.35, // a tea packet over a jump (or under a cup) this often
-    packetHeight: 130, // over a jump; under a cup it sits on the paving
-    pickupRadius: 15,
-    coinPoints: 5,
-    packetPoints: 10, // a packet stays a small bonus beside an ordinary round
-  },
-
-  // Optional arcade offers count normal rounds only. Missed dates collapse into one opportunity.
-  arcade: {
-    dailyPour: { firstAfter: 12, repeatEvery: 14, minChapter: 2 },
-    biscuitBreakout: { firstAfter: 19, repeatEvery: 14, minChapter: 2 },
-    crossingStreet: { firstAfter: 27, repeatEvery: 14, minChapter: 2 },
-  },
-  dailyPour: {
-    introTime: 3, outroMin: 1.5, duration: 30,
-    speed: 165, houses: 9, firstAt: 4, houseInterval: 2.8,
-    cooldown: 0.85, sparePapers: 2, successRatio: 0.6,
-    deliveryPoints: 25, successCash: 5, perfectBonus: 50,
-    riderX: 190, releaseY: 552,
-    targets: {
-      near: { ahead: 145, y: 450, flight: 0.65 },
-      far: { ahead: 200, y: 335, flight: 0.9 },
-    },
-    // One bystander between houses 5 and 6: scenery, not a target or obstacle.
-    // Speech starts `notice` route seconds before the spoon draws level.
-    pedestrian: { x: 2910, notice: 1.95, speech: 3 },
-  },
-  // Biscuit Breakout (gameplay/biscuitBreakout.js). Logical canvas units; the
-  // cube is a square hitbox, its spin is drawing only.
-  biscuitBreakout: {
-    introTime: 3, outroMin: 1.5, duration: 45, cubes: 3,
-    arena: { left: 100, right: 820, top: 150, bottom: 770 }, // below `bottom` a cube is lost
-    paddle: { y: 712, halfWidth: 64, halfHeight: 10, speed: 640 },
-    cube: {
-      half: 11, speed: 400, speedPerBiscuit: 7, maxSpeed: 560,
-      launchAngle: 0.32, // radians from straight up
-      maxAngle: 1.05, // the spoon's edge sends it at most this far from vertical, never flat
-    },
-    biscuits: { rows: 4, cols: 6, width: 100, height: 38, gap: 12, top: 210 },
-    biscuitPoints: 10, clearBonus: 50, successShare: 0.7, successCash: 5,
-    remark: 2.6, // seconds the talking biscuit's complaint stays up
-  },
-  // Crossing the Street (gameplay/crossingStreet.js). Logical canvas units on a
-  // grid: column c is centred at left + (c + 0.5) * column; row r (0 is the near
-  // sidewalk, counting up) is centred at bottom - (r + 0.5) * row.
-  crossingStreet: {
-    introTime: 3.2, outroMin: 1.5, duration: 40, attempts: 3,
-    columns: 13, column: 64, left: 44, startCol: 6,
-    row: 72, bottom: 710,
-    median: 4, shop: 7, // rows 1–3 and 5–6 carry traffic; 0, 4 and 7 are always safe
-    hop: 0.11, // seconds a hop takes
-    repeat: 0.15, // seconds between hops while a direction is held
-    stumble: 0.9, // seconds dazed after a bump (it cannot be bumped again), before it is back on the curb
-    respawnFreeze: 0.3, // seconds on the curb before the spoon takes orders again
-    spoon: { halfWidth: 12, halfHeight: 20 }, // the hitbox, centred in its row
-    margin: 230, // vehicles wrap this far beyond each edge, fully out of sight
-    minGap: 180, // nose-to-tail, at least this far…
-    minGapTime: 1.15, // …and at least this many seconds of the lane's speed
-    maxPerLane: 4,
-    vehicles: {
-      car: { length: 92, halfHeight: 19 },
-      van: { length: 148, halfHeight: 23 },
-      milk: { length: 196, halfHeight: 26 },
-    },
-    // Each lane has one character: its speed, and the vehicles it carries (the first always appears).
-    lanes: {
-      car: { kinds: ['car'], speed: [190, 235] },
-      van: { kinds: ['van', 'car'], speed: [130, 160] },
-      milk: { kinds: ['milk', 'van'], speed: [100, 125] },
-    },
-    // Every road must admit a cautious crossing (one move every `repeat`) from
-    // each of these traffic times, within `horizon` seconds; otherwise it is redrawn.
-    fair: { every: 2, until: 44, horizon: 12, margin: 6, attempts: 24 },
-    lanePoints: 10, shopBonus: 50, perfectBonus: 40, successCash: 5,
-    exchange: 3.4, // seconds of doorstep conversation in a successful outro
-  },
   // Karma: the rim's rebound. Each leaf bounces once, then vanishes on its next contact.
   karma: {
     recoil: 150, // first contact washes the leaf this far back (like the recovering cup)

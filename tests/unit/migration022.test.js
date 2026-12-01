@@ -9,7 +9,7 @@ import { createGame } from '../../src/core/game.js';
 import { createSessions } from '../../src/core/sessions.js';
 import { milkCapacity, passiveMilkGain, sugarCapacity } from '../../src/gameplay/weapons.js';
 import { POT_KEY, createLocalProgress } from '../../src/storage/localProgress.js';
-import { continueFrom, leave, killLast, omit } from '../support/legacyPlay.js';
+import { continueFrom, leave, killLast, omit, retiredState, retiredStreams, tabletopReading } from '../support/legacyPlay.js';
 
 const POTS = [
   ['earlyAuto', 'chill', true], ['earlyManual', 'arcade', false],
@@ -47,7 +47,7 @@ describe('authentic v0.22.0 (schema 5) saved pots', () => {
     describe(`${name} (Auto Steam ${autoSteam ? 'on' : 'off'})`, () => {
       const saved = release.checkpoints[name];
 
-      it(`migrates to ${mode} with every other piece of state and every random stream intact`, () => {
+      it(`migrates to ${mode} with retained state and random streams intact`, () => {
         const input = structuredClone(saved);
         const migrated = migrateCheckpoint(input);
         expect(input).toEqual(saved); // the caller's copy is never changed
@@ -56,8 +56,8 @@ describe('authentic v0.22.0 (schema 5) saved pots', () => {
         expect(migrated.state.mode).toBe(mode);
         expect(migrated.state.autoSteam).toBe(autoSteam);
         // Score, round, Heat, chapters, upgrades, cash, cup damage, inventory, the pending reading: all as saved.
-        expect(omit(migrated.state, ['mode'])).toEqual(saved.state);
-        expect(migrated.random).toEqual(saved.random);
+        expect(omit(migrated.state, ['mode'])).toEqual(omit(saved.state, retiredState));
+        expect(migrated.random).toEqual(omit(saved.random, retiredStreams));
         expect(migrated.pinnedTea).toEqual(saved.pinnedTea);
       });
 
@@ -77,7 +77,7 @@ describe('authentic v0.22.0 (schema 5) saved pots', () => {
 
       it('continues cup by cup exactly as 0.22.0 itself went on to brew', () => {
         const { game, readings } = continueFrom(createGame, saved, release.continuations[name].length);
-        expect(readings).toEqual(release.continuations[name]);
+        expect(readings).toEqual(release.continuations[name].map(tabletopReading));
         expect(game.state.mode).toBe(mode);
       });
 

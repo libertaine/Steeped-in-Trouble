@@ -1,12 +1,11 @@
 import { createGame } from './game.js';
-import { randomSeed, toSeed } from './random.js';
-import { ARCADE_IDS } from '../storage/localProgress.js';
+import { randomSeed } from './random.js';
 import { createTraining } from './training.js';
 
-/** One suspended pot and a disposable practice or training instance. No shared state/RNG. */
+/** One suspended pot and a disposable Training Cup. No shared state/RNG. */
 export function createSessions(main, progress, { nextSeed = randomSeed } = {}) {
-  let pot = main, practice = null, training = null, collection = false, result = null;
-  const active = () => training ?? practice ?? pot;
+  let pot = main, training = null;
+  const active = () => training ?? pot;
   // Existing input, HUD and renderer keep one stable interface. Method lookup
   // happens at invocation, so listeners cannot retain an abandoned session.
   const methods = new Map();
@@ -25,36 +24,10 @@ export function createSessions(main, progress, { nextSeed = randomSeed } = {}) {
   return {
     game,
     get main() { return pot; },
-    get practice() { return practice; },
     get training() { return training; },
-    get ordinary() { return !training && !practice && !collection; },
-    train(options) { this.back(); training = createTraining(options); return training; },
-    get collection() { return collection; },
-    get result() { return result; },
-    open() { this.back(); collection = true; },
-    launch(id, seed = nextSeed()) {
-      if (!ARCADE_IDS.includes(id)) return false;
-      training = null;
-      practice = createGame({ seed, practice: id });
-      collection = false;
-      result = null;
-      return true;
-    },
-    replay(same = false) {
-      if (!practice) return false;
-      const oldSeed = practice.seed, id = practice.practice;
-      let seed = oldSeed;
-      if (!same) {
-        seed = toSeed(nextSeed());
-        if (seed === oldSeed) seed = toSeed(seed + 1);
-      }
-      return this.launch(id, seed);
-    },
-    back() { training = null; practice = null; collection = false; result = null; },
-    settle() {
-      if (practice && !result) result = progress.settle(practice);
-      return result;
-    },
+    get ordinary() { return !training; },
+    train(options) { training = createTraining(options); return training; },
+    back() { training = null; },
     continuePot() {
       const checkpoint = progress.pot;
       if (!checkpoint) return false;

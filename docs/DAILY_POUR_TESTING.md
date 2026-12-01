@@ -1,5 +1,7 @@
 # The Daily Pour — developer testing
 
+> Historical testing guide. Use the v0.25.0 checkout for this activity. [Recovery instructions](RETIRED_JOBS.md)
+
 The Daily Pour shipped in 0.12.0. This guide keeps the developer checks,
 direct practice launcher and deterministic replay for future changes.
 

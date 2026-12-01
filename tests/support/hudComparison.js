@@ -10,21 +10,15 @@ const browser = await chromium.launch();
 const rows = [];
 try {
   for (const [width, height] of [[1280, 720], [375, 667]]) {
-    for (const scene of ['ordinary', 'depleted', 'bonus', 'grind', 'chocolate', 'teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet']) {
+    for (const scene of ['ordinary', 'depleted', 'bonus', 'grind', 'chocolate']) {
       const page = await browser.newPage({ viewport: { width, height } });
       await page.goto(`${url}?debug&noOverlay&seed=42&touch=classic`);
       await page.waitForFunction(() => window.__TEACUP__?.game);
-      if (['teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet'].includes(scene)) {
-        await page.locator('#collectionBtn').click();
-        await page.locator(`[data-job="${scene}"]`).click();
-        await page.waitForFunction((mode) => window.__TEACUP__.game.practice === mode, scene);
-        await page.evaluate(() => window.__TEACUP__.game.primaryAction());
-      } else {
-        await page.locator('#mainBtn').click();
-        await page.evaluate((scene) => {
+      await page.locator('#mainBtn').click();
+      await page.evaluate((scene) => {
           const g = window.__TEACUP__.game, s = g.state;
           if (scene === 'grind' || scene === 'chocolate') {
-            Object.assign(s, { phase: 'reading', readingTime: 10, offer: null, grindDue: scene === 'grind', havocDue: scene === 'chocolate', shortageDue: false, arcadeDue: null });
+            Object.assign(s, { phase: 'reading', readingTime: 10, offer: null, grindDue: scene === 'grind', havocDue: scene === 'chocolate', shortageDue: false });
             g.primaryAction(); g.primaryAction();
             if (scene === 'grind') {
               s.grind.scalds = 2;
@@ -37,7 +31,6 @@ try {
             if (scene === 'bonus') Object.assign(s, { milkLeft: 2, sugarLeft: 3, lives: 4 });
           }
         }, scene);
-      }
       await page.evaluate(() => { window.__TEACUP__.game.update = () => {}; window.scrollTo(0, 0); });
       await page.waitForTimeout(150);
       const metrics = await page.evaluate(() => {

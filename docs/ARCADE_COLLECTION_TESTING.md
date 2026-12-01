@@ -1,5 +1,7 @@
 # The Arcade Collection — 0.16.0 testing
 
+> Historical testing guide. Use the v0.25.0 checkout for this activity. [Recovery instructions](RETIRED_JOBS.md)
+
 **THE SPOON'S OTHER JOBS**
 
 *Apparently, defending a teacup doesn't pay enough.*

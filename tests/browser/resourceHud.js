@@ -137,7 +137,7 @@ export function resourceHudTests() {
     for (const mode of ['grind', 'chocolate']) {
       await page.evaluate((mode) => {
         const g = window.__TEACUP__.game;
-        Object.assign(g.state, { phase: 'reading', readingTime: 10, offer: null, grindDue: mode === 'grind', havocDue: mode === 'chocolate', shortageDue: false, arcadeDue: null });
+        Object.assign(g.state, { phase: 'reading', readingTime: 10, offer: null, grindDue: mode === 'grind', havocDue: mode === 'chocolate', shortageDue: false });
         g.primaryAction(); g.primaryAction();
       }, mode);
       await expect(page.locator('#resourceStrip')).toHaveAttribute('data-normal', 'false');
@@ -171,30 +171,6 @@ export function resourceHudTests() {
       await expect(page.locator('#resourceScore')).toBeVisible();
       await expect(page.locator('.resource-strainer')).toHaveCount(1);
       await page.screenshot({ path: info.outputPath(`returned-from-${mode}.png`) });
-    }
-    expect(problems).toEqual([]);
-  });
-
-  test('all four adventures hide suspended inventory, preserve pause mode and return the main HUD', async ({ page, problems }, info) => {
-    const labels = { teaRun: 'Stumbles left', dailyPour: 'Deliveries', biscuitBreakout: 'Cubes', crossingStreet: 'Attempts' };
-    for (const [mode, label] of Object.entries(labels)) {
-      await openGame(page, '&seed=42');
-      await page.locator('#collectionBtn').click();
-      await page.locator(`[data-job="${mode}"]`).click();
-      await expect(page.locator('#resourceStrip')).toHaveAttribute('data-normal', 'false');
-      await expect(page.locator('#resource0')).toContainText(label);
-      await expect(page.locator('#resourceScore')).toBeHidden();
-      await expect(page.locator('#resourceStrip svg')).toHaveCount(0);
-      await page.evaluate(() => { const g = window.__TEACUP__.game; g.primaryAction(); g.pause(); });
-      await expect(page.locator('#resourceScore')).toBeHidden();
-      await expect(page.locator('#resource0')).toContainText(label);
-      await visibleStrip(page);
-      await page.screenshot({ path: info.outputPath(`${mode}.png`) });
-      await page.locator('#backPotBtn').click();
-      await expect(page.locator('#resourceStrip')).toHaveAttribute('data-normal', 'true');
-      await expect(page.locator('#resourceScore')).toHaveText(/^Score \d+$/);
-      await expect(page.locator('#resourceScore')).toBeVisible();
-      await expect(page.locator('#resource2')).toContainText('Leaf catches');
     }
     expect(problems).toEqual([]);
   });

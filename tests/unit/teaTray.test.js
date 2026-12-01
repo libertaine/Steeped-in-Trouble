@@ -8,7 +8,8 @@ import { TRAY, fillFromTray, usableTray } from '../../src/gameplay/teaTray.js';
 import { UPGRADES, createSpoon, strainerCapacity } from '../../src/gameplay/upgrades.js';
 import { offerCards } from '../../src/ui/hud.js';
 import { answerShortage, completeRound, finishGrind, playingGame, playTo } from './helpers.js';
-import { V5_KEYS, omit } from '../support/legacyPlay.js';
+import legacy025 from '../fixtures/pot-0.25.0.json';
+import { V5_KEYS, omit, retiredStreams } from '../support/legacyPlay.js';
 
 const FULL = Object.freeze(Object.fromEntries(Object.entries(UPGRADES).map(([id, u]) => [id, u.max])));
 const reading = (round, extra = {}) => ({ round, nextFortune: 'star', grindDue: false, ...extra });
@@ -146,7 +147,6 @@ describe('the Tea Tray in a pot', () => {
         else game.primaryAction();
         answerShortage(game);
         finishGrind(game, { win: true });
-        game.chooseInterlude(false);
         game.chooseDay('keep');
       }
       return seen;
@@ -195,13 +195,14 @@ describe('saving a reading with the Tea Tray on offer', () => {
     const game = offerReading({ spoon: createSpoon() });
     const saved = game.exportCheckpoint();
     expect(saved.state.tray).toBeNull();
-    const state = omit(saved.state, ['tray', ...V5_KEYS]);
-    const random = omit(saved.random, ['manager']);
+    const legacy = legacy025.checkpoints.dailyPour;
+    const state = omit({ ...legacy.state, ...saved.state, arcadeDue: null }, ['tray', ...V5_KEYS]);
+    const random = omit({ ...legacy.random, ...saved.random }, ['manager']);
     const stream = saved.random.manager;
     const v3 = { ...saved, schemaVersion: 3, state, random };
     const migrated = migrateCheckpoint(v3);
     expect(migrated.state).toEqual(saved.state);
-    expect(migrated.random).toEqual({ ...random, manager: stream });
+    expect(migrated.random).toEqual({ ...omit(random, retiredStreams), manager: stream });
     expect(migrateCheckpoint({ ...v3, state: { ...state, tray: null } })).toBeNull(); // schema 3 never had it
   });
 });

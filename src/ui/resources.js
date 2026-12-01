@@ -7,10 +7,6 @@ import { strainerCapacity } from '../gameplay/upgrades.js';
 import { grindInProgress } from '../gameplay/grind.js';
 import { managerInProgress } from '../gameplay/mycelium.js';
 import { havocInProgress } from '../gameplay/chocolate.js';
-import { runInProgress } from '../gameplay/teaRun.js';
-import { pourInProgress } from '../gameplay/dailyPour.js';
-import { breakoutInProgress } from '../gameplay/biscuitBreakout.js';
-import { crossingInProgress, TRAFFIC_ROWS } from '../gameplay/crossingStreet.js';
 
 const escape = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const svg = (body) => `<svg viewBox="0 0 48 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -64,15 +60,14 @@ const inventory = (kind, label, current, capacity, note = '') => ({ kind, label,
 
 /** A fresh projection, never a second inventory. Existing helpers include pause. */
 export function resourceView(s, text) {
-  const g = grindInProgress(s), c = havocInProgress(s), r = runInProgress(s), m = managerInProgress(s);
-  const p = pourInProgress(s), b = breakoutInProgress(s), x = crossingInProgress(s);
+  const g = grindInProgress(s), c = havocInProgress(s), m = managerInProgress(s);
   const phase = s.phase === PHASE.PAUSED ? s.pausedFrom : s.phase;
   const milkCap = milkCapacity(s);
   const milk = inventory('milk', 'Milk', s.milkLeft, milkCap, s.milkLeft > milkCap ? '+ bonus' : '');
   const cap = sugarCapacity(s);
   const sugar = inventory('sugar', 'Sugar', s.sugarLeft, cap, s.sugarLeft > cap ? '+ bonus'
     : s.modifiers.sugarRegenInterval && s.sugarLeft < cap ? `Next ${seconds(s.sugarRegenTimer)}` : '');
-  const normal = !g && !m && !c && !r && !p && !b && !x;
+  const normal = !g && !m && !c;
   let items, progress = [s.kills, s.target], progressLabel = `Cup ${s.round} · Leaves`;
   let cue = [text.hudStatus, text.hudOmen, text.hudTea, text.hudAuto].filter(Boolean).join(' · ');
   if (g) {
@@ -87,23 +82,11 @@ export function resourceView(s, text) {
   } else if (c) {
     items = [stat('Perfect', c.tally.perfect), stat('Toasted', c.tally.toasted), stat('Time', seconds(c.left))];
     progress = null; cue = `${text.hudStatus} · Space / hold cup: flames · Use short bursts; avoid burning`;
-  } else if (r) {
-    items = [stat('Stumbles left', `${Math.max(0, CONFIG.teaRun.hits - r.hits)}/${CONFIG.teaRun.hits}`), stat('Pickups', `${r.coins} coins · ${r.packets} tea`), stat('Distance', `${Math.round(100 * Math.min(1, r.distance / r.finish))}%`)];
-    progress = [r.distance, r.finish]; progressLabel = 'Route'; cue = `${text.hudStatus} · Jump obstacles; slide under cups`;
-  } else if (p) {
-    items = [stat('Deliveries', `${p.delivered}/${p.scheduled}`), stat('Papers', p.papers), stat('Time / aim', `${seconds(CONFIG.dailyPour.duration - p.clock)} · ${p.aim === 'near' ? 'Mailbox' : 'Porch'}`)];
-    progress = [p.clock, CONFIG.dailyPour.duration]; progressLabel = 'Route'; cue = `${text.hudStatus} · Match marked subscribers; Space throws`;
-  } else if (b) {
-    items = [stat('Cubes', `${b.cubes}/${CONFIG.biscuitBreakout.cubes}`), stat('Biscuits', `${b.broken}/${b.total}`), stat('Time', seconds(CONFIG.biscuitBreakout.duration - b.clock))];
-    progress = [b.broken, b.total]; progressLabel = 'Biscuits'; cue = `${text.hudStatus} · Catch cube with spoon; Space launches`;
-  } else if (x) {
-    items = [stat('Attempts', `${x.attempts}/${CONFIG.crossingStreet.attempts}`), stat('Lanes', `${x.credited.length}/${TRAFFIC_ROWS.length}`), stat('Time', seconds(CONFIG.crossingStreet.duration - x.clock))];
-    progress = [x.credited.length, TRAFFIC_ROWS.length]; progressLabel = 'Crossing'; cue = `${text.hudStatus} · Arrow keys hop; median is safe`;
   } else {
     items = [milk, sugar, inventory('strainer', 'Leaf catches', s.strainerLeft, strainerCapacity(s.spoon),
       s.strainerLeft === 0 ? 'exhausted' : s.strainerLeft > strainerCapacity(s.spoon) ? '+ bonus' : '')];
-    if ([PHASE.SHORTAGE, PHASE.DAY, PHASE.ARCADE_OFFER].includes(phase)) {
-      items = [stat('Tea Cash', s.teaCash), stat('Status', text.roundTitle), stat('Choice', phase === PHASE.SHORTAGE ? `Tin ${CONFIG.shortage.teaPrice} · run / skip free` : 'See choices below')];
+    if ([PHASE.SHORTAGE, PHASE.DAY].includes(phase)) {
+      items = [stat('Tea Cash', s.teaCash), stat('Status', text.roundTitle), stat('Choice', phase === PHASE.SHORTAGE ? `Tin ${CONFIG.shortage.teaPrice} · skip free` : 'See choices below')];
       progress = null; cue = text.hudStatus;
     }
   }

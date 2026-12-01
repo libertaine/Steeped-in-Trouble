@@ -140,25 +140,6 @@ describe('live resource projection', () => {
     expect(view(g).progressLabel).toBe('Machine health');
   });
 
-  for (const mode of ['teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet']) {
-    it(`uses ${mode}'s own resources across pause and returns to the main pot`, () => {
-      const g = createGame({ seed: 42, practice: mode });
-      g.primaryAction();
-      const before = counts(g);
-      expect(view(g).normal).toBe(false);
-      expect(view(g).score).toBe('');
-      expect(view(g).items.every((item) => !item.kind)).toBe(true);
-      g.pause(); expect(counts(g)).toEqual(before);
-      expect(view(g).score).toBe('');
-      g.resume(); expect(counts(g)).toEqual(before);
-      // Presentation follows phase authority immediately; no remembered UI mode.
-      Object.assign(g.state, { phase: 'playing', pausedFrom: null });
-      expect(view(g).normal).toBe(true);
-      expect(view(g).score).toBe(`Score ${g.state.score}`);
-      expect(view(g).items.map((item) => item.kind)).toEqual(['milk', 'sugar', 'strainer']);
-    });
-  }
-
   it('shows chocolate tallies and flame guidance without suspended inventory', () => {
     const g = playingGame();
     Object.assign(g.state, { phase: 'chocolate', chocolate: createHavoc(createRandom(42)) });
@@ -172,9 +153,9 @@ describe('live resource projection', () => {
     expect(counts(g)).toEqual(['2', '3', `${CONFIG.chocolate.duration}s`]);
   });
 
-  it('substitutes price and decision status for shortage, offers, and Day choice', () => {
+  it('substitutes price and decision status for shortage and Day choice', () => {
     const g = playingGame();
-    for (const phase of ['shortage', 'arcadeOffer', 'day']) {
+    for (const phase of ['shortage', 'day']) {
       g.state.phase = phase;
       expect(view(g).items.every((item) => !item.kind)).toBe(true);
       expect(view(g).items[0].label).toBe('Tea Cash');

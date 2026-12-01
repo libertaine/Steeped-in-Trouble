@@ -129,12 +129,9 @@ than the baseline PR. Its 33 browser executions passed in 1m 31s (2m 5s browser
 job). Ubuntu and Windows each passed 860 unit tests; their lint/unit/build jobs
 took 49s and 73s. These are individual measured runs, not a long-term average.
 
-## 0.16.0 local progress
+## Local progress
 
-Version 0.16.0 includes the Arcade Collection and genuine normal-round
-checkpoints. See [docs/ARCADE_COLLECTION_TESTING.md](docs/ARCADE_COLLECTION_TESTING.md)
-for the two browser-local schemas, deterministic continuation tests, safe
-development helpers and playtesting steps. Run the existing check and browser
-scripts before review. The project owner approved publication after initial
-human playtesting with no errors observed. Gameplay and save behavior were
-frozen for release; physical-device qualification is not claimed.
+The saved pot and mode records live on the browser origin. See
+[Continue Pot and local records](docs/ARCHITECTURE.md#continue-pot-and-local-records)
+for the current save schema and [historical recovery](docs/RETIRED_JOBS.md)
+for legacy job records and release sources.

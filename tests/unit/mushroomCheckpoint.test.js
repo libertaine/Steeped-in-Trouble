@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createGame } from '../../src/core/game.js';
 import { POT_SCHEMA_VERSION, RANDOM_STREAMS, migrateCheckpoint, validateCheckpoint } from '../../src/core/checkpoint.js';
 import { POT_KEY, createLocalProgress } from '../../src/storage/localProgress.js';
-import { continueFrom, killLast, leave, signature, undefended, withoutManager, withoutTray } from '../support/legacyPlay.js';
+import { continueFrom, killLast, leave, retiredState, retiredStreams, omit, signature, tabletopReading, undefended, withoutManager, withoutTray } from '../support/legacyPlay.js';
 import release from '../fixtures/pot-0.18.0.json' with { type: 'json' };
 import oldest from '../fixtures/pot-0.16.0.json' with { type: 'json' };
 
@@ -28,7 +28,7 @@ describe('Continue Pot: 0.18.0 saves', () => {
       const { spores, tray, modifiers, managerAfter, lastManager, managerVisits, managerDue, manager, mushroomCups,
         strangeFirst, rush, mode, ...kept } = migrated.state;
       const { modifiers: heldModifiers, ...held } = original.state;
-      expect(kept).toEqual(held);
+      expect(kept).toEqual(omit(held, retiredState));
       expect(spores).toEqual([]);
       expect(tray).toBeNull();
       expect({ lastManager, managerVisits, managerDue, manager, mushroomCups, strangeFirst, rush, mode })
@@ -55,8 +55,8 @@ describe('Continue Pot: 0.18.0 saves', () => {
   it('continues reading for reading as 0.18.0 did', () => {
     for (const name of ['critical', 'dayEnd']) {
       const recorded = release.continuations[name];
-      const { readings } = continueFrom(createGame, release.checkpoints[name], recorded.length, Object.keys(recorded[0].random));
-      expect(readings).toEqual(release.continuations[name]);
+      const { readings } = continueFrom(createGame, release.checkpoints[name], recorded.length, Object.keys(recorded[0].random).filter((id) => !retiredStreams.includes(id)));
+      expect(readings).toEqual(recorded.map(tabletopReading));
     }
   });
 
@@ -112,10 +112,10 @@ describe('0.18.0 seeded pots', () => {
       for (let round = 1; round <= readings.length; round++) {
         withoutManager(game);
         killLast(game);
-        now.push(signature(game, Object.keys(readings[0].random)));
+        now.push(signature(game, Object.keys(readings[0].random).filter((id) => !retiredStreams.includes(id))));
         leave(game);
       }
-      expect(now.map(withoutTray)).toEqual(readings); // the Tea Tray only fills gaps (#14)
+      expect(now.map(withoutTray)).toEqual(readings.map(tabletopReading)); // the Tea Tray only fills gaps (#14)
       // …and every offer is now a real choice, where 0.18.0 had one card or none.
       for (const r of now) if (r.round % 2) expect(r.offer).toHaveLength(2);
     }
@@ -129,7 +129,7 @@ describe('0.18.0 seeded pots', () => {
       for (; round <= readings.length; round++) {
         killLast(game);
         if (game.state.managerDue) break;
-        expect(withoutTray(signature(game, Object.keys(readings[0].random)))).toEqual(readings[round - 1]);
+        expect(withoutTray(signature(game, Object.keys(readings[0].random).filter((id) => !retiredStreams.includes(id))))).toEqual(tabletopReading(readings[round - 1]));
         leave(game);
       }
       expect(round).toBe(10); // the Grind fell after cup 5, so Chapter 2's fifth cup is cup 10

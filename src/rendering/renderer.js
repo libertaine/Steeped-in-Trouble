@@ -13,19 +13,12 @@ import { spoonLane } from '../gameplay/player.js';
 import { havocInProgress } from '../gameplay/chocolate.js';
 import { grindInProgress } from '../gameplay/grind.js';
 import { TEAS, currentStageLength } from '../gameplay/teas.js';
-import { runInProgress } from '../gameplay/teaRun.js';
 import { createGrindPainter } from './grind.js';
 import { createManagerPainter } from './mycelium.js';
 import { managerInProgress } from '../gameplay/mycelium.js';
 import { createTeaPainter } from './tea.js';
-import { createRunPainter } from './teaRun.js';
-import { createPourPainter } from './dailyPour.js';
-import { pourInProgress } from '../gameplay/dailyPour.js';
-import { createBreakoutPainter } from './biscuitBreakout.js';
-import { breakoutInProgress } from '../gameplay/biscuitBreakout.js';
-import { createCrossingPainter } from './crossingStreet.js';
+import { createShortagePainter } from './shortage.js';
 import { createPorcelainPainter } from './porcelain.js';
-import { crossingInProgress } from '../gameplay/crossingStreet.js';
 
 const { width: W, height: H, centerX: CX, centerY: CY, rimRadius: OUTER } = CONFIG.arena;
 const { revealAt, lieRetractAt } = CONFIG.fortunes;
@@ -147,16 +140,13 @@ const OVERLAY_TEXT = {
  */
 export function createRenderer(canvas, { quality = 'high' } = {}) {
   const ctx = canvas.getContext('2d');
-  const newspaper = createPourPainter(ctx, { compact: () => canvas.clientWidth < 560 });
-  const biscuits = createBreakoutPainter(ctx, { compact: () => canvas.clientWidth < 560 });
-  const street = createCrossingPainter(ctx, { compact: () => canvas.clientWidth < 560 });
   let time = 0; // animation clock, independent of the simulation
   let gradients = null;
   const tea = createTeaPainter(ctx);
   const porcelain = createPorcelainPainter(ctx);
   const espresso = createGrindPainter(ctx, { circle, text, laneBeam, highQuality: () => renderer.quality === 'high' });
   const office = createManagerPainter(ctx, { circle, text, highQuality: () => renderer.quality === 'high' });
-  const errand = createRunPainter(ctx, { circle, text, compact: () => canvas.clientWidth < 560, highQuality: () => renderer.quality === 'high' });
+  const drawShortage = createShortagePainter(ctx, { circle, text });
   const aim = { lane: null, prev: null, fade: 1 }; // the highlighted lane, and the one fading out
 
   function createGradients() {
@@ -2178,35 +2168,8 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       gradients ??= createGradients();
       ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      const pour = pourInProgress(state);
-      if (pour) {
-        newspaper.draw(pour, state.phase === PHASE.PAUSED);
-        return;
-      }
-      const wall = breakoutInProgress(state);
-      if (wall) {
-        biscuits.draw(wall, state.phase === PHASE.PAUSED);
-        return;
-      }
-      const road = crossingInProgress(state);
-      if (road) {
-        street.draw(road, state.phase === PHASE.PAUSED);
-        return;
-      }
-      // Offered the crossing, the spoon is already at the curb, eyeing the traffic.
-      if (state.phase === PHASE.ARCADE_OFFER && state.interlude?.id === 'crossingStreet') {
-        street.drawPreview(time);
-        return;
-      }
-      // The Tea Run leaves the cup behind altogether.
-      const run = runInProgress(state);
-      if (run) {
-        trackAim(state, dt);
-        errand.drawRun(run, state, time, state.phase === PHASE.PAUSED);
-        return;
-      }
       // A uniform presentation camera gives the cup more room in the stage.
-      // Simulation coordinates, hitboxes, and the runner remain unchanged. UI is
+      // Simulation coordinates and hitboxes remain unchanged. UI is
       // drawn after restoring this transform so warnings and text stay in bounds.
       ctx.save();
       const active = [PHASE.PLAYING, PHASE.CHOCOLATE, PHASE.GRIND, PHASE.MANAGER].includes(
@@ -2298,7 +2261,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       if (state.phase === PHASE.GRIND) espresso.drawOverlay(grind, time);
       if (state.phase === PHASE.MANAGER) office.drawOverlay(manager, time);
       drawOverlay(state, fx);
-      if (state.phase === PHASE.SHORTAGE) errand.drawShortage(state.shortage, state, time);
+      if (state.phase === PHASE.SHORTAGE) drawShortage(state.shortage, state, time);
       if (state.phase === PHASE.CHOCOLATE) drawHavocOverlay(havoc);
       if (live) drawWhisper(fx.whisper);
       if (inPlay) drawDiscovery(fx.discovery);

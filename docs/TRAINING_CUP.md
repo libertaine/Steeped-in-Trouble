@@ -60,10 +60,8 @@ and new UI introduces no independent animation, RAF, or reduced-motion exception
 
 ## Isolation
 
-`createSessions` keeps training in its own slot, separate from both the pot and arcade
-practice. The session proxy redirects existing renderer, HUD and input calls to that
-disposable game. It does not give the tutorial an arcade-adventure identity or settle
-arcade records. Training has fresh state and private random streams, seed `0x7ea1c0`.
+`createSessions` keeps training in its own slot, separate from the main pot. The session proxy
+redirects renderer, HUD and input calls to that disposable game. Training has fresh state and private random streams, seed `0x7ea1c0`.
 Each exercise restarts its controlled-spawn stream at seed plus stage index. No main
 seed is requested. Exit drops the instance, including pending events and the controller.
 Replay constructs a fresh instance. Main-pot state/RNG and saved storage are retained.

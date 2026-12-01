@@ -45,7 +45,6 @@ function nextCup(game, { win = false } = {}) {
   due.phase = game.state.phase;
   due.milestone = game.state.grind?.milestone ?? false;
   finishBonus(game, { win });
-  game.chooseInterlude(false);
   game.chooseDay('keep');
   return due;
 }

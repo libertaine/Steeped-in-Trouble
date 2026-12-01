@@ -1,4 +1,4 @@
-import { checkpointRound } from './collection.js';
+import { checkpointRound } from './checkpoint.js';
 import { expect, openGame, test } from './fixtures.js';
 
 async function noOverflow(page) {

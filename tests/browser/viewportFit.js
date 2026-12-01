@@ -84,7 +84,7 @@ export function viewportFitTests() {
         await page.evaluate(() => {
           const g = window.__TEACUP__.game;
           Object.assign(g.state, { phase: 'reading', readingTime: 10, offer: null, grindDue: true,
-            havocDue: false, shortageDue: false, arcadeDue: null });
+            havocDue: false, shortageDue: false });
           g.primaryAction(); g.primaryAction();
           g.state.grind.attack = { kind: 'pressure', stage: 'warn', time: 0, length: 1.5,
             lanes: [0, 1, 2], pattern: 'wedge', milked: false, reach: 0 };
@@ -93,16 +93,6 @@ export function viewportFitTests() {
         await expect.poll(() => page.evaluate(() => window.__TEACUP__.game.state.pausedFrom)).toBe('grind');
         await fits(page);
         await page.screenshot({ path: info.outputPath('boss.png'), scale: 'css' });
-        for (const id of ['teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet']) {
-          await openGame(page, `&touch=easy&seed=42`);
-          await page.locator('#collectionBtn').click();
-          await page.locator(`[data-job="${id}"]`).click();
-          await page.waitForFunction((id) => window.__TEACUP__.game.practice === id, id);
-          await fits(page);
-          await page.evaluate(() => { const g = window.__TEACUP__.game; g.primaryAction(); g.pause(); });
-          await fits(page);
-          await page.screenshot({ path: info.outputPath(`${id}.png`), scale: 'css' });
-        }
         // Rotate/resize without altering simulation state.
         const before = await page.evaluate(() => JSON.stringify(window.__TEACUP__.game.state));
         await page.setViewportSize({ width: height, height: width });

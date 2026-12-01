@@ -2,22 +2,20 @@ import { expect } from './fixtures.js';
 import { expectChoiceClickable, expectChoiceText } from './choiceVisibility.js';
 
 /** Checkpoint the final cup, then let a real combat collision finish it. */
-export async function toDayReading(page, { round = 10, encounter = null } = {}) {
+export async function toDayReading(page, { round = 10, shortage = false } = {}) {
   // Deliberate Day choices belong to Chill; Arcade now advances automatically.
   await page.evaluate(() => window.__TEACUP__.game.setMode('chill'));
   await page.locator('#mainBtn').click();
-  await page.evaluate(([r, adventure]) => {
+  await page.evaluate(({ round: r, shortage }) => {
     const s = window.__TEACUP__.game.state;
     Object.assign(s, { round: r, heat: Math.min(14, r - 1), target: 26, kills: 25,
       progress: { chapter: 2, starts: [1, 6] }, grindAfter: null, lastGrind: r,
-      havocAfter: null, lastHavoc: r, shortageAfter: 1000, spawnTimer: Infinity, current: null });
-    s.arcade.after.dailyPour = adventure === 'dailyPour' ? r : r + 2;
-    s.arcade.after.biscuitBreakout = r + 9;
+      havocAfter: null, lastHavoc: r, shortageAfter: shortage ? r : 1000, spawnTimer: Infinity, current: null });
     s.modifiers = { ...s.modifiers, laneDrift: false };
     s.enemies = [{ kind: 'leaf', angle: s.angle, radius: 120, home: 40, speed: 0,
       wiggle: 0, shifted: true, size: 10, alpha: 1, backwash: 0 }];
     s.shots = [{ angle: s.angle, radius: 120, speed: 0, sugar: false, veer: 0, golden: false }];
-  }, [round, encounter]);
+  }, { round, shortage });
   await page.waitForFunction(() => window.__TEACUP__.game.state.phase === 'reading');
   await page.evaluate(() => {
     const { game } = window.__TEACUP__;

@@ -53,8 +53,8 @@ export function responsiveChoiceTests() {
             await expect(page.locator('#dayCompleted')).toContainText('Day 1 complete');
             await expect(page.locator('#dayCaption')).not.toBeEmpty();
           } else {
-            await expect(cards.locator('strong')).toHaveText(['Buy tea', 'Run to the store', 'Skip']);
-            await expect(cards.locator('small')).toHaveText(['20 Tea Cash of your 45', 'A quick dash to the shop', 'Carry on without']);
+            await expect(cards.locator('strong')).toHaveText(['Buy tea', 'Skip']);
+            await expect(cards.locator('small')).toHaveText(['20 Tea Cash of your 45', 'Carry on without']);
           }
           for (const part of await offer.locator('.offer-head strong, p, .errand-card kbd, .errand-card strong, .errand-card small').all()) {
             await expect(part).toBeVisible();
@@ -81,7 +81,7 @@ export function responsiveChoiceTests() {
           if (fonts === 'fallback' && touch === 'easy' && visibility === 'show') {
             await page.screenshot({ path: info.outputPath(`${phase}-${width}x${height}.png`), scale: 'css' });
           }
-          const choice = phase === 'day' ? (index % 2 ? 'keep' : 'fresh') : ['buy', 'run', 'skip'][(index + (visibility === 'hide' ? 1 : 0)) % 3];
+          const choice = phase === 'day' ? (index % 2 ? 'keep' : 'fresh') : ['buy', 'skip'][(index + (visibility === 'hide' ? 1 : 0)) % 2];
           const button = offer.locator(`[data-${phase === 'day' ? 'day' : 'errand'}="${choice}"]`);
           await expectChoiceClickable(button);
           if (info.project.name === 'mobile-chromium') await button.tap();

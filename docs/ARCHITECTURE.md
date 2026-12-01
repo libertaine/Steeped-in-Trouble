@@ -22,7 +22,7 @@ src/
 │   ├── state.js         phases and the plain-data state shape
 │   ├── random.js        seeded RNG (mulberry32)
 │   ├── checkpoint.js    versioned normal-round snapshots and strict validation
-│   ├── sessions.js      active instance routing, suspended pot, disposable practice
+│   ├── sessions.js      active instance routing, suspended pot, disposable Training Cup
 │   └── timing.js        requestAnimationFrame loop with clamped delta time
 ├── gameplay/            rules, as pure functions over state
 │   ├── arena.js         lanes, angles, polar → canvas mapping
@@ -38,11 +38,6 @@ src/
 │   ├── combos.js        unexpected brews: combinations that unlock new behaviour
 │   ├── chocolate.js     Hot Chocolate Havoc: the bonus round's schedule, marshmallows, flames, scoring
 │   ├── shortage.js      Tea Cash, shortage scheduling, and restock
-│   ├── teaRun.js        seeded runner course, actions, collisions, and settlement
-│   ├── arcadeInterludes.js small optional-mission registry, eligibility, scheduling, one-time rewards
-│   ├── dailyPour.js     independent paper route, fixed-step flights, delivery testing and settlement
-│   ├── biscuitBreakout.js seeded biscuit wall, fixed-step paddle and cube physics, results and settlement
-│   ├── crossingStreet.js seeded road and its fairness planner, fixed-step hops, swept collisions, settlement
 │   ├── autoSteam.js     pure decisions about firing at aligned targets
 │   ├── grind.js         The Daily Grind: the coffee boss's schedule, valve, attacks, scalds, rewards
 │   ├── upgrades.js      spoon upgrades: definitions, offers, stacking limits
@@ -54,25 +49,19 @@ src/
 │   ├── strange.js       Mushroom Tea's Strange Happenings: schedule, visual history, view data (no drawing)
 │   ├── ambient.js       decorative visitors: safe-region geometry, population, presentation policy, the ant colony and its painter
 │   ├── grind.js         draws the espresso machine and its attacks
-│   ├── dailyPour.js     draws the paper route
-│   ├── biscuitBreakout.js draws the tray, biscuits, spoon paddle, cube and the talking biscuit
-│   └── crossingStreet.js  draws the street, traffic, the spoon, the tea shop and the offer preview
-├── dev/                 development-only practice helpers (days.js, crossing.js, collection.js); removed from production
-├── storage/localProgress.js injected localStorage adapter: separate arcade records and pot checkpoint
+│   └── shortage.js     paints the shortage over the tabletop
+├── dev/                 development-only scenario helpers; removed from production
+├── storage/localProgress.js injected localStorage adapter: separate mode records and pot checkpoint
 ├── input/               controls.js wires input; gestures.js recognises touches; settings.js persists preferences
 ├── audio/
 │   ├── audio.js         optional synthesized sound effects; owns the AudioContext
 │   └── music.js         the adaptive procedural soundtrack
-└── ui/                  hud.js, presentation.js, collection.js: HUD, views/Tea Break, collection/save controls;
+└── ui/                  hud.js, presentation.js, pot.js: HUD, Tea Break, save controls;
                          ambient.js measures the stage and owns the decorative ambient canvas;
                          dayPalette.js tints the page ground for the in-game Day
 ```
 
 ## The one rule: simulation vs. presentation
-
-The Daily Pour adds `rendering/dailyPour.js` alongside the existing painters.
-It reads simulation state, including animation clocks, and never generates
-a route or chooses a delivery result.
 
 `core/` and `gameplay/` never touch the DOM, canvas, audio, `Math.random`, or
 the clock. They mutate a plain state object and push **events** describing
@@ -181,62 +170,16 @@ fresh milk and sugar. Its three scalds are its own; losing never touches the
 cups, and only a victory changes them (a Perfect Brew restores one, up to
 four). The Golden Spoon a victory awards starts with the next cup.
 
-## The Tea Shortage and Tea Run
+## Tea Shortage
 
-A reading also decides `shortageDue`: round 9 or later, in Chapter 2, and
-never alongside a milestone. After any upgrade choice,
-`continueFromReading()` enters `shortage` before a pending bonus or rematch.
-The Buy / Run / Skip choice opens after 1.2 seconds. Enter never chooses.
-Starting a shortage consumes its schedule; `scheduleNextShortage` advances
-`shortageAfter` to the next future target in 9 + 7n. Delays coalesce into one
-visit, never a queue. A new match resets the target to 9.
-
-Buy deducts Tea Cash and adds next-cup sugar; Skip changes neither.
-Run enters `teaRun`: `intro → run → finish → outro` on success, or
-`intro → run → outro` on failure. Only intro and active running can pause.
-`gameplay/teaRun.js` owns the course, plain runner state, jump/slide buffer,
-collisions, and one-time settlement. It uses its own seeded generator,
-independent of leaves, teas, fortunes, and bonus encounters. Both exits call
-`continueFromReading()` again, preserving pending encounters and fortunes.
-Restock uses `extraSugar`, consumed only by `startRound()`.
-
-`rendering/teaRun.js` paints a separate street scene. A 1.25× transform about
-the spoon's feet scales only the street, obstacles, pickups, and spoon.
-The progress bar and cards draw after restoring that transform; DOM pills
-show time, pickups, and stumbles. Compact cards depend on displayed canvas
-width, never on simulation coordinates. `ui/hud.js` sets `body[data-mode]`
-for the runner controls and phone HUD layout, including while paused.
-
-The Flying Spoon keeps all movement inside the existing runner. `updateRun`
-accumulates display deltas into 1/120-second ticks. A jump's analytic parabola
-uses `launchHeight`, the original impulse and gravity. Each fresh airborne
-Jump press draws from `runSim.rng` (the errand stream); failure sets `locked`
-until landing, consumes the press, and cannot become a queued ground jump.
-Slide/recovery buffering retains its original scope. The hitbox reads the
-same `spoonHeight` as the painter; passed obstacles cannot hit from behind.
-
-After course planning, one errand-stream draw chooses a hidden opportunity:
-orbit 1%, power 8%, bird 14%, otherwise none. `opportunity` only becomes an
-`encounter` after its configured altitude is reached. `encountered` prevents
-another event in that attempt. `state.aerialDiscoveries` records only found
-ids, emits `runDiscovery` on first discovery in a pot, and resets on restart.
-There are no persistent achievements or score bonuses.
-
-`encounter` is a substate of active running, so existing pause, Tea Break,
-visibility and input isolation continue to work. Only its presentation time
-advances during a detour: course clock, distance, timer, obstacles, pickups
-and stumble protection freeze. Returning retains the same course location;
-hazards overlapping or entering the reaction window are marked `bypassed`,
-without hit/pickup/reward settlement. The normal shop finish is still needed.
-
-The painter follows altitude above the ordinary jump envelope, without
-changing collision coordinates. `run.age` drives all runner animation and
-freezes with simulation. Bird, wire, smoke, Earth, satellite, teapot and
-reentry use canvas paths. Reduced motion suppresses the zap tint and smoke,
-wing flaps and space rotation. Short event sounds reuse the global sound
-toggle. A `?debug` Vite-development-only `previewAerial` helper is removed
-from production; automated production tests use the existing mutable state
-hook and explicit simulation steps, documented in `FLYING_SPOON_TESTING.md`.
+A reading schedules the shortage from cup 9 in Chapter 2, deferring to either
+chapter milestone. The choice follows any upgrade, before other retained
+encounters. The offer opens after 1.2 seconds. Buy (1) spends 20 Tea Cash to
+queue one capped Sugar for the next normal cup. Skip (3) continues for free.
+The next eligible cup follows the 9 + 7n schedule. The Canvas tin lives in
+`rendering/shortage.js`. The DOM choices, accessible text and mobile layout
+are owned by the HUD and presentation. Both decisions return through
+`continueFromReading()` to the next encounter, Day boundary or normal cup.
 
 ## Chapters and the milestone
 
@@ -293,9 +236,8 @@ generator derived from the same seed (`treats` and `brew` in
 `createGame()`), so neither changes the sequence the normal rounds see. The
 tea varieties draw from a fourth (`steep`), which advances by exactly two
 numbers per round start, so the teas come in the same order however the
-cups are played. Every later system that needs chance (the Tea Run, The
-Daily Pour, Biscuit Breakout, Crossing the Street, and the Golden Leaf) has
-its own salted generator too. Effects use `Math.random`, so changing
+cups are played. The Golden Leaf and Mycelium Manager also have independent
+salted generators. Effects use `Math.random`, so changing
 particles can never change gameplay. The ambient colony has its own private
 `createRandom()` instance (fixed only by `?debug&ambientSeed=`), shared with
 nothing else. The URL parameter `?seed=` sets the seed in the browser,
@@ -376,10 +318,9 @@ lost pointer capture, and (through the game's events) on pause and on a new
 match.
 
 Easy Touch recognises double-tap milk and long-press sugar on the canvas
-alone. In Hot Chocolate Havoc it instead holds flames; in the runner,
-Space/↑ and ↓ plus dedicated pads call jump and slide. `controls.update()`
+alone. In Hot Chocolate Havoc it holds flames. `controls.update()`
 runs before simulation to notice held gestures and changed phases.
-Pause, match start, shortage, run start, and run end reset held input and
+Pause, match start, shortages and other encounter transitions reset held input and
 gestures. Changing gesture mode also forgets unfinished touches.
 `input/settings.js` reads/writes guarded local storage; Easy Touch always
 normalises to Auto Steam on. The game preserves that setting between pots.
@@ -596,7 +537,7 @@ is missed, as before. Under `?tea=mushroom` every cup is a Mushroom Tea cup.
 only in `playing`, never while paused or `blocked` (menus, Tea Break, the
 title), and resets on `matchStart`/`roundStart`. `reading`, `gameover`,
 leaving `playing` for any phase but `paused`, or a different state object (a
-restored pot, a practice session) end whatever is happening, silently.
+restored pot, a Training Cup) end whatever is happening, silently.
 
 **Visual history.** During Mushroom Tea play it samples, at 20 Hz of play
 time, what is drawn: spoon angle, score, kills, a steam counter (from
@@ -682,118 +623,9 @@ turn, and `?strange=off` none. See
   and hardware limits. `PLAYWRIGHT_PORT` selects a separate local preview
   port when another server is already running.
 
-## Biscuit Breakout and Karma (0.13.0)
+## Karma
 
-`INTERLUDES` now lists `dailyPour` and `biscuitBreakout`, each with its own
-`CONFIG.arcade` rule; `createArcadeSchedule()` builds one due round per
-entry. `eligibleInterlude()` returns nothing if a shortage, boss or bonus is
-due or an offer was already made at this reading, and otherwise the
-eligible adventure with the earliest due round (ties in registry order), so
-neither can starve the other. `state.interlude.id` tells `chooseInterlude()`
-which mission to create, and the HUD (`ARCADE_OFFERS` in `ui/hud.js`) which
-words to put on the shared offer card.
-
-```text
-reading → [upgrade choice] → arcadeOffer → biscuitBreakout.intro → play → outro
-                                  │                                        │
-                                  └── skip ──→ continueFromReading ←───────┘
-```
-
-`gameplay/biscuitBreakout.js` owns the mission. Its generator is the game
-seed XOR `BREAKOUT_SALT` (`0xb15c0175`), used only by `planWall()` when the
-mission is created (tints, decorations, the talking biscuit), so playing it
-never changes teas, leaves, fortunes, bosses, the Tea Run or paper routes.
-`updateBreakout(sim, dt, input)` runs 120 Hz ticks from a carried
-accumulator, reading only `input.left` / `input.right`; `launchCube()` is a
-one-shot command. The cube is a square hitbox moved one axis at a time:
-after each axis it is reflected off rails, and pushed back out of the
-biscuit it overlaps most, which breaks. At top speed it moves under 5 units
-a tick against a 22-unit cube and 38-unit biscuits, so it cannot tunnel.
-The spoon catches only a falling cube whose bottom crosses its top edge in
-that tick, and sets the rebound angle from the contact offset, capped at
-`cube.maxAngle`; since reflections keep the angle, every rally stays within
-60° of vertical. `finish()` settles through `awardInterlude()`.
-
-The talking biscuit's remark is `biscuitRemark(m)`, derived from the
-mission clock, so it freezes with pauses. `rendering/biscuitBreakout.js`
-draws everything from mission state and the mission clock (crumbs scatter
-by a fixed hash of the biscuit id) and consumes no randomness. The HUD pills
-show time, biscuits and cubes; the canvas keeps a slim time bar and the
-speech bubble above the tray, clear of the cube and spoon.
-
-Input: `game.breakoutControls()` gives Space, ↑ and ↓ to the mission
-(`launchCube`, once per press, never on keyboard repeat) while the turning
-keys keep filling `held.left` / `held.right`. Touch adds a LEFT / LAUNCH /
-RIGHT row (`.controls-breakout`; the pads reuse `data-hold`, LAUNCH is
-`data-biscuit`). On `pourEnd` and `breakoutEnd`, `main.js` calls
-`controls.settle()`: holds are cleared, and a Space still down is ignored
-until released, so it cannot become steam in the next cup. Pause, Tea
-Break, blur and hidden pages freeze the mission like the Daily Pour.
-
-Karma is described under [Escaping leaves](#escaping-leaves); its fortune
-entry has `modifiers: { karma: true }`, a constant `weight()` of
-`CONFIG.karma.weight`, and no `matches()`. Its effects are `karmaBounce` and
-`karmaPuff` handlers in `rendering/effects.js` (fewer particles under
-reduced motion) drawn by `drawRebounds()`, plus a rim line and a ring on
-bounced leaves in `renderer.js`.
-
-Development-only helpers (inside `import.meta.env.DEV`, removed from
-production builds) are documented in
-[the testing guide](BISCUIT_BREAKOUT_TESTING.md).
-
-## Arcade Interludes and The Daily Pour (0.12.0)
-
-`gameplay/arcadeInterludes.js` is a small registry and scheduling helper,
-not a replacement phase engine. At each reading, after existing encounters
-are decided, `eligibleInterlude()` selects at most one eligible mission.
-Shortage, Havoc, and Grind flags postpone it to a later reading. An upgrade
-choice remains in the reading phase and must be resolved before continuing.
-The current mission's offer and gameplay are ordinary phases:
-
-```text
-reading → [upgrade choice] → arcadeOffer → dailyPour.intro → play → outro
-                                  │                              │
-                                  └── skip ──→ continueFromReading ←┘
-                                                   │
-                                     deferred encounter / next cup
-```
-
-`state.arcade.after` stores one due round per registered mission, not a
-queue. Offering consumes the opportunity (including a skip), records the
-normal round in `offeredAt`, and schedules the next opportunity 14 rounds
-later. `resetMatch()` clears all arcade state. Existing adventures retain
-their own phases and mechanics. `awardInterlude()` applies positive points
-and cash once, using the mission summary as the settlement guard.
-
-The paper RNG is seeded from the game's seed XOR `0xda11b007`; it never
-advances the normal, tea, boss, bonus, or Tea Run streams. `planRoute()`
-produces all house data before rendering. `updateDailyPour()` advances in
-120 Hz simulation ticks using a carried accumulator. Each paper locks its
-aim and world-space landing point at release. Arrival tests that point
-against a physical target's width and required aim; rendering draws the
-same trajectory endpoints. No homing or proximity-based instant rewards.
-
-The pedestrian is not mission state. `CONFIG.dailyPour.pedestrian` fixes a
-world x in the gap between houses 5 and 6 (clear of every seed's targets),
-and `pedestrianRemark(m)` derives the speech window from `m.clock` alone.
-No random draws, collisions, events or rewards are involved, so pausing,
-frame rate and backgrounding cannot change it, and seeded results are
-identical. `rendering/dailyPour.js` word-wraps the line with `measureText`,
-clamps the bubble inside the arena, and draws it under the bicycle, papers
-and HUD.
-
-Pausing saves `pausedFrom = dailyPour` and skips all simulation ticks.
-Input routes Up/Down/Space exclusively to aim/throw in this phase, ignores
-keyboard repeats, and resets at offer, intro, play, result and return
-boundaries. The existing blur/visibility handlers pause it; Tea Break
-blocks both input and simulation. The single responsive layout reuses the
-existing choice and control placement. No view preference is read or written;
-old `view` URL parameters are ignored. Compact's cup camera is permanent,
-while side-adventure text still adapts to the displayed canvas width.
-
-Coffee-cup collision and rendering share `CONFIG.teaRun.obstacles.coffeeCup.height`.
-The upper hitbox boundary is `clearance + height` (118 logical units), so
-aerial impulses can clear the cup and its decorative rope is non-solid.
+Karma remains a tabletop fortune. The first rim contact returns the leaf to the cup, and the next contact puffs it away. See the [Karma design notes](GAME_DESIGN.md#karma).
 
 ## Day transitions (0.14.0)
 
@@ -809,7 +641,7 @@ encounter increments Heat or global round. The next-normal-cup handoff is:
 
 ```text
 normal completion -> reading / next fortune -> upgrade (if due)
-  -> shortage / Tea Run -> hot chocolate -> coffee boss -> arcade offer / mission
+  -> shortage -> Hot Chocolate Havoc or boss encounter
   -> day (if pending) -> Fresh Brew / Keep -> next normal cup
 ```
 
@@ -870,144 +702,36 @@ as Day 1, and a unit test checks this.
 A change fades only if a `dayStart` event arrived since the last update and
 graphics are High. In that case `data-day-fade="on"` is set in the same style
 change, and `body[data-day-fade="on"]` transitions the four properties over
-0.8 s. Any other change snaps: a new pot, Continue, a practice pot (round 1)
+0.8 s. Any other change snaps: a new pot, Continue, a Training Cup (round 1)
 and its return, debug set-ups, and Low graphics. `prefers-reduced-motion:
 reduce` removes the transition in CSS, so live preference changes apply too.
 There is no animation loop, timer or input block, and the cup starts at once.
 The playfield, canvas, HUD, panels, buttons, overlays and the title dialog
 keep their own colours.
 
-## Crossing the Street (0.15.0)
+## Continue Pot and local records
 
-`INTERLUDES` gains `crossingStreet` with its own `CONFIG.arcade` rule; the
-scheduler itself is unchanged, and with three entries still offers the
-earliest-due adventure (ties in registry order), one per reading.
-`chooseInterlude(true)` creates the mission in the new `crossingStreet`
-phase:
+`createSessions()` routes the game facade to the pot or an isolated Training Cup.
+Dialogs discard elapsed simulation time. Session transitions release held
+input and require fresh presses when control returns to the table.
 
-```text
-reading → [upgrade choice] → arcadeOffer → crossingStreet.intro → play → outro
-                                  │                                       │
-                                  └── skip ──→ continueFromReading ←──────┘
-                                                   │
-                         deferred encounter / pending Day choice / next cup
-```
+`readLeaves()` emits a detached checkpoint after fortune and offer selection,
+encounter scheduling, Tea Cash and secret rewards. The reading shop can emit
+an updated checkpoint without counting another cup. The main pot writes it
+through `storage/localProgress.js`. Game over clears the pot key. Score,
+furthest cup, completed cups and play counts live in a separate mode record book.
 
-`gameplay/crossingStreet.js` owns the road, the spoon, hops, collisions,
-attempts, the clock and settlement, as plain data with no DOM or canvas.
-Its generator is the game seed XOR `CROSSING_SALT` (`0x0c2055ed`), used only
-by `planRoad()` when the mission is created, so playing or skipping it never
-changes teas, leaves, fortunes, bosses, the Tea Run, paper routes or biscuit
-walls (tested). After that nothing draws randomness.
+Schema 7 stores the validated settled reading, selected mode, pinned tea and
+six RNG cursors. It accepts saves through `migrateCheckpoint()`; earlier schema
+steps still initialize their historical additions. The final migration drops
+the retired jobs' empty transient fields, schedules, aerial discoveries and
+four RNG cursors. Pending ordinary encounters, Days, reading, rewards and
+inventory carry over. Migration stays in memory until a successful checkpoint
+write. [Historical job recovery and records](RETIRED_JOBS.md)
 
-`updateCrossing(sim, dt, walk)` runs 120 Hz ticks from a carried accumulator
-(non-finite or negative `dt` counts as none; one call is capped at 0.25 s).
-Each tick increments `m.ticks`, and every vehicle's position is the closed
-form `vehicleX(lane, v, ticks / 120)` on a loop from `-margin` to
-`-margin + span`, so traffic never drifts and frame rate cannot matter
-(30, 60, 120 and 240 Hz replay identically). The spoon's position is a cell
-plus an optional `hop` (`from`, `time`); `spoonPoint()` interpolates it, and
-the renderer draws at that same point. `struckBy()` compares the spoon's box
-with each vehicle's swept x-range over the tick (two ranges if it wrapped),
-and only in rows the box overlaps; boxes must overlap, not merely touch.
-
-Input is split into a fresh-press command and a held state.
-`game.hop(dir)` (only in `play`) sets the single-slot `m.pressed`, which is
-taken when the spoon is free; `walk = { up, down, left, right }` only
-continues the direction of the latest press, every `repeat` seconds. A
-held key never starts a hop on its own. `pause()` clears `m.pressed`; a
-bump or respawn clears both.
-
-Fairness is checked at creation: `planCrossing(lanes, t0)` is a
-breadth-first search over (step, cell), one move or wait every `repeat`
-seconds, where a cell is blocked for a step if any vehicle's swept range
-during it (padded by two ticks) comes within `fair.margin` of the spoon's
-box. Because the search is per cell and per step, one search is a fraction
-of a millisecond and checking a whole road about 3 ms. `fairRoad()` requires a route from the curb from every
-`fair.every` seconds up to `fair.until`; `planRoad()` redraws (from the same
-generator) until one is fair, with `gentleRoad()` as a never-yet-needed
-fallback. Tests replay planner routes through the real simulation, and
-`src/dev/crossing.js`'s `crossForMe()` uses it as an autopilot.
-
-`awardInterlude()` settles once at the result. `shopExchange(m)` derives
-the doorstep conversation from the outro clock, so it freezes with pauses.
-`rendering/crossingStreet.js` draws from mission state; its only
-randomness is a fixed, private preview road drawn behind the offer card
-(`drawPreview()`), from the renderer's own clock.
-
-`controls.js` gives the arrows and WASD exclusively to the street while
-`game.crossingControls()` is true (including when paused from it): a fresh
-keydown sets `walk[dir]` and calls `hop`; auto-repeat is ignored; every
-other key except Enter, P and R is swallowed, so Space, milk, sugar and
-turning do nothing. The touch pad (`.controls-crossing`, `data-walk`) does
-the same on `pointerdown`, releasing on up, cancel and lost capture.
-`held` is never written by the street. `crossingStart`, `crossingGo`,
-`crossingFinish` and `crossingEnd` reset input; on `crossingEnd`,
-`controls.settle(true)` additionally marks every key still physically down
-as stale, so neither a held Space nor a held arrow can steam or turn the
-spoon in the next cup until it is released and pressed again. The existing
-`settle()` used by the other adventures is unchanged.
-
-Development-only helpers (inside `import.meta.env.DEV`) are documented in
-[the testing guide](CROSSING_STREET_TESTING.md).
-
-## Arcade Collection and Continue Pot (0.16.0)
-
-`createGame({ seed, practice: id })` creates a new simulation and all eight
-new generators. It launches an existing adventure without running normal
-rounds or consuming the real pot's schedules. The usual Tea Run restock and
-`awardInterlude()` execute only against this disposable state. A settled
-practice instance cannot continue into a normal cup; replay creates another
-instance. The adventure engines, fixed steps, input and rewards are unchanged.
-
-`createSessions()` retains the main game object while the collection blocks
-its updates. The current RAF delta is discarded while a menu is open; no
-simulation time accumulates for return. The stable game facade dispatches
-input to the current instance. Its `update` method retains normal instance
-semantics so the existing deterministic browser harness can freeze the clock.
-Transitions call `controls.settle(true)`; keys pressed while menus block
-input are also quarantined until keyup. Native buttons retain keyboard focus,
-and auto-repeat cannot activate collection or confirmation buttons twice.
-
-`readLeaves()` emits a detached `checkpoint` **after** fortune and offer
-selection, all encounter scheduling, Tea Cash, secrets and secret rewards.
-Only the main session's checkpoint events can write the pot key. The reading
-animation may advance before the event is drained, so storage uses the event's
-snapshot, never the then-current live state. Capturing does not draw RNG.
-Game over clears the key; practice settlement writes only the record key.
-
-The schema-1 checkpoint contains the entire validated plain logical state,
-`pinnedTea`, and `{ seed, state }` for normal combat/fortunes, tea varieties,
-chocolate, boss, Tea Run, Daily Pour, Biscuit Breakout and Crossing the Street.
-Mulberry32's algorithm and initial seeded sequence are unchanged.
-`createRandom(seed, cursor)` restores without drawing; `exportState()` reads
-without drawing. `createGame({ checkpoint })` validates, constructs fresh
-closures and copies logical state without resetMatch/startRound or events.
-No DOM, renderer, audio, pending browser callback or event queue is serialized.
-
-Only a completed-round `reading` with empty transient fields and consistent
-choices, identifiers, finite numeric values, chapter and Day state is
-accepted. `migrateCheckpoint()` is the explicit migration entry point (schema 2
-since 0.17.0; see below). Changes to the state shape require a
-save-schema decision rather than silently accepting partial state. Settings
-are still independent browser preferences and the current Auto Steam setting
-is applied when a saved pot is activated.
-
-`storage/localProgress.js` accepts an injected Storage-like object. It catches
-reads, parsing, quota failures and removals independently for each key. It
-never calls `clear()`. Failed record writes still keep session records in
-memory and show a small notice. Failed checkpoint writes retain the last
-saved checkpoint. A failed clear reports the error and retains the old save;
-a confirmed new pot can still be played. If storage stays inaccessible, the
-previous disk checkpoint may remain on the next visit. No frame writes occur.
-
-Records use the adventure summary's total `points`, not main-pot score.
-Completions are deduplicated by practice-instance identity with a WeakSet.
-Tea Run records success/failure but has no invented perfect result; the other
-three persist their existing `perfect` flag. New personal best requires
-strictly greater points, so ties and an initial zero are not improvements.
-See [the testing guide](ARCADE_COLLECTION_TESTING.md) for commands, limitations
-and the human playtesting checklist.
+Storage access, parsing and quota errors are isolated. A failed pot write or
+clear retains the last usable checkpoint and reports the error. A confirmed
+new pot can still play. The accessor never calls `localStorage.clear()`.
 
 ## The Cup Remembers (0.17.0)
 
@@ -1124,7 +848,7 @@ route to it while it fights.
   random numbers; `managerRematchDue()` draws from the Manager's stream,
   only in Chapter 3. `readLeaves()` settles one boss a reading: the
   Manager's milestone, else the Grind, else a Manager rematch. The
-  milestone also holds off the hot chocolate, shortages and interludes.
+  milestone also holds off Hot Chocolate Havoc and shortages.
 - `rendering/mycelium.js` draws it (`createManagerPainter()`), and
   `effects.js`, `hud.js`, `resources.js`, `audio.js` and `music.js` follow
   the Grind's patterns. `src/dev/manager.js` provides the dev-only entry
@@ -1162,7 +886,7 @@ a sugar cube. It is presentation only:
 `ui/ambient.js` only receives read-only scene policy (phase, offer, final-reading
 readiness and a round/fortune/tea identity), the modal `blocked` flags and
 `strange.holding`. Text mischief passively observes engagement; it never
-intercepts input or adds a timer/animation frame. `main.js` steps it after `collectionUI.update()`
+intercepts input or adds a timer/animation frame. `main.js` steps it after `potUI.update()`
 and disposes it from `stop()`.
 
 **Safe geometry.** Layout is measured only when dirty: a ResizeObserver on
@@ -1639,7 +1363,7 @@ occupied port 4191 failed before startup; review used port 4195.
 | --- | --- |
 | Ready, playing, or a reading with no offer | `run` |
 | Paused cup, rewind hold, window blurred, tab hidden | `frozen`: drawn standing still, no clock advance |
-| Title, instructions, Tea Break, collection open | `hidden`: nothing drawn, its place kept |
+| Title, instructions, Tea Break, confirmation open | `hidden`: nothing drawn, its place kept |
 | Reading with an upgrade offer; any other phase (decisions, adventures, bosses, game over) | `off`: retired at once |
 | `prefers-reduced-motion: reduce`, including a live change | `off` |
 

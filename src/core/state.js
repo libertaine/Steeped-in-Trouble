@@ -2,7 +2,6 @@ import { CONFIG } from '../config.js';
 import { modifiersFor } from '../gameplay/fortunes.js';
 import { createProgress } from '../gameplay/progress.js';
 import { createSpoon } from '../gameplay/upgrades.js';
-import { createArcadeSchedule } from '../gameplay/arcadeInterludes.js';
 import { createPorcelain } from '../gameplay/porcelain.js';
 
 /** Game phases. See docs/ARCHITECTURE.md for the transition diagram. */
@@ -15,12 +14,7 @@ export const PHASE = Object.freeze({
   CHOCOLATE: 'chocolate', // Hot Chocolate Havoc, between a reading and the next cup
   GRIND: 'grind', // The Daily Grind, the coffee boss, likewise between rounds
   MANAGER: 'manager', // The Mycelium Manager, Chapter 2's boss, likewise between rounds
-  SHORTAGE: 'shortage', // The Tea Shortage: buy, run, or skip, after a reading
-  TEA_RUN: 'teaRun', // The Tea Run, the side-scrolling errand to the shop
-  ARCADE_OFFER: 'arcadeOffer',
-  DAILY_POUR: 'dailyPour',
-  BISCUIT_BREAKOUT: 'biscuitBreakout',
-  CROSSING_STREET: 'crossingStreet',
+  SHORTAGE: 'shortage', // The Tea Shortage: buy or skip, after a reading
   GAME_OVER: 'gameover',
 });
 
@@ -122,19 +116,11 @@ export function createInitialState(mode = CONFIG.defaultMode) {
     mushroomCups: 0, // Mushroom Tea cups brewed this pot
     strangeFirst: 0, // the Mushroom Tea cup (1-based) whose Strange Happening was the pot's first, or 0
 
-    // The Tea Shortage and the Tea Run (gameplay/shortage.js, gameplay/teaRun.js).
+    // The Tea Shortage (gameplay/shortage.js).
     teaCash: 0, // pocket money for this pot; never part of the score
     shortageAfter: CONFIG.shortage.firstAfter, // the round the next shortage may follow, or null
-    aerialDiscoveries: [], // encountered this pot; never an undiscovered checklist
     shortageDue: false, // decided at each reading: a shortage before the next cup?
     shortage: null, // the announcement in progress: { time }
-    run: null, // the errand in progress; see createRun()
-    arcade: createArcadeSchedule(),
-    arcadeDue: null, // mission id decided once at the reading
-    interlude: null, // optional offer: { id }
-    dailyPour: null,
-    biscuitBreakout: null, // see gameplay/biscuitBreakout.js
-    crossingStreet: null, // see gameplay/crossingStreet.js
 
     // A setting rather than play, so it is kept from pot to pot: fire at whatever lines up with the spoon.
     autoSteam: false,

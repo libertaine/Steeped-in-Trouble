@@ -21,14 +21,7 @@
 // wander, currentWarn, currentFlow, currentEnd, and Mushroom Tea's puffWarn, spores,
 // sprout (roundStart also names the tea,
 // whether it has just come on tap, and the chapter, and whether this cup opens it);
-// and for The Tea Shortage: shortage, teaBought, shortageSkipped, and in the
-// Tea Run: runStart, runGo, runJump, runSlide, runLand, runHit, runPickup,
-// runFinish, runFail, runEnd; Arcade Interludes: arcadeOffer, arcadeSkipped, and
-// The Daily Pour's pour* and paper* events, and Biscuit Breakout's breakoutStart,
-// breakoutGo, cubeLaunch, cubeWall, cubePaddle, biscuitBreak, biscuitTalk,
-// cubeLost, breakoutFinish, breakoutEnd; Crossing the Street's crossingStart,
-// crossingGo, crossingHop, crossingLane, crossingHit, crossingRespawn, crossingWhoosh,
-// crossingFinish, crossingEnd; under Karma: karmaBounce, karmaPuff;
+// shortage, teaBought, shortageSkipped; under Karma: karmaBounce, karmaPuff;
 // and for Days: dayEnd, dayStart.
 
 import { CONFIG } from '../config.js';
@@ -58,15 +51,6 @@ import {
 } from '../gameplay/mycelium.js';
 import { autoSteamWanted, autoSteamWantedInGrind, autoSteamWantedInManager } from '../gameplay/autoSteam.js';
 import { ERRANDS, buyTea, earnTeaCash, scheduleNextShortage, shortageDue } from '../gameplay/shortage.js';
-import { createRun, press, startRunning, updateRun } from '../gameplay/teaRun.js';
-import { consumeInterlude, createArcadeSchedule, eligibleInterlude } from '../gameplay/arcadeInterludes.js';
-import { aimPour, createDailyPour, startPour, throwPaper, updateDailyPour } from '../gameplay/dailyPour.js';
-import {
-  BREAKOUT_SALT, createBreakout, launchCube, startBreakout, updateBreakout,
-} from '../gameplay/biscuitBreakout.js';
-import {
-  CROSSING_SALT, createCrossing, pressHop, startCrossing, updateCrossing,
-} from '../gameplay/crossingStreet.js';
 import { advanceEnemy, hasEscaped, updateSpawning, washBack } from '../gameplay/enemies.js';
 import { releaseSpores, sproutPuffball, updateSpores } from '../gameplay/mushroom.js';
 import { UPGRADES, applyUpgrade, createSpoon, drawOffer, offerDue, strainerCapacity } from '../gameplay/upgrades.js';
@@ -97,20 +81,16 @@ export const restockOpen = (state) => state.phase === PHASE.READING && state.rea
 const NO_INPUT = Object.freeze({ left: false, right: false, fire: false });
 
 /**
- * @param {{ seed?: number, random?: ReturnType<typeof createRandom>, tea?: string, checkpoint?: object, practice?: string, training?: object }} [options]
+ * @param {{ seed?: number, random?: ReturnType<typeof createRandom>, tea?: string, checkpoint?: object, training?: object }} [options]
  *   Pass a seed (or a generator) to reproduce an exact gameplay sequence.
  *   Pass a tea id (see TEAS) to brew only that variety, every cup, as if it
  *   had been on tap from the first; the chapters run as usual around it.
  */
-export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, practice = null, training = null, mode = CONFIG.defaultMode } = {}) {
+export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, training = null, mode = CONFIG.defaultMode } = {}) {
   // Older saves are migrated (and validated) first; the caller's copy is never changed.
   const checkpoint = saved ? migrateCheckpoint(saved) : null;
   if (saved && !checkpoint) throw new TypeError('Invalid pot checkpoint');
-  if (practice && !['teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet'].includes(practice)) {
-    throw new TypeError('Unknown practice adventure');
-  }
-  if (practice && checkpoint) throw new TypeError('Practice cannot restore a pot');
-  if (training && (practice || saved || random)) throw new TypeError('Training requires a fresh isolated game');
+  if (training && (saved || random)) throw new TypeError('Training requires a fresh isolated game');
   const restoreRandom = (id, fallback) => checkpoint
     ? createRandom(checkpoint.random[id].seed, checkpoint.random[id].state) : fallback();
   const rng = restoreRandom('normal', () => random ?? createRandom(seed));
@@ -128,15 +108,6 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
   const grindSim = { state, rng: brew, emit };
   // And the tea varieties, so the cups are steeped in the same order however they are played.
   const steep = restoreRandom('tea', () => createRandom(toSeed(rng.seed ?? 0) ^ 0x7ea7ea));
-  // And the Tea Run, so the errand never changes the teas, fortunes, or leaves that follow it.
-  const errand = restoreRandom('teaRun', () => createRandom(toSeed(rng.seed ?? 0) ^ 0x5b007e));
-  const runSim = { state, rng: errand, emit };
-  const papers = restoreRandom('dailyPour', () => createRandom(toSeed(rng.seed ?? 0) ^ 0xda11b007));
-  const pourSim = { state, rng: papers, emit };
-  const crumbs = restoreRandom('biscuitBreakout', () => createRandom(toSeed(rng.seed ?? 0) ^ BREAKOUT_SALT));
-  const breakoutSim = { state, rng: crumbs, emit };
-  const traffic = restoreRandom('crossingStreet', () => createRandom(toSeed(rng.seed ?? 0) ^ CROSSING_SALT));
-  const crossingSim = { state, rng: traffic, emit };
   // And the Golden Leaf, so a chance to mend the cup never moves anything else.
   const gilt = restoreRandom('goldenLeaf', () => createRandom(toSeed(rng.seed ?? 0) ^ GOLDEN_LEAF_SALT));
   const leafSim = { state, rng: gilt, emit };
@@ -146,18 +117,14 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
   const pinnedTea = checkpoint ? checkpoint.pinnedTea
     : typeof onlyTea === 'string' && Object.hasOwn(TEAS, onlyTea) ? onlyTea : null;
   const randomStreams = { normal: rng, chocolate: treats, boss: brew, tea: steep,
-    teaRun: errand, dailyPour: papers, biscuitBreakout: crumbs, crossingStreet: traffic, goldenLeaf: gilt, manager: office };
-  const exportCheckpoint = () => practice || training ? null : captureCheckpoint(state, randomStreams, pinnedTea);
+    goldenLeaf: gilt, manager: office };
+  const exportCheckpoint = () => training ? null : captureCheckpoint(state, randomStreams, pinnedTea);
   const playing = () => state.phase === PHASE.PLAYING;
   const chocolate = (stage) => state.phase === PHASE.CHOCOLATE && (!stage || state.chocolate.stage === stage);
   const grinding = (stage) => state.phase === PHASE.GRIND && (!stage || state.grind.stage === stage);
   const managing = (stage) => state.phase === PHASE.MANAGER && (!stage || state.manager.stage === stage);
   const bossFight = () => grinding('fight') || managing('fight');
   const bossSim = () => (managing() ? managerSim : grindSim);
-  const running = (stage) => state.phase === PHASE.TEA_RUN && (!stage || state.run.stage === stage);
-  const pouring = (stage) => state.phase === PHASE.DAILY_POUR && (!stage || state.dailyPour.stage === stage);
-  const breaking = (stage) => state.phase === PHASE.BISCUIT_BREAKOUT && (!stage || state.biscuitBreakout.stage === stage);
-  const crossing = (stage) => state.phase === PHASE.CROSSING_STREET && (!stage || state.crossingStreet.stage === stage);
   const offerOpen = () => state.phase === PHASE.READING && !!state.offer && state.readingTime >= readingReadyAt(state);
   const errandOpen = () => state.phase === PHASE.SHORTAGE && state.shortage.time >= CONFIG.shortage.chooseAt;
   const supplyShopOpen = () => restockOpen(state);
@@ -267,16 +234,8 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
     state.strangeFirst = 0;
     state.teaCash = 0;
     state.shortageAfter = CONFIG.shortage.firstAfter;
-    state.aerialDiscoveries = [];
     state.shortageDue = false;
     state.shortage = null;
-    state.run = null;
-    state.arcade = createArcadeSchedule();
-    state.arcadeDue = null;
-    state.interlude = null;
-    state.dailyPour = null;
-    state.biscuitBreakout = null;
-    state.crossingStreet = null;
     emit('matchStart');
     startRound();
   }
@@ -303,7 +262,6 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
     // Upgrades running short? The Tea Tray fills the gaps, knowing what follows this reading.
     state.offer = offering ? fillFromTray(state, upgrades) : null;
     state.shortageDue = shortageDue(state); // never alongside a milestone boss
-    state.arcadeDue = eligibleInterlude(state);
     earnTeaCash(state, CONFIG.teaCash.round);
     emit('reading', { fortune: state.nextFortune, offer: state.offer });
     state.secrets = findSecrets(state.roundStats);
@@ -313,7 +271,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
     }
     // All rewards, offers, fortunes and schedules are now final. Event data is
     // a detached snapshot, not a reference that input can change before storage.
-    if (!practice) emit('checkpoint', { checkpoint: exportCheckpoint(), cupCompleted: true });
+    if (!training) emit('checkpoint', { checkpoint: exportCheckpoint(), cupCompleted: true });
   }
 
   function brewNextCup(fresh = false) {
@@ -333,13 +291,6 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
     else if (state.havocDue) startHavoc();
     else if (state.grindDue) startGrind();
     else if (state.managerDue) startManager();
-    else if (state.arcadeDue) {
-      const id = state.arcadeDue;
-      consumeInterlude(state, id);
-      state.interlude = { id };
-      state.phase = PHASE.ARCADE_OFFER;
-      emit('arcadeOffer', { id });
-    }
     else if (state.dayPending) {
       state.phase = PHASE.DAY;
       emit('dayEnd', { day: dayOf(state.round) });
@@ -357,63 +308,6 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
     return true;
   }
 
-  function chooseInterlude(accept) {
-    if (state.phase !== PHASE.ARCADE_OFFER || typeof accept !== 'boolean') return false;
-    const id = state.interlude?.id ?? 'dailyPour';
-    state.interlude = null;
-    if (!accept) {
-      emit('arcadeSkipped', { id });
-      continueFromReading();
-      return true;
-    }
-    if (id === 'biscuitBreakout') {
-      state.biscuitBreakout = createBreakout(crumbs);
-      state.phase = PHASE.BISCUIT_BREAKOUT;
-      emit('breakoutStart', { biscuits: state.biscuitBreakout.total });
-      return true;
-    }
-    if (id === 'crossingStreet') {
-      state.crossingStreet = createCrossing(traffic);
-      state.phase = PHASE.CROSSING_STREET;
-      emit('crossingStart', { lanes: state.crossingStreet.lanes.length });
-      return true;
-    }
-    state.dailyPour = createDailyPour(papers);
-    state.phase = PHASE.DAILY_POUR;
-    emit('pourStart');
-    return true;
-  }
-
-  function beginBreakout() {
-    if (startBreakout(state.biscuitBreakout)) emit('breakoutGo');
-  }
-
-  function leaveBreakout() {
-    state.biscuitBreakout = null;
-    emit('breakoutEnd');
-    continueFromReading();
-  }
-
-  function beginCrossing() {
-    if (startCrossing(state.crossingStreet)) emit('crossingGo');
-  }
-
-  function leaveCrossing() {
-    state.crossingStreet = null;
-    emit('crossingEnd');
-    continueFromReading();
-  }
-
-  function beginPour() {
-    if (startPour(state.dailyPour)) emit('pourGo');
-  }
-
-  function leavePour() {
-    state.dailyPour = null;
-    emit('pourEnd');
-    continueFromReading();
-  }
-
   /**
    * The Tea Shortage: the reading's fortune, the spoon, the chapter, and any
    * bonus round still to come all wait while the player decides.
@@ -429,27 +323,6 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
 
   function leaveShortage() {
     state.shortage = null;
-    continueFromReading();
-  }
-
-  /** The Tea Run. Like the bonus rounds it leaves the cups, the spoon, and the next fortune alone. */
-  function startRun() {
-    state.phase = PHASE.TEA_RUN;
-    state.shortage = null;
-    clearField();
-    state.run = createRun(errand);
-    emit('runStart', { obstacles: state.run.obstacles.length });
-  }
-
-  function beginRunning() {
-    startRunning(state.run);
-    emit('runGo', {});
-  }
-
-  function leaveRun() {
-    const { result } = state.run;
-    state.run = null;
-    emit('runEnd', { result });
     continueFromReading();
   }
 
@@ -803,10 +676,8 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
    * Advance the simulation by dt seconds.
    * @param {number} dt
    * @param {{ left: boolean, right: boolean, fire: boolean }} input held controls
-   * @param {{ up: boolean, down: boolean, left: boolean, right: boolean }} [walk]
-   *   held directions, read only by Crossing the Street
    */
-  function update(dt, input = NO_INPUT, walk = undefined) {
+  function update(dt, input = NO_INPUT) {
     if (state.phase === PHASE.READING) {
       const before = state.readingTime;
       state.readingTime += dt;
@@ -829,22 +700,6 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
     }
     if (state.phase === PHASE.SHORTAGE) {
       state.shortage.time += dt;
-      return;
-    }
-    if (state.phase === PHASE.TEA_RUN) {
-      updateRun(runSim, dt);
-      return;
-    }
-    if (pouring()) {
-      updateDailyPour(pourSim, dt);
-      return;
-    }
-    if (breaking()) {
-      updateBreakout(breakoutSim, dt, input);
-      return;
-    }
-    if (crossing()) {
-      updateCrossing(crossingSim, dt, walk);
       return;
     }
     if (!playing()) return;
@@ -877,9 +732,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
 
   function pause() {
     if (!playing() && !chocolate('intro') && !chocolate('play') && !grinding('intro') && !grinding('fight')
-      && !managing('intro') && !managing('fight') && !running('intro') && !running('run') && !pouring() && !breaking() && !crossing()) return;
-    // A press waiting for the spoon to land is forgotten: resuming never hops by itself.
-    if (crossing()) state.crossingStreet.pressed = null;
+      && !managing('intro') && !managing('fight')) return;
     state.pausedFrom = state.phase;
     state.phase = PHASE.PAUSED;
     emit('paused');
@@ -893,9 +746,6 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
 
   /** The main button: start, pause/resume, or brew the next cup. */
   function primaryAction() {
-    // Practice results stay in their own instance until the collection chooses
-    // a retry or exits. Ordinary settlement still runs, only on this state.
-    if (practice && practiceMission()?.summary && state.phase !== PHASE.PAUSED) return;
     switch (state.phase) {
       case PHASE.READY:
       case PHASE.GAME_OVER:
@@ -919,26 +769,6 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
         else if (managing('fight')) pause();
         else if (state.manager.time >= CONFIG.grind.outroMin) leaveManager();
         break;
-      case PHASE.TEA_RUN:
-        if (running('intro')) beginRunning(); // skip the announcement
-        else if (running('run')) pause();
-        else if (running('outro') && state.run.time >= CONFIG.teaRun.outroMin) leaveRun();
-        break;
-      case PHASE.DAILY_POUR:
-        if (pouring('intro')) beginPour();
-        else if (pouring('play')) pause();
-        else if (state.dailyPour.time >= CONFIG.dailyPour.outroMin) leavePour();
-        break;
-      case PHASE.BISCUIT_BREAKOUT:
-        if (breaking('intro')) beginBreakout();
-        else if (breaking('play')) pause();
-        else if (state.biscuitBreakout.time >= CONFIG.biscuitBreakout.outroMin) leaveBreakout();
-        break;
-      case PHASE.CROSSING_STREET:
-        if (crossing('intro')) beginCrossing();
-        else if (crossing('play')) pause();
-        else if (state.crossingStreet.time >= CONFIG.crossingStreet.outroMin) leaveCrossing();
-        break;
       case PHASE.PLAYING:
         pause();
         break;
@@ -948,26 +778,14 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
     }
   }
 
-  function practiceMission() {
-    return practice ? state[practice === 'teaRun' ? 'run' : practice] : null;
-  }
-
   if (checkpoint) Object.assign(state, structuredClone(checkpoint.state));
   if (!modeConfig(state).autoSteamAllowed) state.autoSteam = false;
   if (training) training.init(sim);
-  if (practice === 'teaRun') startRun();
-  else if (practice) {
-    state.phase = PHASE.ARCADE_OFFER;
-    state.interlude = { id: practice };
-    chooseInterlude(true);
-  }
 
   return {
     state,
     seed: rng.seed,
-    practice,
     training,
-    practiceMission,
     exportCheckpoint,
     exportRandom: () => Object.fromEntries(Object.entries(randomStreams).map(([id, stream]) =>
       [id, stream.exportState?.() ?? null])),
@@ -981,10 +799,8 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
     confirm() {
       if (state.phase === PHASE.READING
         && state.readingTime < readingReadyAt(state)) return true;
-      if (![PHASE.READY, PHASE.READING, PHASE.GAME_OVER, PHASE.CHOCOLATE, PHASE.GRIND, PHASE.MANAGER, PHASE.TEA_RUN, PHASE.DAILY_POUR,
-        PHASE.BISCUIT_BREAKOUT, PHASE.CROSSING_STREET].includes(state.phase)) return false;
-      if (pouring('play') || breaking('play') || crossing('play')) return false;
-      if (state.offer || chocolate('play') || bossFight() || running('run') || running('finish')) return false;
+      if (![PHASE.READY, PHASE.READING, PHASE.GAME_OVER, PHASE.CHOCOLATE, PHASE.GRIND, PHASE.MANAGER].includes(state.phase)) return false;
+      if (state.offer || chocolate('play') || bossFight()) return false;
       primaryAction();
       return true;
     },
@@ -998,44 +814,18 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
     buySupply(kind) {
       if (!supplyShopOpen()) return false;
       const bought = buySupply(sim, kind);
-      if (bought && state.phase === PHASE.READING && !practice) {
+      if (bought && !training) {
         emit('checkpoint', { checkpoint: exportCheckpoint(), cupCompleted: false });
       }
       return bought;
     },
-    chooseInterlude,
     chooseDay,
-    aimPaper: (aim) => pouring('play') && aimPour(state.dailyPour, aim),
-    throwPaper: () => pouring('play') && throwPaper(pourSim),
-    /** Used by input to give these keys exclusively to this mission, even while paused. */
-    paperControls: () => pouring() || (state.phase === PHASE.PAUSED && state.pausedFrom === PHASE.DAILY_POUR),
     /**
-     * Biscuit Breakout: Space (or LAUNCH) sends the waiting cube up; before
-     * play it starts the mission, like JUMP before the Tea Run. Never in the outro.
-     */
-    launchCube() {
-      if (breaking('intro')) {
-        beginBreakout();
-        return true;
-      }
-      return breaking('play') && launchCube(breakoutSim);
-    },
-    /** Used by input to keep Space for the spoon paddle, even while paused. */
-    breakoutControls: () => breaking() || (state.phase === PHASE.PAUSED && state.pausedFrom === PHASE.BISCUIT_BREAKOUT),
-    /** Crossing the Street: a fresh press of a direction hops the spoon one square. Only during play. */
-    hop: (dir) => crossing('play') && pressHop(state.crossingStreet, dir),
-    /** Used by input to give the arrows, WASD and Space to the street alone, even while paused. */
-    crossingControls: () => crossing() || (state.phase === PHASE.PAUSED && state.pausedFrom === PHASE.CROSSING_STREET),
-    /**
-     * Answer the Tea Shortage: 'buy' (if the Tea Cash runs to it), 'run', or
+     * Answer the Tea Shortage: 'buy' (if the Tea Cash runs to it) or
      * 'skip'. Returns true if the choice was taken.
      */
     chooseErrand(choice) {
-      if (!errandOpen() || !ERRANDS.includes(choice)) return false;
-      if (choice === 'run') {
-        startRun();
-        return true;
-      }
+      if (!errandOpen() || !Object.values(ERRANDS).includes(choice)) return false;
       if (choice === 'buy') {
         if (!buyTea(state)) return false;
         emit('teaBought', { cash: state.teaCash, sugar: CONFIG.shortage.restockSugar });
@@ -1045,20 +835,6 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
       leaveShortage();
       return true;
     },
-    /**
-     * In the Tea Run: jump (Space / ↑, or JUMP). Before the run it starts it,
-     * and after it, once the result has been seen, it heads home.
-     */
-    jump() {
-      if (running('intro') || running('outro')) {
-        const before = state.run;
-        primaryAction();
-        return state.run !== before || running('run');
-      }
-      return running('run') && press(runSim, 'jump');
-    },
-    /** In the Tea Run: slide (↓, or SLIDE). */
-    slide: () => running('run') && press(runSim, 'slide'),
     /** Turn Auto Steam on or off; it lasts from pot to pot in Chill Mode. Disabled in Arcade Mode. */
     setAutoSteam(on) {
       if (!modeConfig(state).autoSteamAllowed) {
@@ -1115,12 +891,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, prac
     },
     /** P: pause or resume during a round. Returns true if handled. */
     togglePause() {
-      if (pouring() || breaking() || crossing()) {
-        pause();
-        return true;
-      }
-      if (state.phase !== PHASE.PLAYING && state.phase !== PHASE.PAUSED && !chocolate('play') && !bossFight()
-        && !running('run')) return false;
+      if (state.phase !== PHASE.PLAYING && state.phase !== PHASE.PAUSED && !chocolate('play') && !bossFight()) return false;
       primaryAction();
       return true;
     },

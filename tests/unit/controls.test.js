@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readingReadyAt } from '../../src/core/game.js';
 import { createRandom } from '../../src/core/random.js';
 import { createHavoc } from '../../src/gameplay/chocolate.js';
@@ -17,21 +17,6 @@ function fakePage() {
 const press = (win, code) => win.dispatchEvent(Object.assign(new Event('keydown'), { code }));
 
 describe('keyboard controls', () => {
-  it('gives the paper route exclusive aim/throw keys and ignores throw auto-repeat', () => {
-    const { win, doc } = fakePage();
-    const commands = Object.fromEntries(['fire', 'milk', 'sugar', 'jump', 'slide', 'throwPaper', 'aimPaper', 'pause', 'togglePause'].map((key) => [key, vi.fn()]));
-    commands.paperControls = () => true;
-    const controls = createControls({ doc, commands });
-    press(win, 'ArrowUp'); press(win, 'ArrowDown'); press(win, 'Space');
-    for (let i = 0; i < 5; i++) win.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Space', repeat: true }));
-    expect(commands.aimPaper.mock.calls).toEqual([['far'], ['near']]);
-    expect(commands.throwPaper).toHaveBeenCalledTimes(1);
-    for (const action of ['fire', 'milk', 'sugar', 'jump', 'slide']) expect(commands[action]).not.toHaveBeenCalled();
-    expect(controls.held.fire).toBe(false);
-    win.dispatchEvent(new Event('blur')); expect(commands.pause).toHaveBeenCalledTimes(1);
-    expect(controls.held).toEqual({ left: false, right: false, fire: false });
-    controls.dispose();
-  });
   it('pours milk with Q or ↑, fires sugar with E or S, and leaves M to the sound switch', () => {
     const game = playingGame();
     game.state.sugarLeft = 4;
@@ -98,21 +83,20 @@ describe('keyboard controls', () => {
   });
 });
 
-/** A page with Easy Touch's pieces: the cup (the gesture area), two steering pads, JUMP and SLIDE, and the shortage's answers. */
+/** A page with Easy Touch's pieces: the cup (the gesture area), two steering pads, and the shortage's answers. */
 function touchPage() {
   const element = (data = {}) => Object.assign(new EventTarget(), { dataset: data, setPointerCapture() {} });
   const area = element();
   const pads = [element({ hold: 'left' }), element({ hold: 'right' })];
-  const runPads = [element({ run: 'jump' }), element({ run: 'slide' })];
-  const errands = ['buy', 'run', 'skip'].map((errand) => element({ errand }));
+  const errands = ['buy', 'skip'].map((errand) => element({ errand }));
   const win = new EventTarget();
   const doc = Object.assign(new EventTarget(), {
     defaultView: win,
     visibilityState: 'visible',
-    querySelectorAll: (selector) => ({ '[data-hold]': pads, '[data-run]': runPads, '[data-errand]': errands })[selector] ?? [],
+    querySelectorAll: (selector) => ({ '[data-hold]': pads, '[data-errand]': errands })[selector] ?? [],
     querySelector: (selector) => (selector === '[data-gestures]' ? area : null),
   });
-  return { win, doc, area, pads, runPads, errands };
+  return { win, doc, area, pads, errands };
 }
 
 const pointer = (target, type, { id = 1, x = 100, y = 100 } = {}) => {
@@ -131,7 +115,7 @@ function easyTouch({ scheme = 'easy', game = playingGame() } = {}) {
     commands: {
       fire: game.fireSteam, milk: game.pourMilk, sugar: game.sugarBurst, confirm: game.confirm,
       togglePause: game.togglePause, restart: game.restart, pause: game.pause, choose: game.chooseUpgrade,
-      jump: game.jump, slide: game.slide, errand: game.chooseErrand,
+      errand: game.chooseErrand,
     },
     gestureMode: game.touchGestures,
     scheme: () => scheme,
@@ -251,33 +235,18 @@ describe('Easy Touch gestures', () => {
   });
 });
 
-describe('controls in the Tea Shortage and the Tea Run', () => {
-  it('answers the shortage with its buttons and with 1 / 2 / 3', () => {
+describe('controls in the Tea Shortage', () => {
+  it('answers the shortage with its buttons', () => {
     const game = atShortage(6);
     const { errands } = easyTouch({ game });
-    errands[2].dispatchEvent(new Event('click'));
+    errands[1].dispatchEvent(new Event('click'));
     expect(game.state.phase).toBe('playing');
   });
 
-  it('jumps and slides with the keyboard and with the pads, but only on the sidewalk', () => {
-    const game = atShortage(6);
-    game.chooseErrand('run');
-    game.primaryAction();
-    const { win, runPads } = easyTouch({ game });
-    const before = game.state.milkLeft;
-    press(win, 'ArrowUp');
-    expect(game.state.run.spoon.action).toBe('jump');
-    expect(game.state.milkLeft).toBe(before); // no milk on the sidewalk
-    game.state.run.spoon = { ...game.state.run.spoon, action: 'run', time: 0, recover: 0 };
-    pointer(runPads[1], 'pointerdown');
-    expect(game.state.run.spoon.action).toBe('slide');
-  });
-
-  it('keeps the arrows on milk and sugar in a cup: no jumping there', () => {
+  it('keeps the arrows on milk and sugar in a cup', () => {
     const { game, win } = easyTouch();
     press(win, 'ArrowUp');
     expect(game.state.milkLeft).toBe(1);
-    expect(game.state.run).toBe(null);
   });
 });
 
@@ -335,31 +304,6 @@ describe('arrow keys for milk and sugar', () => {
 });
 
 describe('input boundaries', () => {
-  it('does not turn a held Jump key or its repeats into airborne attempts', () => {
-    const game = atShortage(2); game.chooseErrand('run'); game.primaryAction();
-    const { win, controls } = easyTouch({ game });
-    press(win, 'ArrowUp');
-    game.update(0.15);
-    const before = { ...game.state.run.spoon };
-    for (let i = 0; i < 20; i++) {
-      win.dispatchEvent(Object.assign(new Event('keydown'), { code: 'ArrowUp', repeat: true }));
-      controls.update();
-    }
-    expect(game.state.run.spoon).toEqual(before);
-    win.dispatchEvent(Object.assign(new Event('keyup'), { code: 'ArrowUp' }));
-    press(win, 'ArrowUp');
-    expect(game.state.run.spoon.chain).toBe(2);
-  });
-
-  it('suppresses native Enter auto-repeat on a focused runner button', () => {
-    const { win } = easyTouch();
-    const target = { closest: (selector) => selector.startsWith('input') || selector === '[data-hold]' ? null : target };
-    const event = Object.assign(new Event('keydown', { cancelable: true }), { code: 'Enter', repeat: true });
-    Object.defineProperty(event, 'target', { value: target });
-    win.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(true);
-  });
-
   it('releases a keyboard steering pad even if focus moves before keyup', () => {
     const { controls, win } = easyTouch();
     const target = { dataset: { hold: 'left' }, closest: () => target };

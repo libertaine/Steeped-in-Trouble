@@ -5,19 +5,8 @@
 // immediately. Holds are released whenever the window loses focus, the page
 // is hidden, a pointer is released or cancelled, or reset() is called (the
 // game calls it on pause, restart, and on the way into and out of the Tea
-// Shortage and the Tea Run). Upgrade cards are picked with 1 / 2 or a click
-// or tap, and the Tea Shortage is answered with 1 / 2 / 3. Milk and sugar sit
-// on Q / E beside the turning keys and on the up and down arrows beside the
-// other arrows, and sugar on S too (M is the sound switch, ui/soundToggle.js,
-// and means nothing here); in the Tea Run the same arrows (and Space)
-// jump and slide instead. In Biscuit Breakout the turning keys move the spoon
-// paddle, and Space (or LAUNCH) only ever launches the sugar cube. Crossing
-// the Street takes the arrows and WASD for itself (held in `walk`, never in
-// `held`), and Space does nothing there at all.
-//
-// Every command is answered by the game only in the part of the game it
-// belongs to (a jump does nothing in a cup, milk nothing on the sidewalk), so
-// a key can safely mean different things in different places.
+// Shortage). Upgrade cards can be picked by number, click or tap. At a
+// shortage, 1 buys tea and 3 skips it. Q / Up pour Milk and E / Down / S use Sugar.
 //
 // Easy Touch adds gestures on the cup itself (input/gestures.js): double-tap
 // for milk, long-press for sugar, or in the hot chocolate, hold for flames.
@@ -43,26 +32,13 @@ const CAPTURED_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'Space', 'ArrowUp', 'A
 
 const MILK_KEYS = new Set(['KeyQ', 'ArrowUp']);
 const SUGAR_KEYS = new Set(['KeyE', 'KeyS', 'ArrowDown']);
-const JUMP_KEYS = new Set(['Space', 'ArrowUp']);
-const SLIDE_KEYS = new Set(['ArrowDown']);
-// Crossing the Street: each fresh press hops once; holding repeats at the street's own pace.
-const WALK_KEYS = {
-  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-};
-// The only keys the street lets through to the rest of the game: Enter, pause, and restart.
-const STREET_PASS = new Set(['Enter', 'KeyP', 'KeyR']);
 
 /**
  * @param {object} options
  * @param {Document} options.doc
  * @param {{ fire(): void, milk(): void, sugar(): void, confirm(): boolean,
  *   togglePause(): boolean, restart(): boolean, pause(): void, choose(index: number): boolean,
- *   jump?(): boolean, slide?(): boolean, errand?(choice: string): boolean,
- *   paperControls?(): boolean, aimPaper?(aim?: string): boolean,
- *   throwPaper?(): boolean, interlude?(accept: boolean): boolean,
- *   breakoutControls?(): boolean, launchCube?(): boolean,
- *   crossingControls?(): boolean, hop?(dir: string): boolean }} options.commands
+ *   errand?(choice: string): boolean }} options.commands
  * @param {() => ('cup' | 'flame' | null)} [options.gestureMode] what the cup's gestures do right now
  * @param {() => ('easy' | 'classic')} [options.scheme] the touch layout; gestures only work in Easy Touch
  * @param {(kind: string, point?: { x: number, y: number }) => void} [options.onGesture]
@@ -76,10 +52,9 @@ export function createControls({
 }) {
   const win = doc.defaultView;
   const held = { left: false, right: false, fire: false };
-  const walk = { up: false, down: false, left: false, right: false };
   const keyboardPads = new Map();
   const down = new Set(); // key codes physically held
-  const stale = new Set(); // keys held over from an arcade adventure: their auto-repeat is ignored until released
+  const stale = new Set(); // keys ignored until released after a modal or session transition
   const cleanups = [];
   const captured = new Map();
   let mode = null; // the gesture mode last seen
@@ -103,7 +78,6 @@ export function createControls({
     held.left = false;
     held.right = false;
     held.fire = false;
-    for (const dir in walk) walk[dir] = false;
     forgetGestures();
     for (const [id, element] of captured) {
       try { element.releasePointerCapture?.(id); } catch { /* It may already have ended. */ }
@@ -136,27 +110,18 @@ export function createControls({
   // Holds need a fresh release before becoming gameplay after a dialog.
   listen(win, 'keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!CAPTURED_KEYS.has(e.code) && !Object.hasOwn(WALK_KEYS, e.code)) return;
+    if (!CAPTURED_KEYS.has(e.code) && !Object.hasOwn(KEY_BINDINGS, e.code) && !SUGAR_KEYS.has(e.code) && !MILK_KEYS.has(e.code)) return;
     down.add(e.code);
     if (!enabled()) stale.add(e.code);
   }, true);
 
   listen(win, 'keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts alone
-    if (!enabled()) {
-      // Keys first pressed in a dialog also need a fresh release before they
-      // can become gameplay controls on the other side of that dialog.
-      if (CAPTURED_KEYS.has(e.code) || Object.hasOwn(WALK_KEYS, e.code)) {
-        down.add(e.code);
-        stale.add(e.code);
-      }
-      return;
-    }
+    if (!enabled()) return;
     const target = e.target;
     if (target?.closest?.('input, select, textarea, [contenteditable="true"]')) return;
     const code = e.code;
     if (target?.closest?.('button:not(#mainBtn), a') && (code === 'Space' || code === 'Enter')) {
-      if (e.repeat && target.closest('[data-run], [data-paper], [data-biscuit], [data-walk]')) e.preventDefault();
       const hold = target.closest('[data-hold]')?.dataset.hold;
       if (hold) {
         e.preventDefault();
@@ -167,27 +132,8 @@ export function createControls({
       return; // Native activation belongs to the focused UI, never to a gameplay shortcut.
     }
     if (CAPTURED_KEYS.has(code)) e.preventDefault();
-    if (stale.has(code)) return; // a held launch, throw or hop never becomes steam or steering
+    if (stale.has(code)) return;
     down.add(code);
-    if (commands.crossingControls?.()) {
-      const dir = WALK_KEYS[code];
-      if (dir && !e.repeat) {
-        walk[dir] = true;
-        commands.hop?.(dir);
-      }
-      if (!STREET_PASS.has(code) || e.repeat) return; // Exclusive to the street: no steam, milk, sugar, or turning.
-    }
-    if (commands.breakoutControls?.() && ['ArrowUp', 'ArrowDown', 'Space'].includes(code)) {
-      if (code === 'Space' && !e.repeat) commands.launchCube?.();
-      return; // Exclusive to the paddle: no steam, milk, sugar, or runner action. Turning keys still steer.
-    }
-    if (commands.paperControls?.() && ['ArrowUp', 'ArrowDown', 'Space'].includes(code)) {
-      if (!e.repeat) {
-        if (code === 'Space') commands.throwPaper?.();
-        else commands.aimPaper?.(code === 'ArrowUp' ? 'far' : 'near');
-      }
-      return; // Exclusive to the route: no steam, milk, sugar, or runner action.
-    }
     const hold = KEY_BINDINGS[code];
     if (hold) {
       held[hold] = true;
@@ -195,8 +141,6 @@ export function createControls({
     }
     if (e.repeat) return;
     let handled = false;
-    if (JUMP_KEYS.has(code)) commands.jump?.();
-    else if (SLIDE_KEYS.has(code)) commands.slide?.();
     // Q / E (and ↑ / ↓ / S) only ever pour milk or fire sugar; supplies are B / N.
     if (MILK_KEYS.has(code)) commands.milk();
     else if (SUGAR_KEYS.has(code)) commands.sugar();
@@ -213,8 +157,6 @@ export function createControls({
   listen(win, 'keyup', (e) => {
     down.delete(e.code);
     stale.delete(e.code);
-    const step = WALK_KEYS[e.code];
-    if (step) walk[step] = false;
     const padHold = keyboardPads.get(e.code);
     if (padHold) held[padHold] = false;
     keyboardPads.delete(e.code);
@@ -262,42 +204,6 @@ export function createControls({
     listen(button, 'lostpointercapture', up);
   }
 
-  // The street's direction pad: a hop as the finger lands, and repeats while it stays down.
-  for (const button of doc.querySelectorAll('[data-walk]')) {
-    const dir = button.dataset.walk;
-    listen(button, 'pointerdown', (e) => {
-      if (!enabled()) return;
-      e.preventDefault();
-      capture(button, e);
-      walk[dir] = true;
-      commands.hop?.(dir);
-    });
-    const up = (e) => {
-      e.preventDefault();
-      walk[dir] = false;
-    };
-    listen(button, 'pointerup', up);
-    listen(button, 'pointercancel', up);
-    listen(button, 'lostpointercapture', up);
-    listen(button, 'click', (e) => {
-      if (enabled() && e.detail === 0) commands.hop?.(dir); // keyboard / assistive activation
-    });
-  }
-
-  // Runner, paper-route and LAUNCH actions answer as the finger lands, with no held action.
-  for (const button of ['[data-run]', '[data-paper]', '[data-biscuit]'].flatMap((s) => [...doc.querySelectorAll(s)])) {
-    const action = button.dataset.run ?? button.dataset.paper ?? button.dataset.biscuit;
-    listen(button, 'pointerdown', (e) => {
-      if (!enabled()) return;
-      e.preventDefault();
-      capture(button, e);
-      commands[action]?.();
-    });
-    listen(button, 'click', (e) => {
-      if (enabled() && e.detail === 0) commands[action]?.(); // keyboard / assistive activation
-    });
-  }
-
   const milkButton = doc.querySelector('#milkBtn');
   const sugarButton = doc.querySelector('#sugarBtn');
   if (milkButton) listen(milkButton, 'click', () => { if (enabled()) commands.milk(); });
@@ -307,9 +213,6 @@ export function createControls({
   }
   for (const button of doc.querySelectorAll('[data-errand]')) {
     listen(button, 'click', () => { if (enabled()) commands.errand?.(button.dataset.errand); });
-  }
-  for (const button of doc.querySelectorAll('[data-interlude]')) {
-    listen(button, 'click', () => { if (enabled()) commands.interlude?.(button.dataset.interlude === 'accept'); });
   }
   for (const button of doc.querySelectorAll('[data-day]')) {
     listen(button, 'click', () => { if (enabled() && doc.visibilityState !== 'hidden') commands.day?.(button.dataset.day); });
@@ -371,17 +274,12 @@ export function createControls({
 
   return {
     held,
-    walk,
     get released() { return down.size === 0 && captured.size === 0 && !gestures.pressing; },
     reset,
-    /**
-     * Leaving an arcade adventure: drop every hold, and ignore a Space that is
-     * still down (its auto-repeat) until it is released and pressed afresh.
-     * With `everything`, the same for every key still down, arrows included.
-     */
-    settle(everything = false) {
+    /** Drop holds and wait for a fresh press of any key still down. */
+    settle() {
       reset();
-      for (const code of down) if (everything || code === 'Space') stale.add(code);
+      for (const code of down) stale.add(code);
     },
     /** Call every frame: notices a long press, and forgets gestures when the game moves on. */
     update() {

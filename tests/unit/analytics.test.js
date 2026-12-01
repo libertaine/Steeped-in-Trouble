@@ -209,10 +209,9 @@ describe('game_start', () => {
     const h = harness();
     const drain = () => {
       for (const event of sessions.game.drainEvents()) {
-        h.analytics.handle(event, !sessions.practice && !sessions.collection);
+        h.analytics.handle(event, sessions.ordinary && !sessions.collection);
         sessions.handle(event);
       }
-      sessions.settle();
     };
     return { ...h, sessions, progress, drain, storage };
   }
@@ -290,17 +289,16 @@ describe('game_start', () => {
     expect(sent).toEqual([['game_start'], ['round_milestone', { round: 50 }]]);
   });
 
-  it('practice sessions send nothing and add no time', () => {
+  it('Training Cup sends nothing and adds no time', () => {
     const { sessions, drain, sent, play, analytics } = visit();
-    sessions.open();
-    sessions.launch('teaRun', 11);
+    sessions.train({ input: 'keyboard' });
     drain();
     for (let i = 0; i < 600; i++) sessions.game.update(1 / 60);
     drain();
-    play(120_000, sessions.game.state.phase, { open: !sessions.practice, input: true });
+    play(120_000, sessions.game.state.phase, { open: sessions.ordinary, input: true });
     expect(sent).toEqual([]);
     expect(analytics.engagedMs).toBe(0);
-    // Even a full simulated match inside practice would be ignored.
+    // Even a full simulated match inside Training would be ignored.
     analytics.handle({ type: 'matchStart' }, false);
     analytics.handle({ type: 'roundStart', round: 1 }, false);
     expect(sent).toEqual([]);
@@ -355,7 +353,7 @@ describe('engagement time', () => {
   });
 
   it('counts bosses and side adventures', () => {
-    for (const phase of ['grind', 'manager', 'chocolate', 'teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet']) {
+    for (const phase of ['grind', 'manager', 'chocolate']) {
       const { play, names } = started();
       play(31_000, phase, { input: true });
       expect(names(), phase).toEqual(['engaged_30s']);
@@ -366,7 +364,7 @@ describe('engagement time', () => {
     const { play, names, analytics } = started();
     play(20_000, 'playing', { input: true });
     play(5_000, 'paused', { input: true });
-    play(12_000, 'teaRun', { input: true });
+    play(12_000, 'chocolate', { input: true });
     expect(names()).toEqual(['engaged_30s']);
     expect(analytics.engagedMs).toBeGreaterThan(31_000);
     expect(analytics.engagedMs).toBeLessThan(32_500);
@@ -414,7 +412,7 @@ describe('engagement time', () => {
     expect(names().length).toBeLessThanOrEqual(1);
   });
 
-  it.each(['day', 'shortage', 'arcadeOffer'])('caps an unattended %s the same way', (phase) => {
+  it.each(['day', 'shortage'])('caps an unattended %s the same way', (phase) => {
     const { play, analytics } = started();
     play(3_600_000, phase);
     expect(analytics.engagedMs).toBeLessThanOrEqual(PASSIVE_IDLE_MS);
@@ -422,7 +420,7 @@ describe('engagement time', () => {
 
   it('caps an unattended adventure screen at the active limit', () => {
     const { play, analytics } = started();
-    play(3_600_000, 'biscuitBreakout');
+    play(3_600_000, 'manager');
     expect(analytics.engagedMs).toBeLessThanOrEqual(ACTIVE_IDLE_MS);
     expect(analytics.engagedMs).toBeGreaterThan(ACTIVE_IDLE_MS - 1_000);
   });

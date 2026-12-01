@@ -2,25 +2,7 @@
 // drive real settlement/checkpoint paths; no fixture is shipped to production.
 import { excludeScenario } from '../core/recordEligibility.js';
 
-export function prepareRecord(sessions) {
-  if (!sessions.practice) return false;
-  const game = sessions.game, m = game.practiceMission();
-  if (m.stage !== 'intro') return false;
-  excludeScenario(game);
-  game.primaryAction();
-  switch (game.practice) {
-    case 'teaRun': m.obstacles = []; m.pickups = []; m.distance = m.finish - 1; m.coins = 8; break;
-    case 'dailyPour': m.delivered = m.scheduled; break;
-    case 'biscuitBreakout': m.broken = m.total; break;
-    case 'crossingStreet': m.lanes.forEach((l) => { l.vehicles = []; }); m.spoon.row = 6; game.hop('up'); break;
-  }
-  for (let i = 0; i < 60 * 60; i++) game.update(1 / 60);
-  sessions.settle();
-  return !!m.summary;
-}
-
 export function prepareCheckpoint(sessions) {
-  if (sessions.practice || sessions.collection) return false;
   const game = sessions.game, s = game.state;
   if (s.phase === 'ready') game.primaryAction();
   if (s.phase !== 'playing') return false;

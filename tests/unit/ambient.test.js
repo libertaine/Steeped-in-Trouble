@@ -351,8 +351,7 @@ describe('presentation policy', () => {
     [{ phase: 'playing', hidden: true }, 'frozen'],
     [{ phase: 'playing', blocked: true }, 'hidden'], // title, instructions, Tea Break, collection
     [{ phase: 'playing', reduced: true }, 'off'],
-    ...['gameover', 'shortage', 'day', 'arcadeOffer', 'chocolate', 'grind', 'manager', 'teaRun',
-      'dailyPour', 'biscuitBreakout', 'crossingStreet'].map((phase) => [{ phase }, 'off']),
+    ...['gameover', 'shortage', 'day', 'chocolate', 'grind', 'manager'].map((phase) => [{ phase }, 'off']),
   ])('%o → %s', (scene, expected) => {
     expect(ambientPolicy(scene)).toBe(expected);
   });

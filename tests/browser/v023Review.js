@@ -1,5 +1,5 @@
 import { expect, openGame, test } from './fixtures.js';
-import { checkpointRound } from './collection.js';
+import { checkpointRound } from './checkpoint.js';
 
 const mode = (page) => page.evaluate(() => window.__TEACUP__.game.state.mode);
 const cups = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('steeped-in-trouble:mode-records')).modes.arcade.cups);

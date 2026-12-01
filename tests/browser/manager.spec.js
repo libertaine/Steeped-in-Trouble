@@ -20,7 +20,7 @@ async function toManager(page, { visit = 1 } = {}) {
     const s = window.__TEACUP__.game.state;
     const milestone = visit === 1;
     Object.assign(s, {
-      offer: null, havocDue: false, grindDue: false, shortageDue: false, arcadeDue: null, managerDue: true, grindAfter: null,
+      offer: null, havocDue: false, grindDue: false, shortageDue: false, managerDue: true, grindAfter: null,
       progress: { chapter: 2, starts: [1, 1] }, // rematch twists follow managerVisits alone
       managerAfter: milestone ? 1 : null, managerVisits: milestone ? 0 : visit - 2,
     });

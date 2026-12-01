@@ -122,7 +122,6 @@ export async function saveAt(page, round) {
       progress: { chapter: 2, starts: [1, 6] }, grindAfter: null, lastGrind: r,
       havocAfter: null, lastHavoc: r, shortageAfter: 1000, spawnTimer: 1e6, current: null,
       teaServed: { [s.tea]: r } });
-    for (const id of Object.keys(s.arcade.after)) s.arcade.after[id] = r + 5;
     s.modifiers = { ...s.modifiers, laneDrift: false };
     s.enemies = [{ kind: 'leaf', angle: s.angle, radius: 120, home: 40, speed: 0,
       wiggle: 0, shifted: true, size: 10, alpha: 1, backwash: 0 }];

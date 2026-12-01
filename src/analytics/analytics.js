@@ -16,14 +16,13 @@ export const ENGAGEMENT_THRESHOLDS = Object.freeze([
 ]);
 
 // Without input, time stops counting after this long in a phase.
-export const ACTIVE_IDLE_MS = 60_000; // adventure and result screens can wait forever
+export const ACTIVE_IDLE_MS = 60_000; // encounter and result screens can wait forever
 export const PASSIVE_IDLE_MS = 30_000; // so can an unattended reading
 // A longer gap between frames means suspension or sleep. It is discarded, not caught up.
 export const MAX_FRAME_GAP_MS = 1_000;
 
-const ACTIVE_PHASES = new Set(['playing', 'chocolate', 'grind', 'manager', 'teaRun', 'dailyPour',
-  'biscuitBreakout', 'crossingStreet']);
-const PASSIVE_PHASES = new Set(['reading', 'day', 'shortage', 'arcadeOffer']);
+const ACTIVE_PHASES = new Set(['playing', 'chocolate', 'grind', 'manager']);
+const PASSIVE_PHASES = new Set(['reading', 'day', 'shortage']);
 
 /**
  * @param {{ send: (name: string, data?: object) => void, now: () => number, foreground: () => boolean }} options
@@ -52,7 +51,7 @@ export function createAnalytics({ send, now, foreground }) {
 
   return {
     gameStarted,
-    /** One game event. `normal` is false for practice sessions and the collection. */
+    /** One game event. `normal` is false for the Training Cup. */
     handle(event, normal) {
       if (!normal) return;
       if (event.type === 'matchStart') gameStarted();
@@ -61,7 +60,7 @@ export function createAnalytics({ send, now, foreground }) {
       }
     },
     noteInput() { lastActivity = now(); },
-    /** Once per animation frame. `open` is false behind a modal and in practice. */
+    /** Once per animation frame. `open` is false behind a modal and in the Training Cup. */
     frame(phase, open) {
       const time = now();
       const step = time - lastFrame;

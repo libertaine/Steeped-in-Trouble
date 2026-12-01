@@ -32,7 +32,7 @@ export function leave(game) {
   if (game.state.phase === 'shortage') { game.state.shortage.time = 5; game.chooseErrand('skip'); }
   answerShortage(game);
   finishBonus(game, { win: true });
-  if (game.state.phase === 'arcadeOffer') game.chooseInterlude(false);
+  if (game.state.phase === 'arcadeOffer') game.chooseInterlude(false); // historical fixture generators
   game.chooseDay('keep');
   if (game.state.phase !== 'playing') throw new Error(`stuck in ${game.state.phase}`);
 }
@@ -42,7 +42,7 @@ export function signature(game, streams = Object.keys(game.exportRandom())) {
   const s = game.state;
   const random = game.exportRandom();
   return { round: s.round, nextFortune: s.nextFortune, offer: s.offer, tea: s.tea, score: s.score, lives: s.lives,
-    havocDue: s.havocDue, grindDue: s.grindDue, shortageDue: s.shortageDue, arcadeDue: s.arcadeDue, dayPending: s.dayPending,
+    havocDue: s.havocDue, grindDue: s.grindDue, shortageDue: s.shortageDue, ...(Object.hasOwn(s, 'arcadeDue') ? { arcadeDue: s.arcadeDue } : {}), dayPending: s.dayPending,
     heat: s.heat, chapter: s.progress.chapter, random: Object.fromEntries(streams.map((id) => [id, random[id]])) };
 }
 
@@ -63,6 +63,10 @@ export const V5_KEYS = Object.freeze(['managerAfter', 'lastManager', 'managerVis
 
 /** A copy of an object without some keys. */
 export const omit = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
+
+export const retiredState = ['run', 'interlude', 'dailyPour', 'biscuitBreakout', 'crossingStreet', 'aerialDiscoveries', 'arcade', 'arcadeDue'];
+export const retiredStreams = ['teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet'];
+export const tabletopReading = (reading) => ({ ...omit(reading, ['arcadeDue']), random: omit(reading.random, retiredStreams) });
 
 /**
  * Keep The Mycelium Manager (0.19.0) out of a pot recorded before it existed,

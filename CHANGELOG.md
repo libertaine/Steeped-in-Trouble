@@ -3,6 +3,21 @@
 All notable changes to this project are documented here. The project uses
 [semantic versioning](https://semver.org/).
 
+## [0.26.0] - 2026-12-01 — Back to the Table
+
+- Keep the pot moving through consecutive tabletop cups, readings and upgrades.
+  Tea Run, The Daily Pour, Biscuit Breakout and Crossing the Street retire
+  from scheduled play, practice and menus.
+- Keep Arcade and Chill progression, the Training Cup, Hot Chocolate Havoc,
+  bosses and other tabletop encounters. At a Tea Shortage, buy one Sugar for
+  the next normal cup for 20 Tea Cash or skip for free.
+- Continue saved pots with their settled readings, earned rewards and mode
+  records. Save schema 7 retires pending standalone jobs.
+  [Save compatibility and recovery](docs/RETIRED_JOBS.md)
+- The main production JavaScript is 21.4% smaller than in v0.25.0.
+
+See the [release notes](docs/releases/v0.26.0.md) and [roadmap](docs/ROADMAP.md).
+
 ## [0.25.0] - 2026-11-28 — The Heirloom Parlor
 
 - Redrew the game's presentation as an heirloom parlor tabletop. The title

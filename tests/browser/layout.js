@@ -5,7 +5,7 @@ async function expectLayout(page) {
   await expect(page.locator('#viewBtn, #breakViewBtn, body[data-view]')).toHaveCount(0);
   await expect(page.locator('main')).toHaveCSS('display', 'flex');
   await expect(page.locator('main > aside')).toBeHidden();
-  for (const id of ['errandOffer', 'arcadeOffer', 'dayOffer']) {
+  for (const id of ['errandOffer', 'dayOffer']) {
     await expect(page.locator(`#phaseChoices > #${id}`)).toHaveCount(1);
   }
   const canvas = await page.locator('#game').boundingBox();

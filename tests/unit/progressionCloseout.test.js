@@ -5,8 +5,7 @@ import { recordEligible } from '../../src/core/recordEligibility.js';
 import { prepareDayPractice } from '../../src/dev/days.js';
 import { prepareCup, seedLegacyPot } from '../../src/dev/cup.js';
 import { prepareManager, prepareProgression } from '../../src/dev/manager.js';
-import { prepareCrossingPractice } from '../../src/dev/crossing.js';
-import { prepareCheckpoint, prepareRecord } from '../../src/dev/collection.js';
+import { prepareCheckpoint } from '../../src/dev/checkpoint.js';
 import { createLocalProgress } from '../../src/storage/localProgress.js';
 import { checkpointAfter, leaveReading } from '../support/checkpoints.js';
 import { simulateDays } from '../support/daySimulation.js';
@@ -69,7 +68,6 @@ describe('injected scenarios cannot persist gameplay results', () => {
     ...['near', 'end', 'fresh', 'keep', 'max'].map((id) => [`day=${id}`, (g) => prepareDayPractice(g, id)]),
     ...['healthy', 'cracked', 'critical', 'leaf', 'repair', 'seams', 'shatter'].map((id) => [`cup=${id}`, (g) => prepareCup(g, id)]),
     ['manager', (g) => prepareManager(g)], ['manager progression', prepareProgression],
-    ['crossing', (g) => prepareCrossingPractice(g, 42)],
   ];
   it.each(scenarios)('%s cannot record, overwrite or clear a saved pot, even after restarting', (_name, inject) => {
     const storage = fakeStorage(), progress = createLocalProgress(storage);
@@ -93,18 +91,12 @@ describe('injected scenarios cannot persist gameplay results', () => {
     expect(recordEligible(sessions.game)).toBe(true);
   });
 
-  it('excludes checkpoint and personal-best shortcuts, while public collection play remains eligible', () => {
+  it('excludes the checkpoint shortcut from saving and recording', () => {
     const storage = fakeStorage(), progress = createLocalProgress(storage);
     const sessions = createSessions(createGame({ seed: 42 }), progress);
     prepareCheckpoint(sessions);
     expect(sessions.game.exportCheckpoint()).toBeNull();
     for (const event of sessions.game.drainEvents()) sessions.handle(event);
-    expect(storage.entries.size).toBe(0);
-    sessions.launch('dailyPour', 42);
-    expect(recordEligible(sessions.game)).toBe(true);
-    expect(prepareRecord(sessions)).toBe(true);
-    expect(progress.settle(sessions.game)).toBeNull();
-    expect(progress.records.games.dailyPour.plays).toBe(0);
     expect(storage.entries.size).toBe(0);
   });
 

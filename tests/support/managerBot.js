@@ -68,7 +68,7 @@ export function fight({ seed, skill, appearance = 1, milestone = appearance === 
   const s = game.state;
   // Straight to the reading before the Manager, through the real hand-off.
   Object.assign(s, { phase: 'reading', readingTime: 10, offer: null, havocDue: false, grindDue: false,
-    shortageDue: false, arcadeDue: null, managerDue: true, progress: { chapter: milestone ? 2 : 3, starts: milestone ? [1, 6] : [1, 6, 11] },
+    shortageDue: false, managerDue: true, progress: { chapter: milestone ? 2 : 3, starts: milestone ? [1, 6] : [1, 6, 11] },
     managerAfter: milestone ? s.round : null, managerVisits: milestone ? 0 : appearance - 2, grindAfter: null });
   game.primaryAction();
   if (s.phase !== 'manager') throw new Error(`no Manager: ${s.phase}`);

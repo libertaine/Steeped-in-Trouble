@@ -108,34 +108,7 @@ export function musicMood(state, tension = 0) {
     case PHASE.READING:
     case PHASE.DAY:
     case PHASE.SHORTAGE:
-    case PHASE.ARCADE_OFFER:
       return { section: 'reading', tempo: 66, tension: 0, golden: false, stormy: false };
-    case PHASE.DAILY_POUR:
-      return { section: state.dailyPour.stage === 'play' ? 'havoc' : 'reading', tempo: 116,
-        tension: 0, golden: false, stormy: false, chocolate: true };
-    case PHASE.BISCUIT_BREAKOUT: {
-      // Bouncy, hurrying a little in the last ten seconds.
-      const m = state.biscuitBreakout;
-      if (m.stage !== 'play') return { section: 'reading', tempo: 72, tension: 0, golden: false, stormy: false, chocolate: true };
-      const left = CONFIG.biscuitBreakout.duration - m.clock;
-      const hurry = left < 10 ? 1 - left / 10 : 0;
-      return { section: 'havoc', tempo: 120 + 12 * hurry, tension: hurry, golden: false, stormy: false, chocolate: true };
-    }
-    case PHASE.CROSSING_STREET: {
-      // Jaunty and a little hurried, as if late for something; pressing on in the last ten seconds.
-      const m = state.crossingStreet;
-      if (m.stage !== 'play') return { section: 'reading', tempo: 72, tension: 0, golden: false, stormy: false, chocolate: true };
-      const left = CONFIG.crossingStreet.duration - m.clock;
-      const hurry = left < 10 ? 1 - left / 10 : 0;
-      return { section: 'havoc', tempo: 128 + 12 * hurry, tension: 0.15 + 0.85 * hurry, golden: false, stormy: false, chocolate: true };
-    }
-    case PHASE.TEA_RUN: {
-      // The errand borrows the hot chocolate's bounce, hurrying a little as the shop's closing time nears.
-      const r = state.run;
-      if (r.stage !== 'run') return { section: 'reading', tempo: 72, tension: 0, golden: false, stormy: false, chocolate: true };
-      const hurry = r.left < 8 ? 1 - r.left / 8 : 0;
-      return { section: 'havoc', tempo: 124 + 12 * hurry, tension: hurry, golden: false, stormy: false, chocolate: true };
-    }
     case PHASE.CHOCOLATE: {
       // Playful, with a quicker beat as the toasting time runs out.
       const c = state.chocolate;
