@@ -8,6 +8,12 @@ import { defineConfig, devices } from '@playwright/test';
 //   BASE_URL=https://libertaine.github.io/Steeped-in-Trouble/ npm run test:browser
 const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
 const BASE_URL = process.env.BASE_URL;
+export const productionWebServer = {
+  command: `npm run build && npm run preview -- --port ${PORT}`,
+  url: `http://localhost:${PORT}/Steeped-in-Trouble/`,
+  reuseExistingServer: false,
+  timeout: 120_000,
+};
 
 export default defineConfig({
   testDir: 'tests/browser',
@@ -17,7 +23,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: BASE_URL ?? `http://localhost:${PORT}/Steeped-in-Trouble/`,
+    baseURL: BASE_URL ?? productionWebServer.url,
     trace: 'retain-on-failure',
   },
   projects: [
@@ -25,10 +31,5 @@ export default defineConfig({
     { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: /mobile[^/\\]*\.spec\.js$/ },
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, testMatch: /mobile[^/\\]*\.spec\.js$/ },
   ],
-  webServer: BASE_URL ? undefined : {
-    command: `npm run build && npm run preview -- --port ${PORT}`,
-    url: `http://localhost:${PORT}/Steeped-in-Trouble/`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: BASE_URL ? undefined : productionWebServer,
 });

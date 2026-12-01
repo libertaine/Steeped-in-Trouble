@@ -1,5 +1,5 @@
 name: Full regression
-run-name: Full regression — ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
+run-name: Full regression — ${{ inputs.expected_sha || inputs.ref || github.event.pull_request.head.sha || github.sha }}
 
 on:
   workflow_dispatch:
@@ -9,6 +9,15 @@ on:
         type: string
         default: ''
   workflow_call:
+    inputs:
+      expected_sha:
+        description: Full commit SHA required by the calling workflow
+        type: string
+        required: true
+    outputs:
+      qualified_sha:
+        description: Commit that passed full regression on both operating systems
+        value: ${{ jobs.qualified.outputs.sha }}
   # Enables manual qualification before this workflow reaches main.
   # Add full-regression to the PR; later commits requalify it.
   pull_request:
@@ -27,13 +36,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ inputs.expected_sha || inputs.ref || github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - id: commit
         name: Record tested SHA
         shell: bash
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha || github.event.pull_request.head.sha || inputs.ref || github.sha }}
+          CALLED_SHA: ${{ inputs.expected_sha }}
         run: |
+          set -euo pipefail
           sha=$(git rev-parse HEAD)
+          if [[ -n "$CALLED_SHA" || "$EXPECTED_SHA" =~ ^[[:xdigit:]]{40}$ ]]; then
+            if [[ "$sha" != "$EXPECTED_SHA" ]]; then
+              echo "Expected $EXPECTED_SHA, checked out $sha" >&2
+              exit 1
+            fi
+          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Full regression candidate: $sha" >> "$GITHUB_STEP_SUMMARY"
 
@@ -54,19 +73,47 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Record exact tested SHA
+      - name: Verify exact tested SHA
         shell: bash
         env:
           TESTED_SHA: ${{ needs.candidate.outputs.sha }}
-        run: echo "Qualified source SHA (only on success) $TESTED_SHA; runner $RUNNER_OS" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -euo pipefail
+          actual=$(git rev-parse HEAD)
+          if [[ "$actual" != "$TESTED_SHA" ]]; then
+            echo "Expected $TESTED_SHA, checked out $actual" >&2
+            exit 1
+          fi
+          echo "Tested source SHA: $actual ($RUNNER_OS)" >> "$GITHUB_STEP_SUMMARY"
       - run: npm ci
-      - run: npm run check
+      - run: npm run lint
+      - run: npm run test:unit:release
+      - run: npm run build
       - run: npx playwright install --with-deps chromium firefox
-      - run: npm run test:browser
-      - name: Upload Playwright report
-        if: failure()
+      - run: npm run test:browser:release
+      - name: Upload qualification diagnostics
+        if: ${{ failure() || cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: playwright-full-${{ matrix.os }}
-          path: playwright-report/
+          path: |
+            playwright-report/
+            test-results/
+            coverage/release-unit.json
           retention-days: 7
+
+  qualified:
+    name: Confirm full qualification
+    needs: [candidate, regression]
+    if: ${{ !cancelled() && needs.candidate.result == 'success' && needs.regression.result == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - id: commit
+        shell: bash
+        env:
+          QUALIFIED_SHA: ${{ needs.candidate.outputs.sha }}
+        run: |
+          echo "sha=$QUALIFIED_SHA" >> "$GITHUB_OUTPUT"
+          echo "Qualified on Ubuntu and Windows: $QUALIFIED_SHA" >> "$GITHUB_STEP_SUMMARY"

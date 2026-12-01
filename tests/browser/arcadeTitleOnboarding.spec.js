@@ -1,3 +1,4 @@
+import { angularError } from './angles.js';
 import { expect, openGame, test } from './fixtures.js';
 import { checkpointRound } from './checkpoint.js';
 
@@ -297,8 +298,7 @@ test.describe('Tea packaging title and instruction overlay', () => {
       shots: window.__TEACUP__.game.state.shots.length,
     }));
 
-    const angleDiff = Math.atan2(Math.sin(state.angle - startAngle), Math.cos(state.angle - startAngle));
-    expect(angleDiff).toBeCloseTo(0, 2);
+    expect(angularError(state.angle, startAngle)).toBeCloseTo(0, 2);
     expect(state.shots).toBe(0);
 
     // Releasing and pressing anew works

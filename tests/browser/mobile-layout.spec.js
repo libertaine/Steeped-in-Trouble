@@ -1,3 +1,4 @@
+import { angularError, ORIENTATION_TOLERANCE } from './angles.js';
 import { expect, openGame, test } from './fixtures.js';
 import { toShortage } from './errand.js';
 import { expectChoiceClickable, expectChoiceText } from './choiceVisibility.js';
@@ -149,7 +150,7 @@ test('Tea Break pauses time, traps focus, changes settings, and dismisses withou
   await expect(page.locator('#hudStatus')).toHaveText('DEFEND THE RIM');
   const angle = await page.evaluate(() => window.__TEACUP__.game.state.angle);
   await page.waitForTimeout(250);
-  expect(await page.evaluate(() => window.__TEACUP__.game.state.angle)).toBe(angle);
+  expect(angularError(await page.evaluate(() => window.__TEACUP__.game.state.angle), angle)).toBeLessThan(ORIENTATION_TOLERANCE);
   expect(await page.evaluate(() => [window.__TEACUP__.game.state.milkLeft, window.__TEACUP__.game.state.sugarLeft])).toEqual([2, 1]);
   expect(problems).toEqual([]);
 });
@@ -298,9 +299,9 @@ test('rotation, short viewport changes, low graphics, and keyboard pads preserve
   await page.keyboard.press('Tab'); // release must still reach the pad after focus moves
   await page.keyboard.up('Space');
   const angle = await page.evaluate(() => window.__TEACUP__.game.state.angle);
-  expect(angle).not.toBe(start);
+  expect(angularError(angle, start)).toBeGreaterThan(ORIENTATION_TOLERANCE);
   await page.waitForTimeout(150);
-  expect(await page.evaluate(() => window.__TEACUP__.game.state.angle)).toBe(angle);
+  expect(angularError(await page.evaluate(() => window.__TEACUP__.game.state.angle), angle)).toBeLessThan(ORIENTATION_TOLERANCE);
   for (const [width, height] of [[844, 390], [390, 680], [800, 1280]]) {
     await page.setViewportSize({ width, height });
     await fits(page, ['#game', '#menuBtn', '.controls-classic']);

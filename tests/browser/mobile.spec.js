@@ -1,3 +1,4 @@
+import { angularError } from './angles.js';
 import { expect, gameState, openGame, test } from './fixtures.js';
 
 test('is playable with Classic Touch controls on a phone-sized screen', { tag: '@smoke' }, async ({ page, problems }) => {
@@ -22,16 +23,16 @@ test('is playable with Classic Touch controls on a phone-sized screen', { tag: '
   await page.waitForTimeout(300);
   await turn.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: true });
   const turned = (await gameState(page)).angle;
-  expect(turned).not.toBeCloseTo(start, 2);
+  expect(angularError(turned, start)).toBeGreaterThanOrEqual(0.005);
   await page.waitForTimeout(200);
-  expect((await gameState(page)).angle).toBeCloseTo(turned, 5); // released
+  expect(angularError((await gameState(page)).angle, turned)).toBeCloseTo(0, 5); // released
 
   // A cancelled pointer also releases the hold.
   await turn.dispatchEvent('pointerdown', { pointerId: 8, pointerType: 'touch', isPrimary: true });
   await turn.dispatchEvent('pointercancel', { pointerId: 8, pointerType: 'touch', isPrimary: true });
   const cancelled = (await gameState(page)).angle;
   await page.waitForTimeout(200);
-  expect((await gameState(page)).angle).toBeCloseTo(cancelled, 5);
+  expect(angularError((await gameState(page)).angle, cancelled)).toBeCloseTo(0, 5);
 
   const steam = page.locator('.controls-classic [data-hold="fire"]');
   await expect(steam).toBeVisible();

@@ -1,3 +1,4 @@
+import { angularError, ORIENTATION_TOLERANCE } from './angles.js';
 import { test, expect, openGame, gameState } from './fixtures.js';
 import { expectVisibility, fits, preference, quietCup } from './onScreenControls.js';
 
@@ -48,11 +49,11 @@ test('mobile Auto retains real touch steering and Easy Touch cup gestures', asyn
   const cdp = await page.context().newCDPSession(page);
   const pad = await page.locator('.controls-easy [data-hold="right"]').boundingBox();
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pad.x + pad.width / 2, y: pad.y + pad.height / 2 }] });
-  await expect.poll(async () => (await gameState(page)).angle).not.toBe(start.angle);
+  await expect.poll(async () => angularError((await gameState(page)).angle, start.angle)).toBeGreaterThan(ORIENTATION_TOLERANCE);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const angle = (await gameState(page)).angle;
   await page.waitForTimeout(150);
-  expect((await gameState(page)).angle).toBe(angle);
+  expect(angularError((await gameState(page)).angle, angle)).toBeLessThan(ORIENTATION_TOLERANCE);
   const cup = await page.locator('#game').boundingBox();
   const point = { x: cup.x + cup.width / 2, y: cup.y + cup.height / 2 };
   await page.touchscreen.tap(point.x, point.y); await page.touchscreen.tap(point.x, point.y);

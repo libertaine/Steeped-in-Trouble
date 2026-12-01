@@ -1,3 +1,4 @@
+import { angularError } from './angles.js';
 import { expect, gameState, openGame, test } from './fixtures.js';
 
 // Easy Touch on a phone, with real touch input: taps through Playwright's
@@ -80,7 +81,7 @@ test('steers with a held pad while Auto Steam clears whatever the spoon turns on
     const s = window.__TEACUP__.game.state;
     return { kills: s.kills, milk: s.milkLeft, sugar: s.sugarLeft, angle: s.angle, volleys: s.roundStats.volleys };
   });
-  expect(after.angle).not.toBeCloseTo(start, 1);
+  expect(angularError(after.angle, start)).toBeGreaterThanOrEqual(0.05);
   expect(after.kills).toBeGreaterThanOrEqual(3);
   expect(after.volleys).toBeLessThanOrEqual(after.kills + 2); // shots at leaves, not a stream
   expect([after.milk, after.sugar]).toEqual([2, 1]); // never milk or sugar by itself

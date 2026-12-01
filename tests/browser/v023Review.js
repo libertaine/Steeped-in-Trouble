@@ -1,3 +1,4 @@
+import { angularError, ORIENTATION_TOLERANCE } from './angles.js';
 import { expect, openGame, test } from './fixtures.js';
 import { checkpointRound } from './checkpoint.js';
 
@@ -141,7 +142,8 @@ export function manualSteamReviewTest(viewport) {
     expect(await page.evaluate(() => [window.__TEACUP__.game.state.milkLeft, window.__TEACUP__.game.state.sugarLeft])).toEqual([2, 1]);
     const angle = await page.evaluate(() => window.__TEACUP__.game.state.angle);
     await hold(page, isMobile ? [steam, page.locator('.controls-easy [data-hold="right"]')] : [page.locator('.controls-easy [data-hold="right"]')], isMobile, async () => {
-      await expect.poll(() => page.evaluate(() => window.__TEACUP__.game.state.angle)).not.toBe(angle);
+      await expect.poll(async () => angularError(await page.evaluate(() => window.__TEACUP__.game.state.angle), angle))
+        .toBeGreaterThan(ORIENTATION_TOLERANCE);
     });
     if (isMobile) {
       const cup = await page.locator('#game').boundingBox();
