@@ -41,27 +41,39 @@ test('mobile Auto, Show and Hide persist independently of Touch', async ({ page,
 });
 
 test('mobile Auto retains real touch steering and Easy Touch cup gestures', async ({ page, problems }) => {
+  // Keep host scheduling delays from changing the intervals between real touch events.
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T01:00:00Z'));
   await page.setViewportSize({ width: 375, height: 667 });
   await openGame(page);
-  await quietCup(page);
+  await page.locator('#mainBtn').click();
+  await page.evaluate(() => { window.__TEACUP__.game.state.spawnTimer = Infinity; });
+  await page.clock.runFor(32);
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'playing');
   await expectVisibility(page, true, '.controls-easy');
   const start = await gameState(page);
   const cdp = await page.context().newCDPSession(page);
   const pad = await page.locator('.controls-easy [data-hold="right"]').boundingBox();
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pad.x + pad.width / 2, y: pad.y + pad.height / 2 }] });
-  await expect.poll(async () => angularError((await gameState(page)).angle, start.angle)).toBeGreaterThan(ORIENTATION_TOLERANCE);
+  await page.clock.runFor(80);
+  expect(angularError((await gameState(page)).angle, start.angle)).toBeGreaterThan(ORIENTATION_TOLERANCE);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const angle = (await gameState(page)).angle;
-  await page.waitForTimeout(150);
+  await page.clock.runFor(150);
   expect(angularError((await gameState(page)).angle, angle)).toBeLessThan(ORIENTATION_TOLERANCE);
   const cup = await page.locator('#game').boundingBox();
   const point = { x: cup.x + cup.width / 2, y: cup.y + cup.height / 2 };
-  await page.touchscreen.tap(point.x, point.y); await page.touchscreen.tap(point.x, point.y);
-  await expect.poll(async () => (await gameState(page)).milkLeft).toBe(start.milkLeft - 1);
+  await page.touchscreen.tap(point.x, point.y);
+  await page.clock.runFor(100);
+  await page.touchscreen.tap(point.x, point.y);
+  expect((await gameState(page)).milkLeft).toBe(start.milkLeft - 1);
+  const longPress = await page.evaluate(() => window.__TEACUP__.config.touch.longPress);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-  await expect.poll(async () => (await gameState(page)).sugarLeft).toBe(start.sugarLeft - 1);
+  await page.clock.runFor(longPress + 32);
+  expect((await gameState(page)).sugarLeft).toBe(start.sugarLeft - 1);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
+  await page.clock.resume();
   await preference(page, 'hide');
   await expectVisibility(page, false);
   expect(await page.evaluate(() => window.__TEACUP__.settings())).toEqual({ touch: 'easy', autoSteam: true });
