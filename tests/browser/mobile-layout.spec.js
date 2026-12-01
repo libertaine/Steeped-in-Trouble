@@ -210,17 +210,17 @@ for (const [width, height] of [[360, 740], [844, 390]]) {
 for (const scheme of ['easy', 'classic']) {
   test(`callouts and selection are scoped to the game in ${scheme} controls`, async ({ page }) => {
     await openGame(page, `&touch=${scheme}`);
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate((scheme) => {
       const send = (el, type) => !el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
       return {
         gameMenu: send(document.querySelector('#game'), 'contextmenu'),
-        padMenu: send(document.querySelector('[data-run]'), 'contextmenu'),
+        padMenu: send(document.querySelector('.controls-' + scheme + ' [data-hold]'), 'contextmenu'),
         gameSelect: send(document.querySelector('#hudLives'), 'selectstart'),
         headerMenu: send(document.querySelector('.brand'), 'contextmenu'),
         headerSelect: send(document.querySelector('.brand'), 'selectstart'),
         touchAction: getComputedStyle(document.querySelector('#game')).touchAction,
       };
-    });
+    }, scheme);
     expect(result).toEqual({ gameMenu: true, padMenu: true, gameSelect: true, headerMenu: false, headerSelect: false, touchAction: 'none' });
   });
 }
