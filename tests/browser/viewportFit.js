@@ -1,3 +1,4 @@
+import { angularError, ORIENTATION_TOLERANCE } from './angles.js';
 import { test, expect, openGame } from './fixtures.js';
 
 const sizes = [[375, 667], [800, 600], [1280, 720], [1366, 768], [1920, 1080], [844, 390], [800, 1280], [1280, 800]];
@@ -69,7 +70,8 @@ export function viewportFitTests() {
         const pad = page.locator('.controls-easy [data-hold="right"]');
         const angle = await page.evaluate(() => window.__TEACUP__.game.state.angle);
         await pad.dispatchEvent('pointerdown', { pointerId: 17, pointerType: 'touch' });
-        await expect.poll(() => page.evaluate(() => window.__TEACUP__.game.state.angle)).not.toBe(angle);
+        await expect.poll(async () => angularError(await page.evaluate(() => window.__TEACUP__.game.state.angle), angle))
+          .toBeGreaterThan(ORIENTATION_TOLERANCE);
         await pad.dispatchEvent('pointerup', { pointerId: 17, pointerType: 'touch' });
         // A browser toolbar/window height change during live play must keep the
         // same cup and reachable input surface, rather than requiring a restart.

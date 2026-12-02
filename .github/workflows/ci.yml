@@ -1,10 +1,11 @@
 name: CI
 
-# Called by Pages on main/tag pushes. No workflow path filters that could
-# leave required checks pending. Existing job names remain compatible.
+# Fast feedback on PRs and main. Keep required job names and run without
+# workflow path filters so documentation changes still report a result.
 on:
   pull_request:
-  workflow_call:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

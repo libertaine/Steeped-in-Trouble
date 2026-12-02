@@ -1,6 +1,6 @@
 {
   "name": "steeped-in-trouble",
-  "version": "0.26.0",
+  "version": "0.26.1",
   "description": "An original, experimental, tea-themed vector arcade game built with HTML5 Canvas.",
   "private": true,
   "type": "module",
@@ -21,8 +21,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:unit:release": "vitest run --allowOnly=false --reporter=default --reporter=json --outputFile.json=coverage/release-unit.json && node tests/qualification/unit-report.js",
     "test:watch": "vitest",
     "test:browser": "playwright test",
+    "test:browser:release": "playwright test --config playwright.release.config.js --retries=0 --fail-on-flaky-tests",
     "lint": "eslint .",
     "check": "npm run lint && npm test && npm run build",
     "test:browser:smoke": "playwright test --grep @smoke --project chromium --project mobile-chromium"

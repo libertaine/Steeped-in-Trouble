@@ -17,7 +17,7 @@ does not show all current features.*
 Prefer a still image? [See a screenshot](docs/images/screenshot.png).
 
 
-## v0.26.0 — Back to the Table
+## v0.26.1 — Back to the Table
 
 Play more of each pot at the tabletop. Tea Run, The Daily Pour, Biscuit
 Breakout and Crossing the Street retire from the cup sequence and menus.
@@ -26,7 +26,7 @@ and readings stay in play. Existing saved pots can continue. At a Tea
 Shortage, buy a tin for 20 Tea Cash to queue one Sugar for the next normal
 cup, or skip for free.
 
-See the [release notes](docs/releases/v0.26.0.md), [roadmap](docs/ROADMAP.md),
+See the [release notes](docs/releases/v0.26.1.md), [roadmap](docs/ROADMAP.md),
 [retirement and recovery inventory](docs/RETIRED_JOBS.md),
 and [past releases](https://github.com/libertaine/Steeped-in-Trouble/releases).
 

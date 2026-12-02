@@ -1,4 +1,5 @@
 import { expect, openGame, test } from './fixtures.js';
+import { angularError, ORIENTATION_TOLERANCE } from './angles.js';
 
 test('D1 reproduction: Pause Menu, resume, Space fires instead of reopening Tea Break', { tag: '@smoke' }, async ({ page, problems }) => {
   await openGame(page);
@@ -54,7 +55,7 @@ test('complete welcome and Tea Break flow uses browser keyboard and pointer inpu
   for (const key of ['ArrowLeft', 'ArrowRight', 'a', 'd']) {
     const before = await state();
     await page.keyboard.down(key);
-    await expect.poll(async () => (await state()).angle).not.toBe(before.angle);
+    await expect.poll(async () => angularError((await state()).angle, before.angle)).toBeGreaterThan(ORIENTATION_TOLERANCE);
     await page.keyboard.up(key);
   }
   await page.keyboard.press('Space');
@@ -103,7 +104,7 @@ test('title and instructions isolate held steam and steering until release', { t
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(150);
   expect(await page.evaluate(() => window.__TEACUP__.game.state.shots.length)).toBe(0);
-  expect((await snapshot()).angle).toBe(cupAngle);
+  expect(angularError((await snapshot()).angle, cupAngle)).toBeLessThan(ORIENTATION_TOLERANCE);
   await page.keyboard.up('Space');
   await page.keyboard.up('ArrowRight');
   await page.keyboard.press('Space');
@@ -133,11 +134,12 @@ for (const exit of ['click', 'Enter', 'Escape', 'controls']) {
       await page.keyboard.press('Enter');
     } else await page.locator('#closeBreak').click();
     await expect(page.locator('#game')).toBeFocused();
-    const angle = await page.evaluate(() => window.__TEACUP__.game.state.angle);
+    const spoonAngle = () => page.evaluate(() => window.__TEACUP__.game.state.angle);
+    const angle = await spoonAngle();
     await page.keyboard.down('ArrowRight');
     await page.keyboard.down('Space');
     await page.waitForTimeout(100);
-    expect(await page.evaluate(() => window.__TEACUP__.game.state.angle)).toBe(angle);
+    expect(angularError(await spoonAngle(), angle)).toBeLessThan(ORIENTATION_TOLERANCE);
     expect(await page.evaluate(() => window.__TEACUP__.game.state.shots.length)).toBe(0);
     await page.keyboard.up('ArrowRight');
     await page.keyboard.up('Space');
@@ -150,9 +152,9 @@ for (const exit of ['click', 'Enter', 'Escape', 'controls']) {
     await page.keyboard.press('Space');
     await expect(page.locator('body')).toHaveAttribute('data-phase', 'playing');
     for (const key of ['ArrowLeft', 'ArrowRight', 'a', 'd']) {
-      const start = await page.evaluate(() => window.__TEACUP__.game.state.angle);
+      const start = await spoonAngle();
       await page.keyboard.down(key);
-      await expect.poll(() => page.evaluate(() => window.__TEACUP__.game.state.angle)).not.toBe(start);
+      await expect.poll(async () => angularError(await spoonAngle(), start)).toBeGreaterThan(ORIENTATION_TOLERANCE);
       await page.keyboard.up(key);
     }
     // Deliberate keyboard navigation still gives a button native activation.

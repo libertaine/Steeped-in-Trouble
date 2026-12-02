@@ -1,3 +1,4 @@
+import { angularError } from './angles.js';
 import { autoplayUntilReading, expect, gameState, openGame, test } from './fixtures.js';
 import { FORTUNES } from '../../src/gameplay/fortunes.js';
 
@@ -35,7 +36,7 @@ test('starts, steers, fires, pauses, and resumes from the keyboard', { tag: '@sm
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(300);
   await page.keyboard.up('ArrowRight');
-  expect((await gameState(page)).angle).not.toBeCloseTo(start, 2);
+  expect(angularError((await gameState(page)).angle, start)).toBeGreaterThanOrEqual(0.005);
 
   await page.keyboard.press('Space');
   await expect.poll(async () => (await gameState(page)).shots).toBeGreaterThan(0);

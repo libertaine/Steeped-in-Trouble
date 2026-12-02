@@ -1,3 +1,4 @@
+import { angularError, ORIENTATION_TOLERANCE } from './angles.js';
 import { test, expect, openGame, gameState } from './fixtures.js';
 import { expectVisibility, fits, geometry, preference, primaryPointer, quietCup } from './onScreenControls.js';
 
@@ -132,7 +133,7 @@ test('keyboard-only gameplay, settings navigation, pause and focus work with but
   await expectVisibility(page, false);
   const before = await gameState(page);
   await page.keyboard.down('ArrowRight');
-  await expect.poll(async () => (await gameState(page)).angle).not.toBe(before.angle);
+  await expect.poll(async () => angularError((await gameState(page)).angle, before.angle)).toBeGreaterThan(ORIENTATION_TOLERANCE);
   await page.keyboard.up('ArrowRight');
   await page.keyboard.press('Space');
   await expect.poll(async () => (await gameState(page)).shots).toBeGreaterThan(0);
@@ -183,7 +184,7 @@ test('touchscreen laptop uses primary fine pointer; capability changes release a
   await pad.evaluate(e => e.addEventListener('pointerdown', d => { e.dataset.pointerId = d.pointerId; }, { once: true }));
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await expect.poll(async () => (await gameState(page)).angle).not.toBe(start);
+  await expect.poll(async () => angularError((await gameState(page)).angle, start)).toBeGreaterThan(ORIENTATION_TOLERANCE);
   const captured = () => pad.evaluate(e => e.hasPointerCapture(Number(e.dataset.pointerId)));
   expect(await captured()).toBe(true);
   await page.evaluate(() => window.__setPrimaryCoarse(false));
@@ -192,7 +193,7 @@ test('touchscreen laptop uses primary fine pointer; capability changes release a
   await expect(page.locator('#game')).toBeFocused();
   const angle = (await gameState(page)).angle;
   await page.waitForTimeout(200);
-  expect((await gameState(page)).angle).toBe(angle);
+  expect(angularError((await gameState(page)).angle, angle)).toBeLessThan(ORIENTATION_TOLERANCE);
   await page.mouse.up();
   await preference(page, 'show');
   await page.evaluate(() => window.__setPrimaryCoarse(false));

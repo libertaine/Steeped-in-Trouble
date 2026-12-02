@@ -3,6 +3,18 @@
 All notable changes to this project are documented here. The project uses
 [semantic versioning](https://semver.org/).
 
+## [0.26.1] - 2026-12-01 — Back to the Table
+
+- Corrected browser checks that treated two representations of the same spoon
+  orientation as different. This resolves the v0.26.0 qualification hold for
+  the tabletop consolidation already available on GitHub Pages.
+- Release qualification requires every browser case to pass on its first attempt
+  on Windows and Ubuntu. Pages deploys from a newly pushed qualified release tag.
+- Gameplay and saves carry forward from v0.26.0, including the 20 Tea Cash
+  Tea Shortage purchase.
+
+See the [release notes](docs/releases/v0.26.1.md).
+
 ## [0.26.0] - 2026-12-01 — Back to the Table
 
 - Keep the pot moving through consecutive tabletop cups, readings and upgrades.

@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { angularError } from './angles.js';
 import { expect, openGame, test } from './fixtures.js';
 import { checkpointRound } from './checkpoint.js';
 
-const VERSION = '0.26.0';
+const { version: VERSION } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 
 /** The first screen a visitor sees: the title, then the instruction overlay. */
 const openTitle = async (page, query = '') => {
@@ -297,8 +299,7 @@ test.describe('Tea packaging title and instruction overlay', () => {
       shots: window.__TEACUP__.game.state.shots.length,
     }));
 
-    const angleDiff = Math.atan2(Math.sin(state.angle - startAngle), Math.cos(state.angle - startAngle));
-    expect(angleDiff).toBeCloseTo(0, 2);
+    expect(angularError(state.angle, startAngle)).toBeCloseTo(0, 2);
     expect(state.shots).toBe(0);
 
     // Releasing and pressing anew works
