@@ -13,6 +13,7 @@
 // Any audio failure is ignored so it can never interrupt play.
 
 import { CONFIG } from '../config.js';
+import { createPrecisionVoice } from './precision.js';
 import { FORTUNES } from '../gameplay/fortunes.js';
 import { createMusic } from './music.js';
 
@@ -226,6 +227,11 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
     return voices;
   }
 
+  const precision = createPrecisionVoice(audioContext, out);
+  const doc = win?.document;
+  const onVisibility = () => { if (doc.visibilityState === 'hidden') precision.cancel(); };
+  doc?.addEventListener('visibilitychange', onVisibility);
+
   function apply() {
     if (!context || !master) return;
     try {
@@ -336,6 +342,7 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
      */
     setEnabled(on) {
       enabled = !!on;
+      if (!enabled) precision.cancel();
       if (enabled) {
         unlocked = true;
         wake();
@@ -370,6 +377,9 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
      */
     update(state, dt, strange = null) {
       try {
+        if (state.phase !== 'playing' || state.training || strange?.kind === 'rewind' || doc?.visibilityState === 'hidden') {
+          precision.cancel();
+        }
         music.update(audioContext(), state, dt, strange, master);
       } catch {
         // Audio is optional.
@@ -378,9 +388,16 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
     /** Play the sound for a simulation event, if it has one, and let the band react. */
     handle(event) {
       music.handle(event);
+      try {
+        if (doc?.visibilityState !== 'hidden') precision.handle(event);
+      } catch {
+        // Audio is optional.
+      }
       if (event.type === 'dayStart') beep(event.choice === 'fresh'
         ? [880, 0.5, 'sine', 0.022, 0, 0.98] : [440, 0.7, 'triangle', 0.022, 0, 2.4]);
-      else if (event.type === 'kill') beep(KILL_SOUND[event.by] ?? (event.sugar ? KILL_SOUND.sugar : KILL_SOUND.steam));
+      else if (event.type === 'kill' && event.by !== 'carom') {
+        beep(KILL_SOUND[event.by] ?? (event.sugar ? KILL_SOUND.sugar : KILL_SOUND.steam));
+      }
       else if (event.type === 'steam' && event.golden) beep(GOLDEN_STEAM);
       // A marshmallow squeaks as it toasts, higher each time.
       else if (event.type === 'toast') beep([1100 + 160 * event.cook, 0.07, 'sine', 0.012, 0, 1.5]);
@@ -411,6 +428,10 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
       else if (event.type === 'gameover') [SOUNDS.gameover, ...TUNES.shatter].forEach(beep);
       else if (SOUNDS[event.type]) beep(SOUNDS[event.type]);
       else tuneFor(event)?.forEach(beep);
+    },
+    dispose() {
+      doc?.removeEventListener('visibilitychange', onVisibility);
+      precision.cancel();
     },
   };
 }

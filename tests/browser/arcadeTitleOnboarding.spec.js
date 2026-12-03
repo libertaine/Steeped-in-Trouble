@@ -133,6 +133,7 @@ test.describe('Tea packaging title and instruction overlay', () => {
     await expect(page.locator('#overlayPrimaryBtn')).toHaveText('PRESS ENTER OR CLICK TO START');
     await expect(page.locator('.overlay-footer')).toHaveText('You can review controls again any time in Tea Break.');
     await expect(page.locator('#overlayVersion')).toHaveText(`v${VERSION}`);
+    await expect(page.locator('#version')).toHaveText(`VERSION ${VERSION}`);
 
     expect(problems).toEqual([]);
   });

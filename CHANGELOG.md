@@ -3,6 +3,18 @@
 All notable changes to this project are documented here. The project uses
 [semantic versioning](https://semver.org/).
 
+## [0.27.0] - 2026-12-03 — A Spoonful of Skill
+
+- Precision Streaks build from a single melody to a four-note Cadence as
+  consecutive manual Steam shots land. A badge shows your tier and pulses
+  when you advance.
+- Follow Saucer Carom's rim marker and aim at the linked leaf to clear its
+  partner too. Both mechanics can come into play in the same ordinary cup.
+- Holding Steam remains effective. Arcade, Chill and existing saves carry
+  forward, including the 20 Tea Cash purchase at a Tea Shortage.
+
+See the [release notes](docs/releases/v0.27.0.md).
+
 ## [0.26.1] - 2026-12-01 — Back to the Table
 
 - Corrected browser checks that treated two representations of the same spoon

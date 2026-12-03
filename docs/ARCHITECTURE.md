@@ -39,6 +39,8 @@ src/
 │   ├── chocolate.js     Hot Chocolate Havoc: the bonus round's schedule, marshmallows, flames, scoring
 │   ├── shortage.js      Tea Cash, shortage scheduling, and restock
 │   ├── autoSteam.js     pure decisions about firing at aligned targets
+│   ├── precision.js     Precision Streak tiers, progress and arrivals
+│   ├── tabletop.js      the live table: Precision volley ledger and Saucer Carom links
 │   ├── grind.js         The Daily Grind: the coffee boss's schedule, valve, attacks, scalds, rewards
 │   ├── upgrades.js      spoon upgrades: definitions, offers, stacking limits
 │   └── fortunes.js      leaf reading, fortune selection, modifiers, glyphs
@@ -49,12 +51,14 @@ src/
 │   ├── strange.js       Mushroom Tea's Strange Happenings: schedule, visual history, view data (no drawing)
 │   ├── ambient.js       decorative visitors: safe-region geometry, population, presentation policy, the ant colony and its painter
 │   ├── grind.js         draws the espresso machine and its attacks
+│   ├── tabletop.js      the Precision badge, carom link and rim marker
 │   └── shortage.js     paints the shortage over the tabletop
 ├── dev/                 development-only scenario helpers; removed from production
 ├── storage/localProgress.js injected localStorage adapter: separate mode records and pot checkpoint
 ├── input/               controls.js wires input; gestures.js recognises touches; settings.js persists preferences
 ├── audio/
 │   ├── audio.js         optional synthesized sound effects; owns the AudioContext
+│   ├── precision.js     Precision harmony, Cadence arrivals and the carom rebound
 │   └── music.js         the adaptive procedural soundtrack
 └── ui/                  hud.js, presentation.js, pot.js: HUD, Tea Break, save controls;
                          ambient.js measures the stage and owns the decorative ambient canvas;
@@ -438,6 +442,41 @@ milk kill counts that secrets and fortunes read. Karma emits `karmaBounce`
 and `karmaPuff` instead of `escape`, `strain` or `recoil`. Like every
 removal in the loop, it returns as soon as the reading starts, so
 simultaneous contacts cannot finish a cup twice.
+
+## Precision Streaks and Saucer Carom (0.27.0)
+
+`gameplay/tabletop.js` keeps each ordinary cup's live table in a `WeakMap`
+keyed by the state object. `startRound()` creates it, except in the Training
+Cup. `finishTabletopStep()` discards it as soon as the cup leaves play, so
+readings, encounters and checkpoints never contain it. Pause keeps it.
+
+`fireSteam()` records each manual volley and `spendDart()` reports each dart.
+A leaf hit settles the whole volley, so one volley earns at most one step.
+Volleys settle in firing order after the frame's collisions, and only the
+last step of a frame is voiced. Chill Auto Steam volleys are not recorded.
+
+`updateCarom()` runs after `updateSpawning()` and pairs two ordinary
+arrivals. It brings the second arrival forward to 0.22 s and repays the
+interval on that arrival, so kinds, lanes and spawn draws still come from the
+normal spawner and its generator. Pressure is checked when the pair is
+scheduled and again when it forms. `queueCarom()` notes a direct volley hit
+on the lead. `finishTabletopStep()` then clears the partner through
+`killEnemy()` with `by: 'carom'` and no volley. That gives ordinary points,
+cup progress and Milk credit, but no Steam kill or streak step.
+
+The lead's side of its partner alternates within a pot. That parity is held in
+a `WeakSet`, not in the checkpoint, and resets on a restart, a New Pot or a
+restore. If an odd number of links formed before the save, a restored pot
+places its next lead on the opposite side. It then plays on differently from
+an uninterrupted pot. Cup progress, earned rewards and settings carry
+forward. See the [maintenance backlog](ROADMAP.md#open-maintenance).
+
+`audio/precision.js` plays the harmony and rebound on the effects bus. Any
+warning event cancels queued and sounding chords and opens a 0.25 s quiet
+window, in which chords and Cadence arrivals are dropped. The rebound
+replaces the partner's hit pop. Like that pop, it is not held back by the
+quiet window, but a later warning still cuts it. Mute, pause, a reading, a cup start, a rewind and a hidden tab cancel the new
+voices.
 
 ## Extending the game
 

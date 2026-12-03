@@ -6,6 +6,7 @@ import { LANE_STEP, angleDifference, laneAngle, normalizeAngle, wrapLane } from 
 import { spoonLane } from './player.js';
 import { steamSpeedFactor } from './upgrades.js';
 import { discover } from './combos.js';
+import { trackSteamDart, trackSteamVolley } from './tabletop.js';
 
 const RIM = CONFIG.arena.rimRadius;
 const GS = CONFIG.goldenSpoon;
@@ -58,6 +59,7 @@ export function fireSteam({ state, emit }) {
   const lane = spoonLane(state);
   launchSteam(state, lane, { volley });
   state.volleys[volley] = state.shots.length - before; // darts still in flight
+  trackSteamVolley(state, volley, state.volleys[volley]);
   emit('steam', { lane, twin: state.modifiers.twinSteam, golden: state.goldenSpoon > 0 });
   return true;
 }
@@ -233,7 +235,8 @@ export function milkPulse({ state, emit }) {
  * A hit settles its volley at once; the volley is wasted when its last dart
  * fizzles without any of them having hit.
  */
-export function spendDart(state, shot, hit) {
+export function spendDart(state, shot, hit, leaf = false) {
+  trackSteamDart(state, shot, hit, leaf);
   const left = state.volleys[shot.volley];
   if (left === undefined) return;
   if (hit) delete state.volleys[shot.volley];

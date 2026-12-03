@@ -19,6 +19,7 @@ import { managerInProgress } from '../gameplay/mycelium.js';
 import { createTeaPainter } from './tea.js';
 import { createShortagePainter } from './shortage.js';
 import { createPorcelainPainter } from './porcelain.js';
+import { drawCarom, drawPrecisionBadge } from './tabletop.js';
 
 const { width: W, height: H, centerX: CX, centerY: CY, rimRadius: OUTER } = CONFIG.arena;
 const { revealAt, lieRetractAt } = CONFIG.fortunes;
@@ -2252,6 +2253,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       drawPlayer(state, fx);
       drawGlints(fx.glints ?? []);
       if (inPlay) drawRebounds(fx.rebounds ?? []);
+      drawCarom(ctx, state, reduced);
       drawParticles(fx.particles);
       if (inPlay || havoc || boss) drawPopups(fx.popups ?? []);
       if (!over && !boss) drawAmbientSteam(reduced);
@@ -2260,6 +2262,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       if (happening === 'rewind') drawRewindMark(strange.rewind);
       if (state.phase === PHASE.GRIND) espresso.drawOverlay(grind, time);
       if (state.phase === PHASE.MANAGER) office.drawOverlay(manager, time);
+      drawPrecisionBadge(ctx, state, reduced);
       drawOverlay(state, fx);
       if (state.phase === PHASE.SHORTAGE) drawShortage(state.shortage, state, time);
       if (state.phase === PHASE.CHOCOLATE) drawHavocOverlay(havoc);

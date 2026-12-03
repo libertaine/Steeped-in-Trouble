@@ -17,16 +17,14 @@ does not show all current features.*
 Prefer a still image? [See a screenshot](docs/images/screenshot.png).
 
 
-## v0.26.1 — Back to the Table
+## v0.27.0 — A Spoonful of Skill
 
-Play more of each pot at the tabletop. Tea Run, The Daily Pour, Biscuit
-Breakout and Crossing the Street retire from the cup sequence and menus.
-Arcade and Chill progression, the Training Cup, Hot Chocolate Havoc, bosses
-and readings stay in play. Existing saved pots can continue. At a Tea
-Shortage, buy a tin for 20 Tea Cash to queue one Sugar for the next normal
-cup, or skip for free.
+Land consecutive Steam shots to build a harmony and reach a four-note
+Cadence. The Precision badge pulses as you advance. When two leaves link,
+aim down the marked lane for a Saucer Carom that clears both. You can
+hold Steam as usual, play Arcade or Chill, and continue an existing pot.
 
-See the [release notes](docs/releases/v0.26.1.md), [roadmap](docs/ROADMAP.md),
+See the [release notes](docs/releases/v0.27.0.md), [roadmap](docs/ROADMAP.md),
 [retirement and recovery inventory](docs/RETIRED_JOBS.md),
 and [past releases](https://github.com/libertaine/Steeped-in-Trouble/releases).
 
@@ -55,11 +53,15 @@ emulation. Extended human playtesting and physical-device testing remain open.
   rim spills, costing one of your three cups. The cup's condition, from CUP
   STABLE to STRUCTURAL FAILURE IMMINENT, shows how many it can still afford.
   Lose them all and the cup breaks.
+- Precision Streaks build a harmony as consecutive manual Steam volleys land.
+  Aim down the marked rim lane for a Saucer Carom that clears two linked leaves.
 - The spoon circles the rim and fires down the lane that glows. Steam is
   unlimited. Your carried milk pours push
   leaves back and slow them (strongly in front of the spoon, and briefly
   across the whole cup); carried sugar bursts fire down seven lanes at once.
   Restock between cups with Tea Cash instead of receiving full round refills.
+- At a Tea Shortage, buy a tin for 20 Tea Cash to queue one Sugar for the
+  next normal cup, or skip for free.
 - Clear enough leaves to finish the round. The leaves you defeated are then
   read, and their fortune changes the next round. Every other round you also
   choose an upgrade for your spoon, which lasts for the whole pot.
