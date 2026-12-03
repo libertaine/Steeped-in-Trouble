@@ -50,6 +50,7 @@ import {
   MANAGER_SALT, createManager, managerMilestoneDue, managerRematchDue, updateManager,
 } from '../gameplay/mycelium.js';
 import { autoSteamWanted, autoSteamWantedInGrind, autoSteamWantedInManager } from '../gameplay/autoSteam.js';
+import { beginTabletopCup, finishTabletopStep, queueCarom, resetCaromDirection, updateCarom } from '../gameplay/tabletop.js';
 import { ERRANDS, buyTea, earnTeaCash, scheduleNextShortage, shortageDue } from '../gameplay/shortage.js';
 import { advanceEnemy, hasEscaped, updateSpawning, washBack } from '../gameplay/enemies.js';
 import { releaseSpores, sproutPuffball, updateSpores } from '../gameplay/mushroom.js';
@@ -189,6 +190,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
     state.spawnTimer = CONFIG.spawning.firstDelay;
     state.shotCooldown = 0;
     state.roundStats = createRoundStats();
+    if (!training) beginTabletopCup(state);
     state.angle = CONFIG.player.startAngle;
     emit('roundStart', {
       round: state.round, fortune: state.fortune, tea: state.tea, debut: state.round > 1 && state.teaAge === 1,
@@ -200,6 +202,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
   }
 
   function resetMatch() {
+    resetCaromDirection(state);
     if (!modeConfig(state).autoSteamAllowed) state.autoSteam = false;
     state.round = 1;
     state.heat = 0;
@@ -610,6 +613,11 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
   /** Unexpected brews that destroy leaves without a dart of their own. */
   const WAKE = Object.freeze({ sugar: false, by: 'wake' });
   const SPLASH = Object.freeze({ sugar: false, by: 'splash' });
+  const CAROM = Object.freeze({ sugar: false, by: 'carom' });
+
+  function clearCaromPartner(enemy) {
+    killEnemy(enemy, CAROM, isNearCloud(state.clouds, enemy.angle, CONFIG.milk.creditHalfWidthLanes));
+  }
 
   function updateEnemies(dt) {
     const { enemies } = state;
@@ -654,7 +662,8 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
         // Now and then the cream carries a steam dart on to the next leaf. Nobody mentions it.
         if (inMilk && !shot.sugar && !shot.cream && rng.next() < CONFIG.milk.carryChance) shot.cream = true;
         else state.shots.splice(struck, 1);
-        spendDart(state, shot, true);
+        spendDart(state, shot, true, true);
+        queueCarom(state, enemy, shot);
         enemies.splice(i, 1);
         const splash = giltSplashTarget(enemies, enemy, shot);
         if (splash && !splashed.includes(splash)) splashed.push(splash);
@@ -718,7 +727,11 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
     if (!modeConfig(state).autoSteamAllowed) state.autoSteam = false;
     if ((!training || training.allow('steam')) && (input.fire || (state.autoSteam && !training?.frozen && autoSteamWanted(state)))) fireSteam(sim);
     updateSugarRegen(sim, dt);
-    if (!training) updateSpawning(sim, dt);
+    if (!training) {
+      const enemyCount = state.enemies.length;
+      updateSpawning(sim, dt);
+      updateCarom(state, dt, enemyCount);
+    }
     updateCurrent(sim, dt);
     updateClouds(state, dt);
     updateSpores(state, dt);
@@ -727,6 +740,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
     updatePrismatic(sim, dt);
     updateGoldenLeaf(leafSim, dt);
     updateEnemies(dt);
+    if (!training) finishTabletopStep(state, emit, clearCaromPartner);
     training?.after(dt, input);
   }
 

@@ -13,6 +13,7 @@ import { createEffects } from '../../src/rendering/effects.js';
 import { hudText } from '../../src/ui/hud.js';
 import { brewNext, completeRound, placeEnemy, playingGame, step } from './helpers.js';
 import { undefended } from '../support/legacyPlay.js';
+import { tabletop } from '../../src/gameplay/tabletop.js';
 import legacy from '../fixtures/pot-0.16.0.json' with { type: 'json' };
 
 const G = CONFIG.golden;
@@ -116,10 +117,11 @@ describe('the cup’s condition', () => {
     expect(game.state).toMatchObject({ lives: 3, porcelain: { serial: 0, fractures: [] } });
   });
 
-  it('keeps every leaf path and every spill exactly as 0.16.0 did', () => {
+  it('keeps every leaf path and spill as in 0.16.0 when Saucer Carom is isolated', () => {
     for (const [seed, expected] of Object.entries(legacy.undefended)) {
       const game = createGame({ seed: Number(seed) });
       game.primaryAction();
+      tabletop(game.state).nextPair = Infinity;
       expect(undefended(game)).toEqual(expected);
     }
   });

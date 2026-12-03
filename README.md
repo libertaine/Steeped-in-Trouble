@@ -55,6 +55,8 @@ emulation. Extended human playtesting and physical-device testing remain open.
   rim spills, costing one of your three cups. The cup's condition, from CUP
   STABLE to STRUCTURAL FAILURE IMMINENT, shows how many it can still afford.
   Lose them all and the cup breaks.
+- Precision Streaks build a harmony as consecutive manual Steam volleys land.
+  Aim down the marked rim lane for a Saucer Carom that clears two linked leaves.
 - The spoon circles the rim and fires down the lane that glows. Steam is
   unlimited. Your carried milk pours push
   leaves back and slow them (strongly in front of the spoon, and briefly

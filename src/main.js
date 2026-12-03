@@ -412,6 +412,7 @@ function boot() {
       overlay.dispose();
       title.dispose();
       sound.dispose();
+      audio.dispose();
       ambient?.dispose();
       analyticsDisposed = true;
       pendingAnalytics.length = 0;

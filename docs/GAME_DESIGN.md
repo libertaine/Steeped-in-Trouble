@@ -287,6 +287,22 @@ any upgrades and fortunes, including both of Double Trouble's darts.
 
 ## Added in 0.5.0 — Something's Brewing
 
+### Precision Streaks and Saucer Carom
+
+In an ordinary cup, consecutive direct manual Steam volleys build a harmony
+and badge from the second hit. Duet arrives at six, Trio at eleven and the
+four-note Cadence at sixteen. A missed volley breaks the streak. A volley
+that only hits a special object leaves the streak where it is. Holding Steam
+uses the same cooldown and scoring. The badge rests while Chill Auto Steam
+is active.
+
+When two leaves link, the rim marker shows where to aim. Steam down that lane
+can clear the marked leaf and rebound to its partner. The partner counts for
+ordinary points, cup progress and Milk credit, with no Steam-kill or streak
+credit. The pair fades near expiry, and urgent leaves and active warnings
+hold back new links. Reduced motion keeps the badge border fixed and uses
+a dotted link near expiry.
+
 ### The Prismatic Sugar Cube and the Steam Nova
 
 From the second round on, each round has a 20% chance of a Prismatic Sugar
