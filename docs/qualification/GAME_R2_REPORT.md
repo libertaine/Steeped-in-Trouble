@@ -2,21 +2,20 @@
 
 GAME-R2 integrates the owner-accepted GAME-R1 configuration D into ordinary
 Arcade and Chill cups. Released v0.26.1 is
-`37ccc7549d59a506b4d8a9938c2241c097924d86`. The production candidate is on
-`feature/v0.27.0-game-r2` in `tmp/v0.27.0-game-r2`. The
-[GAME-R1 acceptance record](docs/ACCEPTANCE-GAME-R1.md) captures all nine KEEP
+`37ccc7549d59a506b4d8a9938c2241c097924d86`. The accepted production candidate is
+`4f4ed7d64a7090f05bd896fffd85d67761857bb6` on `feature/v0.27.0-game-r2`. The
+[GAME-R1 acceptance record](../ACCEPTANCE-GAME-R1.md) captures all nine KEEP
 decisions and the 5/5 rating for combined play.
 
-## Play
+## Local production preview
 
-Open **<http://127.0.0.1:4398/Steeped-in-Trouble/>**. The port is dedicated
-to the GAME-R2 production preview. Browser saves are scoped to this origin.
+With the accepted candidate checked out and Node and dependencies installed,
+start the preview and open `http://127.0.0.1:4398/Steeped-in-Trouble/`.
+Browser saves are scoped to this local origin.
 
-```powershell
-Set-Location 'D:\Projects\Steeped-in-Trouble\tmp\v0.27.0-game-r2'
-$env:Path = 'D:\Projects\_tools\node-v24.22.1-win-x64;' + $env:Path
-npm.cmd run build
-npm.cmd run preview -- --host 127.0.0.1 --port 4398 --strictPort
+```sh
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4398 --strictPort
 ```
 
 Turn on sound. Steer with the arrow keys or A/D and aim with Space, or use the
@@ -37,7 +36,7 @@ before the final hit ends the cup.
 | Modes and sessions | Pause and Tea Break suspend the live table. Reading and game over discard pending volleys and pair data. Lead direction alternates across cups in the active pot and starts fresh on restart, New Pot or restore. Chill Auto Steam can carom and is neutral for Precision. |
 | Training and encounters | Training Cup retains its existing isolated controls exercises. Its final drill is about putting those controls together. Pair formation and chasing streaks can be learned in normal cups with the short Tea Break reference. Both mechanics are inactive in Training, boss fights and Hot Chocolate Havoc. |
 | Saves and analytics | Schema 7 and all progress, preferences and record formats are intact. The live feedback uses weak storage keyed to the simulation state. The new events add no analytics fields or tracking events. Keyboard and touch use the existing Steam, Milk and Sugar entry points. |
-| Docs | [README](README.md), [gameplay design](docs/GAME_DESIGN.md), the in-game Tea Break reference and the [roadmap](docs/ROADMAP.md). The roadmap includes the next boss research and deferred Windows/workflow maintenance. |
+| Docs | [README](../../README.md), [gameplay design](../GAME_DESIGN.md), the in-game Tea Break reference and the [roadmap](../ROADMAP.md). The roadmap includes the next boss research and deferred Windows/workflow maintenance. |
 
 ## Equivalence and evidence protection
 
@@ -89,18 +88,21 @@ GAME-R1 D using separate undefended replays.
 
 ## Exact candidate qualification
 
-The [results and candidate manifest](tmp/game-r2-evidence/final/RESULTS.md)
-record the exact commit, all suite counts, replay results, bundle and
-performance measurements, and any failed or pending checks. Raw logs and
-browser artifacts are in that same local evidence directory. Earlier
-diagnostics live under `tmp/game-r2-evidence/development/`.
+The original report is preserved in the accepted candidate's history.
+The local GAME-R2 archive at `tmp/game-r2-evidence/final/` in the GAME-R2
+worktree contains `RESULTS.md`, the exact candidate manifest, suite and
+replay results, bundle and performance measurements, raw logs and browser
+artifacts. Earlier diagnostics are in that worktree's
+`tmp/game-r2-evidence/development/`. These archives and the external H1
+research require access to the local evidence storage.
 
-Use Windows PowerShell with the Node release selected above. The full
-regression runs with the release config, two workers and zero retries.
-Its screenshot-writing tests run in an archive of the exact candidate.
-Focused browser checks and the replay are in `tests/qualification/`;
-the replay expects the preserved release and GAME-R1 sources or paths
-supplied through `GAME_R2_RELEASE` and `GAME_R2_RESEARCH`.
+GAME-R2 ran on Windows PowerShell with Node 24.22.1. Full regression used the
+release config, two workers and zero retries. Screenshot-writing tests ran
+in an archive of the exact candidate. GAME-R4 moved the focused browser
+coverage into the [permanent browser suite](../../tests/browser/tabletop.spec.js).
+The [GAME-R2 replay](../../tests/qualification/tabletop-replay.js) expects
+the preserved release and GAME-R1 sources or paths supplied through
+`GAME_R2_RELEASE` and `GAME_R2_RESEARCH`.
 
 ## Integration acceptance checklist
 
@@ -114,8 +116,8 @@ supplied through `GAME_R2_RELEASE` and `GAME_R2_RESEARCH`.
 - In Chill, try both manual and Auto Steam. Check that Auto Steam still
   takes caroms and that the Precision badge rests.
 
-A short integration smoke is sufficient after clean qualification. The
-scope for the owner is the ordinary application's controls, presentation,
-audio, and save flow. GAME-R1 already established acceptance of both
-mechanics. Physical touch hardware, listening on other devices, and an
-independent qualification run remain separate from local automation.
+The owner passed all six GAME-R2 production integration criteria, carrying
+forward the GAME-R1 acceptance of both mechanics. GAME-R3 subsequently
+qualified the candidate independently with documented limitations.
+Physical touch hardware and listening on other devices remain outside the
+automated evidence.

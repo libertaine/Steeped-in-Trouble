@@ -63,6 +63,12 @@ change intentionally, update the expected counts in
 `tests/qualification/browser-reporter.js` and review the inventory diff.
 The ordinary browser and smoke commands retain their developer retry settings.
 
+The release inventory includes 271 desktop Chromium, 271 desktop Firefox
+and 189 Chromium touch-emulation cases. Each runs the five
+[tabletop browser cases](tests/browser/tabletop.spec.js) on the production build.
+See the [GAME-R2 integration report](docs/qualification/GAME_R2_REPORT.md)
+and [owner acceptance](docs/ACCEPTANCE-GAME-R1.md) for the accepted mechanics.
+
 On GitHub, choose **Actions → Full regression → Run workflow**. Select the
 workflow branch and supply a branch, tag or full commit SHA in `ref` (blank uses
 the selected workflow ref). CLI equivalent after this workflow is on `main`:

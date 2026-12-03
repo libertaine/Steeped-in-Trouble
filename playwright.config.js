@@ -29,7 +29,7 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /mobile[^/\\]*\.spec\.js$/ },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: /mobile[^/\\]*\.spec\.js$/ },
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, testMatch: /mobile[^/\\]*\.spec\.js$/ },
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, testMatch: /(?:mobile[^/\\]*|tabletop)\.spec\.js$/ },
   ],
   webServer: BASE_URL ? undefined : productionWebServer,
 });

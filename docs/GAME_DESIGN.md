@@ -28,7 +28,7 @@ Tablet compatibility and phone compatibility follow as best effort, in
 that order. Existing touch and responsive layout accommodations remain supported
 by automated tests; physical-device testing is not a publication gate.
 
-## 0.27.0 candidate — Precision Streaks and Saucer Carom
+## 0.27.0 — Precision Streaks and Saucer Carom
 
 In an ordinary cup, consecutive direct manual Steam volleys build a harmony
 and badge from the second hit. Duet arrives at six, Trio at eleven and the

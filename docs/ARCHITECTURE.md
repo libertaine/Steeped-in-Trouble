@@ -468,8 +468,8 @@ The lead's side of its partner alternates within a pot. That parity is held in
 a `WeakSet`, not in the checkpoint, and resets on a restart, a New Pot or a
 restore. If an odd number of links formed before the save, a restored pot
 places its next lead on the opposite side. It then plays on differently from
-an uninterrupted pot. Pots without links, and pots with an even number of
-links, resume identically.
+an uninterrupted pot. Cup progress, earned rewards and settings carry
+forward. See the [maintenance backlog](ROADMAP.md#open-maintenance).
 
 `audio/precision.js` plays the harmony and rebound on the effects bus. Any
 warning event cancels queued and sounding chords and opens a 0.25 s quiet
