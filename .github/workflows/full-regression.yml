@@ -8,6 +8,10 @@ on:
         description: Branch, tag, or full commit SHA to qualify (blank uses selected workflow ref)
         type: string
         default: ''
+      preview_network_experiment:
+        description: Also compare Windows and Ubuntu preview networking and validate asset failure detection
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       expected_sha:
@@ -100,6 +104,57 @@ jobs:
             playwright-report/
             test-results/
             coverage/release-unit.json
+            coverage/preview-network.jsonl
+          retention-days: 7
+      - name: Preserve successful network samples
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.preview_network_experiment }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: preview-network-${{ matrix.os }}
+          path: coverage/preview-network.jsonl
+          retention-days: 7
+
+  preview-network:
+    name: Preview network experiment (${{ matrix.os }})
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_network_experiment
+    needs: candidate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.candidate.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Verify exact experiment SHA
+        shell: bash
+        env:
+          TESTED_SHA: ${{ needs.candidate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ $(git rev-parse HEAD) == "$TESTED_SHA" ]]
+          echo "Preview network experiment SHA: $TESTED_SHA"
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/qualification/preview-stress.js
+      - name: Preserve comparison and asset failure evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: preview-stress-${{ matrix.os }}
+          path: |
+            coverage/preview-stress/*.json
+            coverage/preview-stress/*.jsonl
+            coverage/preview-stress/*.log
+            coverage/preview-stress/missing-title-image/
           retention-days: 7
 
   qualified:

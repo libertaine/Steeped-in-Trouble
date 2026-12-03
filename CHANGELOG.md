@@ -3,7 +3,21 @@
 All notable changes to this project are documented here. The project uses
 [semantic versioning](https://semver.org/).
 
+## [0.27.1] — A Spoonful of Skill
+
+- First public release candidate for Precision Streaks and Saucer Carom.
+  Manual Steam builds H1 harmony through a four-note Cadence and advances
+  the visual tier badge. A marked carom lane can clear two linked leaves.
+- Existing pots, continuous Steam, Arcade and Chill carry forward.
+- Browser qualification uses a single explicit IPv4 loopback address and
+  records preview network diagnostics. v0.27.0 publication was withheld
+  after a Windows runner refused a preview asset request.
+
+See the [release notes](docs/releases/v0.27.1.md).
+
 ## [0.27.0] - 2026-12-03 — A Spoonful of Skill
+
+Publication was withheld after tagged Windows browser qualification failed.
 
 - Precision Streaks build from a single melody to a four-note Cadence as
   consecutive manual Steam shots land. A badge shows your tier and pulses

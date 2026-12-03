@@ -6,12 +6,12 @@
 
 The owner accepted the tabletop-only direction and the resulting CORE-R1 build, including the 20 Tea Cash shortage price. All four standalone jobs retire in v0.26.0. DELIVERY-R0 concluded with Goose Lane and Last Orders remaining research. Hot Chocolate Havoc, Training Cup, readings, shortages, bosses and ambient visitors remain part of the game. [Release notes](releases/v0.26.0.md) · [Retirement and recovery](RETIRED_JOBS.md)
 
-## v0.27.0 — A Spoonful of Skill
+## v0.27.1 — A Spoonful of Skill
 
 Precision Streaks and Saucer Carom bring two ways to aim in ordinary Arcade
 and Chill cups. The owner accepted the combined treatment and its production
 integration. The original H1 implementation and evidence remain in a local
-research archive. [Release notes](releases/v0.27.0.md) · [Acceptance](ACCEPTANCE-GAME-R1.md)
+research archive. [Release notes](releases/v0.27.1.md) · [Acceptance](ACCEPTANCE-GAME-R1.md)
 
 ## v0.28.0 — Boss research candidates
 
@@ -38,7 +38,7 @@ A future independent spoon-character game remains an uncommitted concept. The re
 ## Open maintenance
 
 - Investigate intermittent Windows crumb-sampling timing. [Issue #51](https://github.com/libertaine/Steeped-in-Trouble/issues/51)
-- Investigate intermittent Windows preview-server connection refusals during browser qualification. [Issue #54](https://github.com/libertaine/Steeped-in-Trouble/issues/54)
+- Investigate intermittent Windows preview-server connection refusals. Qualification uses explicit IPv4 loopback and samples the listener and socket states. The original failure mechanism remains unconfirmed. [Issue #54](https://github.com/libertaine/Steeped-in-Trouble/issues/54)
 - Review historical GitHub Actions replay protection separately from gameplay work.
 - Investigate Vitest startup failures from npm in Git Bash with a lowercase Windows drive path. The GAME-R1 logs preserve the reproduction and PowerShell works around it.
 - Evaluate persisting Saucer Carom's lead-direction parity. Restoring a save

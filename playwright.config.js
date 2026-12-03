@@ -8,9 +8,10 @@ import { defineConfig, devices } from '@playwright/test';
 //   BASE_URL=https://libertaine.github.io/Steeped-in-Trouble/ npm run test:browser
 const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
 const BASE_URL = process.env.BASE_URL;
+const LOOPBACK = '127.0.0.1';
 export const productionWebServer = {
-  command: `npm run build && npm run preview -- --port ${PORT}`,
-  url: `http://localhost:${PORT}/Steeped-in-Trouble/`,
+  command: `npm run build && npm run preview -- --host ${LOOPBACK} --port ${PORT} --strictPort`,
+  url: `http://${LOOPBACK}:${PORT}/Steeped-in-Trouble/`,
   reuseExistingServer: false,
   timeout: 120_000,
 };
