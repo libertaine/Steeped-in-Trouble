@@ -17,14 +17,14 @@ does not show all current features.*
 Prefer a still image? [See a screenshot](docs/images/screenshot.png).
 
 
-## v0.27.0 — A Spoonful of Skill
+## v0.27.1 — A Spoonful of Skill
 
 Land consecutive Steam shots to build a harmony and reach a four-note
 Cadence. The Precision badge pulses as you advance. When two leaves link,
 aim down the marked lane for a Saucer Carom that clears both. You can
 hold Steam as usual, play Arcade or Chill, and continue an existing pot.
 
-See the [release notes](docs/releases/v0.27.0.md), [roadmap](docs/ROADMAP.md),
+See the [release notes](docs/releases/v0.27.1.md), [roadmap](docs/ROADMAP.md),
 [retirement and recovery inventory](docs/RETIRED_JOBS.md),
 and [past releases](https://github.com/libertaine/Steeped-in-Trouble/releases).
 

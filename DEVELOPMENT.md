@@ -69,6 +69,25 @@ and 189 Chromium touch-emulation cases. Each runs the five
 See the [GAME-R2 integration report](docs/qualification/GAME_R2_REPORT.md)
 and [owner acceptance](docs/ACCEPTANCE-GAME-R1.md) for the accepted mechanics.
 
+Local preview qualification uses `127.0.0.1` for the Vite listener,
+Playwright readiness URL and browser base URL. A busy port fails the preview
+startup. `BASE_URL` still selects an external site for the ordinary browser
+command. Release qualification builds and tests the checkout it was given.
+
+While the preview is up, the release runner samples listeners, process
+identity, socket states and available host resources to
+`coverage/preview-network.jsonl`. On Windows the samples include localhost
+resolution, dynamic port ranges and TCP/IP event 4231. Use the failure
+timestamps and retained Playwright trace to correlate a refused request.
+Sampling errors are recorded independently of the browser result.
+
+After building, run `node tests/qualification/preview-stress.js` to compare
+localhost with explicit IPv4 in two repeated arms per treatment. Its
+artifacts include a successful supplied-`BASE_URL` run and an expected
+failure for an intentionally missing image in a private build copy. Set
+`preview_network_experiment=true` when dispatching Full regression to run
+the comparison on Windows and Ubuntu alongside the full matrix.
+
 On GitHub, choose **Actions → Full regression → Run workflow**. Select the
 workflow branch and supply a branch, tag or full commit SHA in `ref` (blank uses
 the selected workflow ref). CLI equivalent after this workflow is on `main`:

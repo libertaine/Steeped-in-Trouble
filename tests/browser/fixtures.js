@@ -5,17 +5,32 @@ import { test as base, expect } from '@playwright/test';
  * requests. Tests call `expectNoProblems()` at the end.
  */
 export const test = base.extend({
-  problems: async ({ page }, use) => {
+  problems: async ({ page }, use, testInfo) => {
     const problems = [];
+    const networkFailures = [];
+    const recordFailure = (url, failure) => {
+      if (networkFailures.length < 20) networkFailures.push({ time: new Date().toISOString(), url, failure });
+    };
     page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
     page.on('console', (msg) => {
       if (msg.type() === 'error') problems.push(`console: ${msg.text()}`);
     });
-    page.on('requestfailed', (request) => problems.push(`requestfailed: ${request.url()}`));
+    page.on('requestfailed', (request) => {
+      problems.push(`requestfailed: ${request.url()}`);
+      recordFailure(request.url(), request.failure()?.errorText);
+    });
     page.on('response', (response) => {
-      if (response.status() >= 400) problems.push(`${response.status()}: ${response.url()}`);
+      if (response.status() >= 400) {
+        problems.push(`${response.status()}: ${response.url()}`);
+        recordFailure(response.url(), response.status());
+      }
     });
     await use(problems);
+    if (networkFailures.length && testInfo.status !== testInfo.expectedStatus) {
+      await testInfo.attach('network-failures', {
+        body: JSON.stringify(networkFailures, null, 2), contentType: 'application/json',
+      }).catch((error) => console.warn(`Could not save network failure timestamps: ${error.message}`));
+    }
   },
   // Only analytics.js serves the tracker's address, always from a stub.
   allowTrackerStub: [false, { option: true }],
