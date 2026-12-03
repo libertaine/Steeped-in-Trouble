@@ -28,6 +28,24 @@ Tablet compatibility and phone compatibility follow as best effort, in
 that order. Existing touch and responsive layout accommodations remain supported
 by automated tests; physical-device testing is not a publication gate.
 
+## 0.27.0 candidate — Precision Streaks and Saucer Carom
+
+In an ordinary cup, consecutive direct manual Steam volleys build a harmony
+and badge from the second hit. Duet arrives at six, Trio at eleven and the
+four-note Cadence at sixteen. One volley earns at most one step, however many
+leaves it clears. A missed volley breaks the streak. A volley that only hits
+a special object leaves the streak where it is. Holding Steam uses the same
+cooldown and scoring. The badge rests while Chill Auto Steam is active.
+
+When two leaves link, the rim marker shows where to aim. Steam down that lane
+can clear the marked leaf and rebound to its partner. A link lasts 3.2 s, and
+a cup has at most three caroms. The partner counts for ordinary points, cup
+progress and Milk credit, with no Steam-kill, streak, Tea Cash or supply
+credit. The pair fades near expiry, and urgent leaves and active warnings
+hold back new links. Reduced motion keeps the badge border fixed and uses
+a dotted link near expiry. Both mechanics rest in the Training Cup, boss
+fights and Hot Chocolate Havoc.
+
 ## 0.26.0 candidate — Tabletop Consolidation
 
 **More variety within the game, rather than more games within the game.**
@@ -286,22 +304,6 @@ any upgrades and fortunes, including both of Double Trouble's darts.
 - Keyboard and touch controls. Responsive layout for desktop and mobile.
 
 ## Added in 0.5.0 — Something's Brewing
-
-### Precision Streaks and Saucer Carom
-
-In an ordinary cup, consecutive direct manual Steam volleys build a harmony
-and badge from the second hit. Duet arrives at six, Trio at eleven and the
-four-note Cadence at sixteen. A missed volley breaks the streak. A volley
-that only hits a special object leaves the streak where it is. Holding Steam
-uses the same cooldown and scoring. The badge rests while Chill Auto Steam
-is active.
-
-When two leaves link, the rim marker shows where to aim. Steam down that lane
-can clear the marked leaf and rebound to its partner. The partner counts for
-ordinary points, cup progress and Milk credit, with no Steam-kill or streak
-credit. The pair fades near expiry, and urgent leaves and active warnings
-hold back new links. Reduced motion keeps the badge border fixed and uses
-a dotted link near expiry.
 
 ### The Prismatic Sugar Cube and the Steam Nova
 
