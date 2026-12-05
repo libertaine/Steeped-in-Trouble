@@ -65,7 +65,7 @@ The 18 additions comprise eight cases in each desktop project and two in the Chr
 
 The inherited browser run had eight failures across the desktop engines. Two assertions read an absent Tea Cash field, one save fixture used the wrong storage key, and the Chill scenario reused an Arcade save. A subsequent attempt exposed a nondeterministic Kettleby note fixture and a sandbox Firefox crash reproduced on a blank page. A focused command then stopped before discovery because its JSON import lacked an attribute. The corrected focused and full runs passed in normal local browser permissions. All attempts and inherited traces are retained. The full run sampled the IPv4 listener with zero diagnostic errors or event 4231 observations. Its generated screenshots were archived and all 300 documentation images match their pre-run SHA-256 hashes.
 
-[Full browser log](../boss-r2-evidence-20261205/full-1.log) · [HTML report](../boss-r2-evidence-20261205/full-1-html/index.html) · [Preview diagnostics](../boss-r2-evidence-20261205/full-1-preview.jsonl) · [Final unit results](../boss-r2-evidence-20261205/unit-final-2.json) · [Candidate file inventory](../boss-r2-evidence-20261205/candidate-inventory.txt)
+[Full browser log](../boss-r2-evidence-20261205/full-1.log) · [HTML report](../boss-r2-evidence-20261205/full-1-html/index.html) · [Preview diagnostics](../boss-r2-evidence-20261205/full-1-preview.jsonl) · [Final unit results](../boss-r2-evidence-20261205/unit-exact-candidate.json) · [Candidate file inventory](../boss-r2-evidence-20261205/candidate-inventory.txt)
 
 ## Research equivalence and campaign
 
@@ -115,6 +115,8 @@ Escaping Kettleby at Cup 15 or Steepini at Cup 22 pays zero. In the scripted ret
 | Increase | 81,676 B (+21.6%) | 27,891 B (+20.7%) |
 
 Both builds use the same 59,071 B CSS asset and the same CSS hash. The tracker chunk increased by 7 B raw. The candidate has no scanned research-loader or lab-control markers in its JavaScript or CSS. Identical SHA-256 hashes cover all six files from standalone build and Playwright preview.
+
+The first local commit dropped a generated arena-radius property read when it removed an inherited export. Restoring that export reproduced the byte-for-byte browser-qualified build. The alternate build and the matching final manifests remain in evidence.
 
 The Node benchmark times only fixed-step simulation updates with the pilot and logging outside each timing interval. Boss-cell medians spanned 0.0004–0.0012 ms for the release, 0.0003–0.0018 ms for accepted research and 0.0004–0.0027 ms for production. The highest within-cell 95th percentile rose from 0.0051 ms in released encounters and 0.0068 ms in research to 0.0086 ms in production. Ordinary-cup update p95 ranges were 0.0010–0.0021 ms released and 0.0012–0.0022 ms production. These figures describe one Node session and exclude canvas rendering, audio and mobile hardware.
 

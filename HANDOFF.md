@@ -18,6 +18,7 @@ Evidence for this continuation is under `../boss-r2-evidence-20261205/`. Final g
 - Final ESLint passes in `lint-final-4.log`. The final strict unit pass was 1,269 cases in 59 files, with zero skips or todos. Evidence in `unit-final-2.log` and `unit-final-2.json`. The final build and served release browser output have identical hashes for all six files.
 - The full runner changed 30 documentation images. Archived the generated copies and restored the pre-run versions. The preservation log verifies all 300 original documentation images by SHA-256. The full preview log contains 79 samples with no collector errors or event 4231 observations.
 - The supplemental Chromium measurement passed. Its 16 samples of 180 frames have a 16.7 ms median in every case. Grind's p95 is about 33.4 ms in both builds. Evidence includes `browser-performance.json`, the runner and captured images.
+- The post-commit rebuild of `1a3e905` exposed one bundle difference after cleanup removed the inherited `GRIND_RIM` export. The compiled diff was the otherwise unused arena-radius property read and its adjacent declaration separator. Restored the export to reproduce the exact browser-qualified asset bytes and retained the discrepant build for the audit.
 
 ## Commands used
 

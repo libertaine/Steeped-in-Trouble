@@ -21,6 +21,7 @@ import { spoonLane } from './player.js';
 import { spendDart } from './weapons.js';
 
 const G = CONFIG.grind;
+export const GRIND_RIM = CONFIG.arena.rimRadius;
 
 export const GRIND_PLUS = Object.freeze({
   returnDamage: 4,
