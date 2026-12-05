@@ -136,7 +136,7 @@ describe('the fight', () => {
     game.primaryAction();
     expect(game.state.phase).toBe('grind');
     expect(game.state.grind.stage).toBe('intro');
-    expect(types(game)).toEqual(['grindStart']);
+    expect(types(game)).toEqual(['bossRung', 'grindStart']);
     step(game, G.introTime + 0.05);
     expect(game.state.grind.stage).toBe('fight');
     expect(hudText(game.state).hudStatus).toMatch(/^THE DAILY GRIND · \d+s$/);

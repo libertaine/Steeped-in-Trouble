@@ -28,6 +28,21 @@ Tablet compatibility and phone compatibility follow as best effort, in
 that order. Existing touch and responsive layout accommodations remain supported
 by automated tests; physical-device testing is not a publication gate.
 
+## Boss Expansion (BOSS-R2 Integration)
+
+Four bosses share the encounter roster with four difficulty rungs each (Rung 1 Introduction through Rung 4 Late-game), scheduled by **M4 Restless Cup** and progressed by the **Hybrid Ladder**:
+
+- **The Daily Grind** (Chapter 1 milestone, cup 5): R1 *House Blend* (open safety valve), R2 *Return Service* (gold-diamond beans returned for 4 damage + back-pressure dial), R3 *Crema Shield* (valve sealed; returns & ricochet beans), R4 *Double Shot* (painted decoy valve).
+- **The Mycelium Manager** (Chapter 2 milestone, Ch. 2 cup 5): R1 *Quick Sync* (roots, memos, meetings), R2 *Org Chart* (department collapses + Reply All envelope for 6 damage), R3 *The Agenda* (two-wave meetings + 3-way Circulars; in Arcade, Wave 2 persists after Reply All while Chill cancels both), R4 *Hostile Takeover* (rim branch offices + paired root sprouts).
+- **Maestro Kettleby** (Chapter 3 optional debut, Ch. 3 cup 5): R1 *Overture* (waltz notes with 1-miss forgiveness, whistle count-in), R2 *Corked* (open spout counter for 8 damage), R3 *Allegro* (boiling sweeps + accelerando), R4 *Grand Finale* (pincer sweeps at full tempo).
+- **The Great Steepini** (Chapter 3 optional debut, Ch. 3 cup 12): R1 *The Classic* (3-cup shell game tracking Gerald, bow punish, heckling adds swaps), R2 *Pick a Card* (card fans + marked-card return for 5 damage and Gerald peek), R3 *Sawn in Half* (4 cups, feint, and guess-phase saw), R4 *The Grand Illusion* (double swaps and two feints).
+
+**Scheduling (M4 Restless Cup) & Hybrid Ladder:**
+- Milestones remain mandatory gates for Chapters 2 and 3; Kettleby and Steepini debut optionally in Chapter 3 (at least 2 cups after any prior boss).
+- After at least 4 ordinary cups since any boss, M4 rolls `[0.15, 0.25, 0.40, 0.60, 1.00]` at 4, 5, 6, 7, and 8+ cups, picking the least-recently-seen eligible boss and avoiding back-to-back repeats whenever multiple bosses are eligible.
+- **Hybrid Ladder:** Debuts (and unbeaten retries of Kettleby/Steepini after a debut escape) always play at Rung 1. Rematches scale by `1 + wins`, with Arcade cup floors of **Rung 3 at Cup 45** and **Rung 4 at Cup 70** (capped to `wins + 2` to avoid 3-rung cliffs on restored late-game saves). Chill advances by victories only and caps at Rung 3.
+- **Rewards & Persistence:** Debut/milestone victories pay **15 Tea Cash** (+1 Sugar, +1 Milk); rematches pay **10 / 12 / 15 Tea Cash** at Rungs 2 / 3 / 4 (+1 Sugar). All victories grant 350 bonus points, a Golden Spoon, and a Perfect Brew cup restoration (or +150 points at max cups). Escapes pay nothing and cost no cup. Checkpoint **Schema 8** adds `bossBook`, `bossDue`, `boss` (always `null` at reading), and `random.bosses`, migrating Schema 1–7 saves deterministically.
+
 ## 0.27.0 — Precision Streaks and Saucer Carom
 
 In an ordinary cup, consecutive direct manual Steam volleys build a harmony

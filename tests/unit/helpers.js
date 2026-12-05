@@ -1,5 +1,6 @@
 import { createGame } from '../../src/core/game.js';
 import { laneAngle } from '../../src/gameplay/arena.js';
+import { finishBoss } from '../../src/gameplay/bosses.js';
 import { spoonLane } from '../../src/gameplay/player.js';
 
 export const IDLE = Object.freeze({ left: false, right: false, fire: false });
@@ -102,10 +103,27 @@ export function finishManager(game, { win = false } = {}) {
   game.primaryAction();
 }
 
+/** Hurry through a Chapter 3 boss (Kettleby or Steepini), if one is under way, to the next cup. */
+export function finishChapter3Boss(game, { win = false } = {}) {
+  if (game.state.phase !== 'boss') return;
+  if (game.state.boss.stage === 'intro') game.primaryAction();
+  if (game.state.boss.stage === 'fight') {
+    if (win) {
+      finishBoss({ state: game.state, emit: () => {} }, 'victory');
+    } else {
+      game.state.boss.left = 0;
+      game.update(1 / 60);
+    }
+  }
+  game.state.boss.time = Math.max(game.state.boss.time, 5);
+  game.primaryAction();
+}
+
 /** Hurry through a Hot Chocolate Havoc bonus round or a boss, if one is under way, to the next cup. */
 export function finishBonus(game, { win = false } = {}) {
   finishGrind(game, { win });
   finishManager(game, { win });
+  finishChapter3Boss(game, { win });
   if (game.state.phase !== 'chocolate') return;
   if (game.state.chocolate.stage === 'intro') game.primaryAction();
   if (game.state.chocolate.stage === 'play') {

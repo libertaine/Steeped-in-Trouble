@@ -7,6 +7,7 @@
 //     done: finish it and the real reading, the Manager, Chapter 3 and its
 //     first cup of Mushroom Tea follow exactly as they would in a pot.
 import { difficultyAt } from '../gameplay/days.js';
+import { CHILL_TOP } from '../gameplay/bosses.js';
 import { excludeScenario } from '../core/recordEligibility.js';
 
 function freshPot(game) {
@@ -23,12 +24,14 @@ export function prepareManager(game, visit = 1) {
   const s = freshPot(game);
   const milestone = appearance === 1;
   const round = milestone ? 10 : 20;
+  const rung = Math.min(appearance, s.mode === 'chill' ? CHILL_TOP : 4);
   Object.assign(s, {
     round, heat: round - 1, phase: 'reading', readingTime: 10, offer: null, nextFortune: 'star', dayPending: round % 10 === 0,
     progress: milestone ? { chapter: 2, starts: [1, 6] } : { chapter: 3, starts: [1, 6, 11] },
     grindAfter: null, lastGrind: round - 1, havocAfter: null, lastHavoc: round - 1, shortageAfter: round + 5,
     havocDue: false, grindDue: false, shortageDue: false,
     managerDue: true, managerAfter: milestone ? round : null, managerVisits: milestone ? 0 : appearance - 2, lastManager: 0,
+    bossDue: milestone ? null : { boss: 'manager', rung, debut: false },
   });
   game.primaryAction();
   return s.phase === 'manager';

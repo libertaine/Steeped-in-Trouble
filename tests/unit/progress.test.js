@@ -298,7 +298,7 @@ describe('the milestone: The Daily Grind after round 5', () => {
       .toMatchObject({ round: 6, chapter: 2, opens: true, tea: 'chai', debut: true });
     // Later rematches come and go, beaten every time, without opening another chapter:
     // only the Mycelium Manager, after Chapter 2's fifth cup, opens the next.
-    const { readings } = playPot(game, 40, { winAt: 0 });
+    const { readings } = playPot(game, 60, { winAt: 0 });
     const rematches = readings.filter((r) => r.grind);
     expect(rematches.length).toBeGreaterThan(1);
     expect(rematches.every((r) => !r.milestone)).toBe(true);

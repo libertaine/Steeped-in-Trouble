@@ -1,0 +1,1415 @@
+{
+  "source": "12ba28e598cafcc0fa817a05172ca9d6cd80b22a",
+  "seed": 1001,
+  "checkpoints": {
+    "early": {
+      "schemaVersion": 7,
+      "state": {
+        "mode": "arcade",
+        "phase": "reading",
+        "pausedFrom": "playing",
+        "round": 3,
+        "heat": 2,
+        "dayPending": false,
+        "score": 1290,
+        "lives": 3,
+        "kills": 20,
+        "target": 20,
+        "milkLeft": 3,
+        "sugarLeft": 2,
+        "strainerLeft": 1,
+        "graceTime": 0,
+        "porcelain": {
+          "serial": 0,
+          "fractures": []
+        },
+        "progress": {
+          "chapter": 1,
+          "starts": [
+            1
+          ]
+        },
+        "spoon": {
+          "polished": 1,
+          "quickStir": 0,
+          "sugarScoop": 0,
+          "strainer": 0
+        },
+        "goldenSpoon": 0,
+        "offer": [
+          "sugarScoop",
+          "strainer"
+        ],
+        "fortune": "crown",
+        "nextFortune": "star",
+        "modifiers": {
+          "bonusSugar": 1,
+          "milkDurationBonus": 0,
+          "steamSpeedMultiplier": 1,
+          "scoreMultiplier": 1,
+          "laneDrift": false,
+          "sugarRegenInterval": 0,
+          "twinSteam": false,
+          "enemySpeedMultiplier": 1,
+          "goldenCube": false,
+          "stormyMilk": false,
+          "karma": false,
+          "spawnIntervalMultiplier": 1,
+          "dartChance": 0,
+          "wanderChance": 0,
+          "spiceCurrents": false,
+          "puffballChance": 0
+        },
+        "tea": "house",
+        "teaAge": 3,
+        "teaServed": {
+          "house": 3,
+          "herbal": 2
+        },
+        "current": null,
+        "angle": 4.71238898038469,
+        "shotCooldown": -0.059999999999999956,
+        "spawnTimer": 1.298830466270447,
+        "readingTime": 0,
+        "sugarRegenTimer": 0,
+        "goldenTimer": null,
+        "golden": null,
+        "prismaticTimer": null,
+        "prismatic": null,
+        "goldenLeafTimer": null,
+        "goldenLeaf": null,
+        "extraSugar": 1,
+        "tray": null,
+        "secrets": [
+          "notADropWasted"
+        ],
+        "discovered": [],
+        "stir": {
+          "dir": 0,
+          "time": 0
+        },
+        "wake": null,
+        "volleys": {},
+        "havocAfter": 4,
+        "lastHavoc": 0,
+        "havocDue": false,
+        "chocolate": null,
+        "grindAfter": 5,
+        "lastGrind": 0,
+        "grindDue": false,
+        "grind": null,
+        "managerAfter": null,
+        "lastManager": 0,
+        "managerVisits": 0,
+        "managerDue": false,
+        "manager": null,
+        "mushroomCups": 0,
+        "strangeFirst": 0,
+        "teaCash": 15,
+        "shortageAfter": 9,
+        "shortageDue": false,
+        "shortage": null,
+        "autoSteam": false,
+        "shots": [],
+        "enemies": [],
+        "clouds": [],
+        "pulse": 0,
+        "spores": [],
+        "rush": null,
+        "residue": [
+          {
+            "lane": 10,
+            "radius": 107.80740335956216,
+            "angle": 2.4092374173718305,
+            "spin": -1.1094888681545854,
+            "size": 6.966656122356653
+          },
+          {
+            "lane": 2,
+            "radius": 100.44264428690076,
+            "angle": -0.7485158852116448,
+            "spin": -1.365112604573369,
+            "size": 6.944346678443253
+          },
+          {
+            "lane": 11,
+            "radius": 134.42712413333356,
+            "angle": 2.7640373208948326,
+            "spin": 1.4341320833191276,
+            "size": 5.4131918421480805
+          },
+          {
+            "lane": 7,
+            "radius": 111.83552283793688,
+            "angle": 1.1766848263251029,
+            "spin": -0.520423780195415,
+            "size": 7.970482790609822
+          },
+          {
+            "lane": 4,
+            "radius": 86.21513918973505,
+            "angle": -0.014350170409306882,
+            "spin": -0.3953441493213177,
+            "size": 5.216232360107824
+          },
+          {
+            "lane": 14,
+            "radius": 61.26746985130012,
+            "angle": 3.9615868627611834,
+            "spin": -0.6496041109785438,
+            "size": 6.908439589431509
+          },
+          {
+            "lane": 12,
+            "radius": 96.35318778827786,
+            "angle": 3.1721710040052464,
+            "spin": -1.1217972850427032,
+            "size": 7.608478743582964
+          },
+          {
+            "lane": 13,
+            "radius": 113.99308888614178,
+            "angle": 3.5842400333372115,
+            "spin": -1.8237589187920094,
+            "size": 5.932082250714302
+          },
+          {
+            "lane": 4,
+            "radius": 69.2635119445622,
+            "angle": 0.013867764463648201,
+            "spin": -1.2411323795095086,
+            "size": 6.482779256999493
+          },
+          {
+            "lane": 15,
+            "radius": 96.21368041820824,
+            "angle": 4.356685720427841,
+            "spin": 1.7101692594587803,
+            "size": 6.018782127881423
+          },
+          {
+            "lane": 4,
+            "radius": 72.89681958220899,
+            "angle": 0.007023382883053271,
+            "spin": 0.5659203128889203,
+            "size": 5.68817682005465
+          },
+          {
+            "lane": 13,
+            "radius": 84.69751346111298,
+            "angle": 3.5278502576815134,
+            "spin": 1.6827652240172029,
+            "size": 7.545986976241693
+          },
+          {
+            "lane": 0,
+            "radius": 69.52183058671653,
+            "angle": -1.5899987359300742,
+            "spin": -1.5596121260896325,
+            "size": 5.933655054075643
+          },
+          {
+            "lane": 2,
+            "radius": 124.2981372885406,
+            "angle": -0.8153450842645262,
+            "spin": 1.8492519184947014,
+            "size": 5.778830828610808
+          },
+          {
+            "lane": 3,
+            "radius": 86.09589938819408,
+            "angle": -0.4282479664066928,
+            "spin": -1.871484324336052,
+            "size": 7.253814242314547
+          },
+          {
+            "lane": 8,
+            "radius": 105.26784623600543,
+            "angle": 1.5943635208627696,
+            "spin": 1.6044763969257474,
+            "size": 6.896668680943549
+          },
+          {
+            "lane": 0,
+            "radius": 92.42647550813854,
+            "angle": -1.6146779538460563,
+            "spin": 1.9737957501783967,
+            "size": 6.48115118406713
+          },
+          {
+            "lane": 7,
+            "radius": 93.0536283776164,
+            "angle": 1.2118519316254548,
+            "spin": -1.326657809317112,
+            "size": 5.607551412889734
+          },
+          {
+            "lane": 7,
+            "radius": 71.91394015960395,
+            "angle": 1.2188385331481129,
+            "spin": 1.504246556200087,
+            "size": 6.621559249935672
+          },
+          {
+            "lane": 0,
+            "radius": 91.32297519594431,
+            "angle": -1.6042546600548107,
+            "spin": 1.0943299559876323,
+            "size": 6.256481637246907
+          }
+        ],
+        "roundStats": {
+          "milkKills": 0,
+          "milkUses": 0,
+          "sugarUses": 0,
+          "escapes": 0,
+          "nearMisses": 0,
+          "motionTime": 13.1666666666669,
+          "volleys": 20,
+          "wastedVolleys": 0,
+          "steamKills": 20,
+          "karmaBounces": 0,
+          "karmaPuffs": 0
+        }
+      },
+      "random": {
+        "normal": {
+          "seed": 1001,
+          "state": 2906745360
+        },
+        "chocolate": {
+          "seed": 1592640297,
+          "state": 3424206110
+        },
+        "boss": {
+          "seed": 12647431,
+          "state": 12647431
+        },
+        "tea": {
+          "seed": 8299523,
+          "state": 2407759809
+        },
+        "goldenLeaf": {
+          "seed": 1612573094,
+          "state": 1612573094
+        },
+        "manager": {
+          "seed": 1830564595,
+          "state": 1830564595
+        }
+      },
+      "pinnedTea": null
+    },
+    "middle": {
+      "schemaVersion": 7,
+      "state": {
+        "mode": "chill",
+        "phase": "reading",
+        "pausedFrom": "playing",
+        "round": 8,
+        "heat": 7,
+        "dayPending": false,
+        "score": 4672,
+        "lives": 3,
+        "kills": 24,
+        "target": 24,
+        "milkLeft": 3,
+        "sugarLeft": 2,
+        "strainerLeft": 2,
+        "graceTime": 0,
+        "porcelain": {
+          "serial": 0,
+          "fractures": []
+        },
+        "progress": {
+          "chapter": 2,
+          "starts": [
+            1,
+            6
+          ]
+        },
+        "spoon": {
+          "polished": 3,
+          "quickStir": 0,
+          "sugarScoop": 0,
+          "strainer": 1
+        },
+        "goldenSpoon": 0,
+        "offer": null,
+        "fortune": "spiral",
+        "nextFortune": "sugarRush",
+        "modifiers": {
+          "bonusSugar": 0,
+          "milkDurationBonus": 0,
+          "steamSpeedMultiplier": 1,
+          "scoreMultiplier": 1.25,
+          "laneDrift": true,
+          "sugarRegenInterval": 0,
+          "twinSteam": false,
+          "enemySpeedMultiplier": 0.9680000000000001,
+          "goldenCube": false,
+          "stormyMilk": false,
+          "karma": false,
+          "spawnIntervalMultiplier": 1.12,
+          "dartChance": 0.1,
+          "wanderChance": 0,
+          "spiceCurrents": false,
+          "puffballChance": 0
+        },
+        "tea": "green",
+        "teaAge": 1,
+        "teaServed": {
+          "house": 5,
+          "herbal": 7,
+          "earlGrey": 4,
+          "chai": 6,
+          "green": 8
+        },
+        "current": null,
+        "angle": 3.5625370065384576,
+        "shotCooldown": -0.02666666666666663,
+        "spawnTimer": 1.188816384482384,
+        "readingTime": 0,
+        "sugarRegenTimer": 0,
+        "goldenTimer": null,
+        "golden": null,
+        "prismaticTimer": null,
+        "prismatic": null,
+        "goldenLeafTimer": null,
+        "goldenLeaf": null,
+        "extraSugar": 1,
+        "tray": null,
+        "secrets": [
+          "notADropWasted"
+        ],
+        "discovered": [],
+        "stir": {
+          "dir": 0,
+          "time": 0
+        },
+        "wake": null,
+        "volleys": {},
+        "havocAfter": null,
+        "lastHavoc": 4,
+        "havocDue": false,
+        "chocolate": null,
+        "grindAfter": null,
+        "lastGrind": 5,
+        "grindDue": false,
+        "grind": null,
+        "managerAfter": 10,
+        "lastManager": 0,
+        "managerVisits": 0,
+        "managerDue": false,
+        "manager": null,
+        "mushroomCups": 0,
+        "strangeFirst": 0,
+        "teaCash": 55,
+        "shortageAfter": 9,
+        "shortageDue": false,
+        "shortage": null,
+        "autoSteam": false,
+        "shots": [],
+        "enemies": [],
+        "clouds": [],
+        "pulse": 0,
+        "spores": [],
+        "rush": null,
+        "residue": [
+          {
+            "lane": 13,
+            "radius": 70.49326260760427,
+            "angle": 3.4958085373107513,
+            "spin": -0.1957917558029294,
+            "size": 5.541784437838942
+          },
+          {
+            "lane": 0,
+            "radius": 122.39750764705241,
+            "angle": -1.5508067768674831,
+            "spin": 1.5076537607237697,
+            "size": 5.173867908073589
+          },
+          {
+            "lane": 6,
+            "radius": 72.5213926602155,
+            "angle": 0.8360689754273055,
+            "spin": -1.9447898222133517,
+            "size": 7.76188498432748
+          },
+          {
+            "lane": 6,
+            "radius": 75.3377747926861,
+            "angle": 0.747116574903602,
+            "spin": 1.7079460276290774,
+            "size": 6.759490279713646
+          },
+          {
+            "lane": 9,
+            "radius": 106.62656478025019,
+            "angle": 1.9947193545676445,
+            "spin": -0.047900705598294735,
+            "size": 7.022177698789164
+          },
+          {
+            "lane": 0,
+            "radius": 121.50541569851339,
+            "angle": -1.5737415621618296,
+            "spin": -1.3655220251530409,
+            "size": 7.149031617445871
+          },
+          {
+            "lane": 9,
+            "radius": 117.85978534445167,
+            "angle": 1.9571668977258405,
+            "spin": -1.4387530060485005,
+            "size": 5.244317457778379
+          },
+          {
+            "lane": 0,
+            "radius": 57.36182273924351,
+            "angle": -1.5914835574829507,
+            "spin": 1.830147580243647,
+            "size": 6.447851238539442
+          },
+          {
+            "lane": 15,
+            "radius": 122.52240315638483,
+            "angle": 4.276644069293461,
+            "spin": -0.376134529709816,
+            "size": 5.209805327700451
+          },
+          {
+            "lane": 2,
+            "radius": 119.49664601869881,
+            "angle": -0.8383084587381465,
+            "spin": -0.23394115176051855,
+            "size": 6.102705851662904
+          },
+          {
+            "lane": 5,
+            "radius": 77.3679054621607,
+            "angle": 0.3710032242874737,
+            "spin": 0.283425509929657,
+            "size": 6.78942383849062
+          },
+          {
+            "lane": 12,
+            "radius": 130.01319377683103,
+            "angle": 3.1535993056865452,
+            "spin": 0.38997757341712713,
+            "size": 6.208961628144607
+          },
+          {
+            "lane": 1,
+            "radius": 129.4669377207756,
+            "angle": -1.2029393848045162,
+            "spin": 1.1188981775194407,
+            "size": 6.169940247898921
+          },
+          {
+            "lane": 4,
+            "radius": 103.676126094535,
+            "angle": 0.05090902559226378,
+            "spin": 1.8061464056372643,
+            "size": 5.822759043425322
+          },
+          {
+            "lane": 2,
+            "radius": 105.65325755625963,
+            "angle": -0.8340111378954036,
+            "spin": -0.1782905776053667,
+            "size": 7.9655451665166765
+          },
+          {
+            "lane": 4,
+            "radius": 88.64646962657571,
+            "angle": -0.04014523994643241,
+            "spin": 0.20488771703094244,
+            "size": 7.389546369900927
+          },
+          {
+            "lane": 13,
+            "radius": 51.254230646416545,
+            "angle": 3.547251358269079,
+            "spin": 0.539319921284914,
+            "size": 5.925942204892635
+          },
+          {
+            "lane": 8,
+            "radius": 108.66304450854659,
+            "angle": 1.5252212533939185,
+            "spin": -0.5115718310698867,
+            "size": 5.0458618751727045
+          },
+          {
+            "lane": 11,
+            "radius": 132.16119362972677,
+            "angle": 2.747099504509653,
+            "spin": 0.36972047481685877,
+            "size": 7.52969002793543
+          },
+          {
+            "lane": 4,
+            "radius": 97.79155648685992,
+            "angle": -0.004433047585189344,
+            "spin": 0.9290844956412911,
+            "size": 6.971881332341582
+          },
+          {
+            "lane": 12,
+            "radius": 75.94889541529119,
+            "angle": 3.1393243515193507,
+            "spin": 1.5206685829907656,
+            "size": 7.097101199673489
+          },
+          {
+            "lane": 1,
+            "radius": 77.74903927370906,
+            "angle": -1.219511614366378,
+            "spin": -0.5983945364132524,
+            "size": 7.486230899346992
+          },
+          {
+            "lane": 2,
+            "radius": 128.1808591093868,
+            "angle": -0.7588740412705821,
+            "spin": -0.4011081466451287,
+            "size": 6.376341509399936
+          },
+          {
+            "lane": 13,
+            "radius": 135.5692908745259,
+            "angle": 3.5466875093167816,
+            "spin": 1.5113352444022894,
+            "size": 7.544694510521367
+          }
+        ],
+        "roundStats": {
+          "milkKills": 0,
+          "milkUses": 0,
+          "sugarUses": 0,
+          "escapes": 0,
+          "nearMisses": 0,
+          "motionTime": 13.733333333333595,
+          "volleys": 23,
+          "wastedVolleys": 0,
+          "steamKills": 23,
+          "karmaBounces": 0,
+          "karmaPuffs": 0
+        }
+      },
+      "random": {
+        "normal": {
+          "seed": 1001,
+          "state": 4041619600
+        },
+        "chocolate": {
+          "seed": 1592640297,
+          "state": 2032652376
+        },
+        "boss": {
+          "seed": 12647431,
+          "state": 949036486
+        },
+        "tea": {
+          "seed": 8299523,
+          "state": 3543548755
+        },
+        "goldenLeaf": {
+          "seed": 1612573094,
+          "state": 1612573094
+        },
+        "manager": {
+          "seed": 1830564595,
+          "state": 1830564595
+        }
+      },
+      "pinnedTea": null
+    },
+    "pendingRematch": {
+      "schemaVersion": 7,
+      "state": {
+        "mode": "arcade",
+        "phase": "reading",
+        "pausedFrom": "playing",
+        "round": 41,
+        "heat": 28,
+        "dayPending": false,
+        "score": 26940,
+        "lives": 4,
+        "kills": 32,
+        "target": 32,
+        "milkLeft": 3,
+        "sugarLeft": 4,
+        "strainerLeft": 3,
+        "graceTime": 0,
+        "porcelain": {
+          "serial": 0,
+          "fractures": []
+        },
+        "progress": {
+          "chapter": 3,
+          "starts": [
+            1,
+            6,
+            11
+          ]
+        },
+        "spoon": {
+          "polished": 3,
+          "quickStir": 3,
+          "sugarScoop": 2,
+          "strainer": 2
+        },
+        "goldenSpoon": 0,
+        "offer": [
+          "traySugar",
+          "trayMilk"
+        ],
+        "fortune": "crown",
+        "nextFortune": "tempest",
+        "modifiers": {
+          "bonusSugar": 1,
+          "milkDurationBonus": 0,
+          "steamSpeedMultiplier": 1,
+          "scoreMultiplier": 1.25,
+          "laneDrift": false,
+          "sugarRegenInterval": 0,
+          "twinSteam": false,
+          "enemySpeedMultiplier": 1.2,
+          "goldenCube": false,
+          "stormyMilk": false,
+          "karma": false,
+          "spawnIntervalMultiplier": 0.748,
+          "dartChance": 0,
+          "wanderChance": 0,
+          "spiceCurrents": false,
+          "puffballChance": 0
+        },
+        "tea": "black",
+        "teaAge": 32,
+        "teaServed": {
+          "house": 34,
+          "herbal": 37,
+          "earlGrey": 36,
+          "chai": 40,
+          "green": 38,
+          "black": 41,
+          "mushroom": 39
+        },
+        "current": null,
+        "angle": 0.3719076208974954,
+        "shotCooldown": -0.009999999999999964,
+        "spawnTimer": 0.7990181168012617,
+        "readingTime": 0,
+        "sugarRegenTimer": 0,
+        "goldenTimer": null,
+        "golden": null,
+        "prismaticTimer": null,
+        "prismatic": null,
+        "goldenLeafTimer": null,
+        "goldenLeaf": null,
+        "extraSugar": 1,
+        "tray": null,
+        "secrets": [
+          "notADropWasted"
+        ],
+        "discovered": [
+          "silverTornado"
+        ],
+        "stir": {
+          "dir": 0,
+          "time": 0
+        },
+        "wake": null,
+        "volleys": {},
+        "havocAfter": null,
+        "lastHavoc": 38,
+        "havocDue": false,
+        "chocolate": null,
+        "grindAfter": null,
+        "lastGrind": 37,
+        "grindDue": true,
+        "grind": null,
+        "managerAfter": null,
+        "lastManager": 23,
+        "managerVisits": 1,
+        "managerDue": false,
+        "manager": null,
+        "mushroomCups": 5,
+        "strangeFirst": 0,
+        "teaCash": 165,
+        "shortageAfter": 44,
+        "shortageDue": false,
+        "shortage": null,
+        "autoSteam": false,
+        "shots": [],
+        "enemies": [],
+        "clouds": [],
+        "pulse": 0,
+        "spores": [],
+        "rush": null,
+        "residue": [
+          {
+            "lane": 2,
+            "radius": 109.42750936187804,
+            "angle": -0.7965431196173897,
+            "spin": 0.21837186254560947,
+            "size": 5.758042116183788
+          },
+          {
+            "lane": 6,
+            "radius": 113.6164233982563,
+            "angle": 0.7565526078479609,
+            "spin": -0.5155584989115596,
+            "size": 6.93725186958909
+          },
+          {
+            "lane": 5,
+            "radius": 55.46755697019398,
+            "angle": 0.4204696739756624,
+            "spin": 0.10042198467999697,
+            "size": 7.791657276684418
+          },
+          {
+            "lane": 10,
+            "radius": 59.06209675781429,
+            "angle": 2.3198292663720235,
+            "spin": 0.3626106372103095,
+            "size": 6.919287655968219
+          },
+          {
+            "lane": 8,
+            "radius": 81.71942594833672,
+            "angle": 1.5466161023362095,
+            "spin": 0.9595776228234172,
+            "size": 6.067466157022864
+          },
+          {
+            "lane": 5,
+            "radius": 69.48697154410183,
+            "angle": 0.37625627717591176,
+            "spin": -0.5701767615973949,
+            "size": 6.9397196234203875
+          },
+          {
+            "lane": 8,
+            "radius": 53.26498617045581,
+            "angle": 1.5868395073411543,
+            "spin": -0.0031981756910681725,
+            "size": 7.848413738654926
+          },
+          {
+            "lane": 2,
+            "radius": 125.61541849933565,
+            "angle": -0.7515501552821381,
+            "spin": -0.8950469866394997,
+            "size": 6.070138490758836
+          },
+          {
+            "lane": 1,
+            "radius": 103.51487620733678,
+            "angle": -1.1670863068280175,
+            "spin": 0.5058700675144792,
+            "size": 5.9551787280943245
+          },
+          {
+            "lane": 2,
+            "radius": 90.89872628077865,
+            "angle": -0.7365201099567359,
+            "spin": 0.0739838145673275,
+            "size": 6.21299799438566
+          },
+          {
+            "lane": 11,
+            "radius": 85.32380566559732,
+            "angle": 2.769722367868937,
+            "spin": 0.8222199082374573,
+            "size": 5.255422053160146
+          },
+          {
+            "lane": 6,
+            "radius": 111.55689523927867,
+            "angle": 0.7738735668059682,
+            "spin": -0.9644495928660035,
+            "size": 6.407635965850204
+          },
+          {
+            "lane": 0,
+            "radius": 54.56075971014798,
+            "angle": -1.5226710942180384,
+            "spin": 1.6492861630395055,
+            "size": 5.109054806875065
+          },
+          {
+            "lane": 7,
+            "radius": 77.99025497026742,
+            "angle": 1.2133885222360856,
+            "spin": 0.11378186289221048,
+            "size": 6.848592214053497
+          },
+          {
+            "lane": 6,
+            "radius": 129.8887797407806,
+            "angle": 0.8334660644597618,
+            "spin": 0.11005620285868645,
+            "size": 6.802891420200467
+          },
+          {
+            "lane": 4,
+            "radius": 103.67918360047042,
+            "angle": -0.050363429018761965,
+            "spin": -0.4142938684672117,
+            "size": 5.906752749811858
+          },
+          {
+            "lane": 10,
+            "radius": 69.31078520789742,
+            "angle": 2.3073671482390523,
+            "spin": -1.2984745539724827,
+            "size": 6.703958176309243
+          },
+          {
+            "lane": 5,
+            "radius": 76.27369834855199,
+            "angle": 0.34723213891621035,
+            "spin": -0.9485054332762957,
+            "size": 5.0549746139440686
+          },
+          {
+            "lane": 2,
+            "radius": 113.18165370076895,
+            "angle": -0.7873442111375054,
+            "spin": -1.3492192002013326,
+            "size": 6.9767662768717855
+          },
+          {
+            "lane": 1,
+            "radius": 68.0640254188329,
+            "angle": -1.150545888868104,
+            "spin": -1.996887099929154,
+            "size": 7.533094768179581
+          },
+          {
+            "lane": 14,
+            "radius": 114.13423384726048,
+            "angle": 3.902508445659774,
+            "spin": -0.8967464873567224,
+            "size": 7.610055587720126
+          },
+          {
+            "lane": 1,
+            "radius": 132.9525426570326,
+            "angle": -1.2209003548616908,
+            "spin": -1.8744919560849667,
+            "size": 7.386992341140285
+          },
+          {
+            "lane": 0,
+            "radius": 72.21660054661334,
+            "angle": -1.5946868473875824,
+            "spin": -1.782685405574739,
+            "size": 5.079852159135044
+          },
+          {
+            "lane": 10,
+            "radius": 99.46195572242141,
+            "angle": 2.3223277786051653,
+            "spin": -0.8680779486894608,
+            "size": 5.155570446047932
+          },
+          {
+            "lane": 12,
+            "radius": 96.20136499591172,
+            "angle": 3.1426352690095123,
+            "spin": -0.5982968118041754,
+            "size": 5.52406338811852
+          },
+          {
+            "lane": 5,
+            "radius": 108.14945911616087,
+            "angle": 0.38605765340506387,
+            "spin": -0.45017530489712954,
+            "size": 6.172996317734942
+          },
+          {
+            "lane": 11,
+            "radius": 69.7582699880004,
+            "angle": 2.7882607826745986,
+            "spin": -1.5851177433505654,
+            "size": 6.999704284593463
+          },
+          {
+            "lane": 9,
+            "radius": 97.67138141952455,
+            "angle": 1.9913135551186887,
+            "spin": 0.6849475549533963,
+            "size": 7.435764729510993
+          },
+          {
+            "lane": 1,
+            "radius": 132.25431806966662,
+            "angle": -1.1277108574811734,
+            "spin": 0.7852441221475601,
+            "size": 7.186339553678408
+          },
+          {
+            "lane": 7,
+            "radius": 137.20027611590922,
+            "angle": 1.1904867174978733,
+            "spin": -0.15921574737876654,
+            "size": 5.1521923071704805
+          },
+          {
+            "lane": 11,
+            "radius": 100.52457180432975,
+            "angle": 2.7381498751898214,
+            "spin": 0.053739300929009914,
+            "size": 6.3679205507505685
+          },
+          {
+            "lane": 5,
+            "radius": 97.07086324878037,
+            "angle": 0.43666719586477903,
+            "spin": 0.8819454358890653,
+            "size": 6.800371519755572
+          }
+        ],
+        "roundStats": {
+          "milkKills": 0,
+          "milkUses": 0,
+          "sugarUses": 0,
+          "escapes": 0,
+          "nearMisses": 0,
+          "motionTime": 12.516666666666868,
+          "volleys": 31,
+          "wastedVolleys": 0,
+          "steamKills": 31,
+          "karmaBounces": 0,
+          "karmaPuffs": 0
+        }
+      },
+      "random": {
+        "normal": {
+          "seed": 1001,
+          "state": 116906923
+        },
+        "chocolate": {
+          "seed": 1592640297,
+          "state": 1705370091
+        },
+        "boss": {
+          "seed": 12647431,
+          "state": 3758203651
+        },
+        "tea": {
+          "seed": 8299523,
+          "state": 4167808125
+        },
+        "goldenLeaf": {
+          "seed": 1612573094,
+          "state": 1612573094
+        },
+        "manager": {
+          "seed": 1830564595,
+          "state": 1255093822
+        }
+      },
+      "pinnedTea": null
+    },
+    "late": {
+      "schemaVersion": 7,
+      "state": {
+        "mode": "arcade",
+        "phase": "reading",
+        "pausedFrom": "playing",
+        "round": 65,
+        "heat": 28,
+        "dayPending": false,
+        "score": 44833,
+        "lives": 4,
+        "kills": 32,
+        "target": 32,
+        "milkLeft": 3,
+        "sugarLeft": 4,
+        "strainerLeft": 3,
+        "graceTime": 0,
+        "porcelain": {
+          "serial": 0,
+          "fractures": []
+        },
+        "progress": {
+          "chapter": 3,
+          "starts": [
+            1,
+            6,
+            11
+          ]
+        },
+        "spoon": {
+          "polished": 3,
+          "quickStir": 3,
+          "sugarScoop": 2,
+          "strainer": 2
+        },
+        "goldenSpoon": 9,
+        "offer": [
+          "trayMilk",
+          "trayCatch"
+        ],
+        "fortune": "doubleTrouble",
+        "nextFortune": "star",
+        "modifiers": {
+          "bonusSugar": 0,
+          "milkDurationBonus": 0,
+          "steamSpeedMultiplier": 1,
+          "scoreMultiplier": 1,
+          "laneDrift": false,
+          "sugarRegenInterval": 0,
+          "twinSteam": true,
+          "enemySpeedMultiplier": 1.32,
+          "goldenCube": false,
+          "stormyMilk": false,
+          "karma": false,
+          "spawnIntervalMultiplier": 0.85,
+          "dartChance": 0.3,
+          "wanderChance": 0,
+          "spiceCurrents": false,
+          "puffballChance": 0
+        },
+        "tea": "green",
+        "teaAge": 58,
+        "teaServed": {
+          "house": 62,
+          "herbal": 61,
+          "earlGrey": 60,
+          "chai": 64,
+          "green": 65,
+          "black": 63,
+          "mushroom": 59
+        },
+        "current": null,
+        "angle": 4.326018366025643,
+        "shotCooldown": -0.009999999999999964,
+        "spawnTimer": 0.08736824676891103,
+        "readingTime": 0,
+        "sugarRegenTimer": 0,
+        "goldenTimer": null,
+        "golden": null,
+        "prismaticTimer": null,
+        "prismatic": null,
+        "goldenLeafTimer": null,
+        "goldenLeaf": null,
+        "extraSugar": 1,
+        "tray": null,
+        "secrets": [
+          "notADropWasted",
+          "moreLeavesThanSteam"
+        ],
+        "discovered": [
+          "silverTornado",
+          "doubleGilt"
+        ],
+        "stir": {
+          "dir": 0,
+          "time": 0
+        },
+        "wake": null,
+        "volleys": {},
+        "havocAfter": null,
+        "lastHavoc": 63,
+        "havocDue": false,
+        "chocolate": null,
+        "grindAfter": null,
+        "lastGrind": 61,
+        "grindDue": false,
+        "grind": null,
+        "managerAfter": null,
+        "lastManager": 64,
+        "managerVisits": 3,
+        "managerDue": false,
+        "manager": null,
+        "mushroomCups": 8,
+        "strangeFirst": 0,
+        "teaCash": 265,
+        "shortageAfter": 65,
+        "shortageDue": true,
+        "shortage": null,
+        "autoSteam": false,
+        "shots": [],
+        "enemies": [],
+        "clouds": [],
+        "pulse": 0,
+        "spores": [],
+        "rush": null,
+        "residue": [
+          {
+            "lane": 7,
+            "radius": 91.02602764032781,
+            "angle": 1.1580041815121092,
+            "spin": -1.3495745854452252,
+            "size": 5.106358085293323
+          },
+          {
+            "lane": 15,
+            "radius": 116.99350996501744,
+            "angle": 4.325229713026847,
+            "spin": -1.3647331018000841,
+            "size": 7.414521845756099
+          },
+          {
+            "lane": 2,
+            "radius": 69.4105953015387,
+            "angle": -0.7812966404856426,
+            "spin": 1.557397841475904,
+            "size": 7.72412222228013
+          },
+          {
+            "lane": 14,
+            "radius": 110.69145253673196,
+            "angle": 3.9132493861165183,
+            "spin": 0.783801837824285,
+            "size": 7.801787324948236
+          },
+          {
+            "lane": 2,
+            "radius": 79.26227806136012,
+            "angle": -0.8195234418777992,
+            "spin": -0.3810307253152132,
+            "size": 5.738961234688759
+          },
+          {
+            "lane": 5,
+            "radius": 101.62018426507711,
+            "angle": 0.43330750600091467,
+            "spin": -1.257212302647531,
+            "size": 7.274124806281179
+          },
+          {
+            "lane": 5,
+            "radius": 72.95954975858331,
+            "angle": 0.41703553441801394,
+            "spin": 0.9060518825426698,
+            "size": 7.695831070188433
+          },
+          {
+            "lane": 10,
+            "radius": 81.2338465899229,
+            "angle": 2.311447164821791,
+            "spin": 1.7236614162102342,
+            "size": 7.481844490161166
+          },
+          {
+            "lane": 0,
+            "radius": 103.71839514188468,
+            "angle": -1.5678383664696034,
+            "spin": -0.04081788659095764,
+            "size": 6.2664398571942
+          },
+          {
+            "lane": 11,
+            "radius": 127.23929605260491,
+            "angle": 2.7315520735612986,
+            "spin": 1.8122201031073928,
+            "size": 5.916961239418015
+          },
+          {
+            "lane": 14,
+            "radius": 115.13674092292786,
+            "angle": 3.888833325445308,
+            "spin": -0.7252768334001303,
+            "size": 6.323257991811261
+          },
+          {
+            "lane": 8,
+            "radius": 97.30399810709059,
+            "angle": 1.5951379612579497,
+            "spin": -1.2528149904683232,
+            "size": 5.4470174475573
+          },
+          {
+            "lane": 1,
+            "radius": 92.92009130492806,
+            "angle": -1.1528030414124384,
+            "spin": 1.884597291238606,
+            "size": 7.105449972674251
+          },
+          {
+            "lane": 10,
+            "radius": 70.00724439322948,
+            "angle": 2.3291221307291448,
+            "spin": -0.8059931974858046,
+            "size": 6.703136143507436
+          },
+          {
+            "lane": 0,
+            "radius": 136.72477319277823,
+            "angle": -1.5494485432796667,
+            "spin": 1.9654918955639005,
+            "size": 7.996582234976813
+          },
+          {
+            "lane": 3,
+            "radius": 121.22803756594658,
+            "angle": -0.37874768804182585,
+            "spin": -0.9723201356828213,
+            "size": 7.539293163223192
+          },
+          {
+            "lane": 14,
+            "radius": 91.315334668383,
+            "angle": 3.962331261581863,
+            "spin": -1.279018904082477,
+            "size": 6.079527583671734
+          },
+          {
+            "lane": 11,
+            "radius": 121.23929193988442,
+            "angle": 2.708317927684813,
+            "spin": 0.21272516530007124,
+            "size": 7.332482218043879
+          },
+          {
+            "lane": 4,
+            "radius": 122.91404641978443,
+            "angle": 0.046438455607276406,
+            "spin": -1.3924189191311598,
+            "size": 5.323068355675787
+          },
+          {
+            "lane": 4,
+            "radius": 128.9363603927195,
+            "angle": 0.004387068182695658,
+            "spin": 0.3011994129046798,
+            "size": 7.220979287056252
+          },
+          {
+            "lane": 10,
+            "radius": 110.79953297227621,
+            "angle": 2.3166126374764167,
+            "spin": -1.463252349756658,
+            "size": 6.906792528694496
+          },
+          {
+            "lane": 15,
+            "radius": 73.99880259484053,
+            "angle": 4.323180365382641,
+            "spin": -1.92351542878896,
+            "size": 7.302697191480547
+          },
+          {
+            "lane": 7,
+            "radius": 110.0587167982012,
+            "angle": 1.2150104296756343,
+            "spin": 1.8991744834929705,
+            "size": 6.336457276483998
+          },
+          {
+            "lane": 2,
+            "radius": 115.11465584859252,
+            "angle": -0.7648083736026903,
+            "spin": 0.6125373570248485,
+            "size": 5.871525319991633
+          },
+          {
+            "lane": 8,
+            "radius": 97.24605758488178,
+            "angle": 1.5518742588025074,
+            "spin": 0.2679282259196043,
+            "size": 5.328052662778646
+          },
+          {
+            "lane": 13,
+            "radius": 76.88208920881152,
+            "angle": 3.5252337534789167,
+            "spin": 1.5233019860461354,
+            "size": 5.78927309717983
+          },
+          {
+            "lane": 12,
+            "radius": 80.72280670143664,
+            "angle": 3.1159659286174035,
+            "spin": 1.4205735037103295,
+            "size": 7.639693557983264
+          },
+          {
+            "lane": 15,
+            "radius": 130.56832423433661,
+            "angle": 4.320465629894233,
+            "spin": 1.037037213332951,
+            "size": 7.133309309370816
+          },
+          {
+            "lane": 11,
+            "radius": 130.93643968366086,
+            "angle": 2.7942709135489454,
+            "spin": 0.32367007061839104,
+            "size": 7.8168455886188895
+          },
+          {
+            "lane": 2,
+            "radius": 53.67905128747225,
+            "angle": -0.8181008908130472,
+            "spin": 1.301113409921527,
+            "size": 5.870404769200832
+          },
+          {
+            "lane": 10,
+            "radius": 111.24860955029726,
+            "angle": 2.3101222509871038,
+            "spin": -0.3006167532876134,
+            "size": 5.931107135722414
+          },
+          {
+            "lane": 15,
+            "radius": 132.10536938533187,
+            "angle": 4.293735724014177,
+            "spin": 0.8378821406513453,
+            "size": 5.845148200634867
+          }
+        ],
+        "roundStats": {
+          "milkKills": 0,
+          "milkUses": 0,
+          "sugarUses": 0,
+          "escapes": 0,
+          "nearMisses": 0,
+          "motionTime": 15.666666666667025,
+          "volleys": 30,
+          "wastedVolleys": 0,
+          "steamKills": 31,
+          "karmaBounces": 0,
+          "karmaPuffs": 0
+        }
+      },
+      "random": {
+        "normal": {
+          "seed": 1001,
+          "state": 2833001049
+        },
+        "chocolate": {
+          "seed": 1592640297,
+          "state": 3905430486
+        },
+        "boss": {
+          "seed": 12647431,
+          "state": 1960273835
+        },
+        "tea": {
+          "seed": 8299523,
+          "state": 1888653933
+        },
+        "goldenLeaf": {
+          "seed": 1612573094,
+          "state": 1612573094
+        },
+        "manager": {
+          "seed": 1830564595,
+          "state": 2639071256
+        }
+      },
+      "pinnedTea": null
+    }
+  }
+}

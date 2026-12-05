@@ -137,6 +137,10 @@ describe('gameplay modes: Chill and Arcade', () => {
     for (const id of ['teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet']) raw.random[id] = { seed: 42, state: 42 };
     raw.schemaVersion = 5;
     delete raw.state.mode;
+    delete raw.state.bossBook;
+    delete raw.state.bossDue;
+    delete raw.state.boss;
+    delete raw.random.bosses;
 
     const migrated = migrateCheckpoint(structuredClone(raw));
     expect(migrated).not.toBeNull();

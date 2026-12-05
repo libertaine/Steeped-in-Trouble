@@ -339,7 +339,8 @@ function boot() {
   const RESETS = new Set(['paused', 'resumed', 'matchStart', 'roundStart', 'reading', 'shortage',
     'dayEnd', 'dayStart', 'chocolateStart', 'havocStart', 'havocEnd',
     'grindStart', 'grindFight', 'grindDefeat', 'grindEscape',
-    'managerStart', 'managerFight', 'managerDefeat', 'managerEscape', 'gameover']);
+    'managerStart', 'managerFight', 'managerDefeat', 'managerEscape',
+    'bossStart', 'bossFight', 'bossDefeat', 'bossEscape', 'gameover']);
 
   function handleEvents() {
     for (const event of game.drainEvents()) {

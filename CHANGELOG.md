@@ -3,6 +3,14 @@
 All notable changes to this project are documented here. The project uses
 [semantic versioning](https://semver.org/).
 
+## [0.28.0] — Integration candidate
+
+- Maestro Kettleby and The Great Steepini join the Chapter 3 rotation.
+  The Daily Grind and The Mycelium Manager gain new rematch attacks and counters.
+- Rung rewards are 15, 10, 12 and 15 Tea Cash. Arcade uses the Cup 45 and
+  Cup 70 rematch floors. Chill advances through wins and caps at Rung 3.
+- Existing pots migrate on resume. Tea Shortages still cost 20 Tea Cash.
+
 ## [0.27.1] — A Spoonful of Skill
 
 - First public release candidate for Precision Streaks and Saucer Carom.

@@ -3,13 +3,14 @@ import { CONFIG } from '../../src/config.js';
 import { createGame } from '../../src/core/game.js';
 import { createRandom, toSeed } from '../../src/core/random.js';
 import { POT_SCHEMA_VERSION, RANDOM_STREAMS, migrateCheckpoint, validateCheckpoint } from '../../src/core/checkpoint.js';
+import { BOSS_SALT, seedBossBook } from '../../src/gameplay/bosses.js';
 import { GOLDEN_LEAF_SALT } from '../../src/gameplay/goldenLeaf.js';
 import { readingMemory } from '../../src/gameplay/memory.js';
 import { POT_KEY, createLocalProgress } from '../../src/storage/localProgress.js';
-import { continueFrom, killLast, leave, omit, retiredState, spill, tabletopReading } from '../support/legacyPlay.js';
+import { continueFrom, historicalReadings, killLast, leave, omit, retiredState, spill } from '../support/legacyPlay.js';
 import legacy from '../fixtures/pot-0.16.0.json' with { type: 'json' };
 
-const V1_STREAMS = RANDOM_STREAMS.filter((id) => id !== 'goldenLeaf' && id !== 'manager');
+const V1_STREAMS = RANDOM_STREAMS.filter((id) => id !== 'goldenLeaf' && id !== 'manager' && id !== 'bosses');
 const v1 = () => structuredClone(legacy.checkpoints.critical);
 const memoryStorage = (entries = {}) => {
   const data = new Map(Object.entries(entries));
@@ -26,10 +27,14 @@ describe('Continue Pot: 0.16.0 saves', () => {
     expect(migrated.schemaVersion).toBe(POT_SCHEMA_VERSION);
     expect(validateCheckpoint(migrated)).toBe(true);
     const { porcelain, goldenLeaf, goldenLeafTimer, spores, tray, modifiers,
-      managerAfter, lastManager, managerVisits, managerDue, manager, mushroomCups, strangeFirst, rush, mode, ...kept } = migrated.state;
-    // Schema 5 & 6: a Chapter 1 pot has no Manager scheduled yet, has never brewed Mushroom Tea, and defaults to Arcade mode.
-    expect({ managerAfter, lastManager, managerVisits, managerDue, manager, mushroomCups, strangeFirst, rush, mode }).toEqual({
-      managerAfter: null, lastManager: 0, managerVisits: 0, managerDue: false, manager: null, mushroomCups: 0, strangeFirst: 0, rush: null, mode: 'arcade' });
+      managerAfter, lastManager, managerVisits, managerDue, manager, mushroomCups, strangeFirst, rush, mode,
+      bossBook, bossDue, boss, ...kept } = migrated.state;
+    // Schema 5, 6 & 8: Chapter 1 pot has no Manager/bosses scheduled yet, defaults to Arcade, and seeds bossBook cleanly.
+    expect({ managerAfter, lastManager, managerVisits, managerDue, manager, mushroomCups, strangeFirst, rush, mode, bossDue, boss }).toEqual({
+      managerAfter: null, lastManager: 0, managerVisits: 0, managerDue: false, manager: null, mushroomCups: 0, strangeFirst: 0, rush: null, mode: 'arcade',
+      bossDue: null, boss: null,
+    });
+    expect(bossBook).toEqual(seedBossBook(migrated.state));
     const { modifiers: heldModifiers, ...held } = original.state;
     expect(kept).toEqual(omit(held, retiredState));
     expect(modifiers).toEqual({ ...heldModifiers, puffballChance: 0 }); // schema 3: the neutral puffball chance
@@ -39,6 +44,7 @@ describe('Continue Pot: 0.16.0 saves', () => {
     for (const id of V1_STREAMS) expect(migrated.random[id]).toEqual(original.random[id]);
     const seed = toSeed(original.random.normal.seed) ^ GOLDEN_LEAF_SALT;
     expect(migrated.random.goldenLeaf).toEqual(createRandom(seed).exportState());
+    expect(migrated.random.bosses).toEqual(createRandom(toSeed(original.random.normal.seed) ^ BOSS_SALT).exportState());
     // A critical cup: two cracks, at the documented places, never invented spills.
     expect(original.state.lives).toBe(1);
     expect(porcelain.fractures.map((f) => f.kind)).toEqual(['crack', 'crack']);
@@ -72,10 +78,11 @@ describe('Continue Pot: 0.16.0 saves', () => {
     expect(game.state).toMatchObject({ phase: 'playing', round: 11, heat: 10 });
   });
 
-  it('plays on exactly as 0.16.0 did, cup by cup, including every retained random stream', () => {
+  it('preserves ordinary play and random streams when continuing a 0.16.0 pot', () => {
     for (const name of ['critical', 'dayEnd']) {
       const { readings } = continueFrom(createGame, legacy.checkpoints[name], legacy.continuations[name].length, V1_STREAMS);
-      expect(readings).toEqual(legacy.continuations[name].map(tabletopReading));
+      const [actual, expected] = historicalReadings(readings, legacy.continuations[name]);
+      expect(actual).toEqual(expected);
     }
   });
 

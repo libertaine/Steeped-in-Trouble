@@ -118,6 +118,17 @@ describe('injected scenarios cannot persist gameplay results', () => {
     expect(recordEligible(game)).toBe(true);
   });
 
+  it('keeps the Manager practice visit shortcut aligned with the four-rung ladder', () => {
+    for (const [mode, expected] of [['arcade', [1, 2, 3, 4, 4]], ['chill', [1, 2, 3, 3, 3]]]) {
+      const game = createGame({ mode, seed: 42 });
+      for (const [i, rung] of expected.entries()) {
+        expect(prepareManager(game, i + 1)).toBe(true);
+        expect(game.state.manager.plus?.rung).toBe(rung);
+        expect(recordEligible(game)).toBe(false);
+      }
+    }
+  });
+
   it.each(['chill', 'arcade'])('continues normal %s cup counts, finished plays and saved-pot writes', (mode) => {
     const storage = fakeStorage(), progress = createLocalProgress(storage);
     const game = createGame({ mode, seed: 42 }), sessions = createSessions(game, progress);

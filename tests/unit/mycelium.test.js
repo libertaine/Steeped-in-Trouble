@@ -6,10 +6,11 @@ import { createRandom } from '../../src/core/random.js';
 import { migrateCheckpoint, validateCheckpoint } from '../../src/core/checkpoint.js';
 import { LANES, LANE_STEP, laneAngle, wrapLane } from '../../src/gameplay/arena.js';
 import { autoSteamWantedInManager } from '../../src/gameplay/autoSteam.js';
+import { LADDERS } from '../../src/gameplay/bosses.js';
 import { MEETING_LINE, claimedLanes, inviteList, twistsFor } from '../../src/gameplay/mycelium.js';
 import { SKILLS, fight } from '../support/managerBot.js';
 import legacy025 from '../fixtures/pot-0.25.0.json';
-import { V5_KEYS, omit, retiredStreams } from '../support/legacyPlay.js';
+import { V5_KEYS, V8_KEYS, omit, retiredStreams } from '../support/legacyPlay.js';
 import { answerShortage, completeRound, finishBonus, finishManager, playingGame, step } from './helpers.js';
 
 const M = CONFIG.manager;
@@ -21,15 +22,18 @@ const signed = (lane, from) => {
 };
 
 /** A game in the Manager's fight, with nothing scheduled: tests add what they need. */
-function arena({ seed = 1, appearance = 1, quiet = true } = {}) {
+function arena({ seed = 1, appearance = 1, rung = null, twists = null, quiet = true } = {}) {
   const game = createGame({ seed });
   game.primaryAction();
   const s = game.state;
+  const milestone = appearance === 1 && rung === null;
   Object.assign(s, { phase: 'reading', readingTime: 10, offer: null, havocDue: false, grindDue: false, shortageDue: false,
-    managerDue: true, grindAfter: null, progress: appearance === 1 ? { chapter: 2, starts: [1, 6] } : { chapter: 3, starts: [1, 6, 11] },
-    managerAfter: appearance === 1 ? s.round : null, managerVisits: Math.max(0, appearance - 2) });
+    managerDue: true, grindAfter: null, progress: milestone ? { chapter: 2, starts: [1, 6] } : { chapter: 3, starts: [1, 6, 11] },
+    managerAfter: milestone ? s.round : null, managerVisits: Math.max(0, appearance - 2),
+    bossDue: rung !== null ? { boss: 'manager', rung, debut: rung === 1 } : null });
   game.primaryAction();
   game.primaryAction(); // skip the entrance
+  if (twists) s.manager.twists = [...twists];
   if (quiet) Object.assign(s.manager, { rootTimer: Infinity, memoTimer: Infinity, meetingTimer: Infinity });
   game.drainEvents();
   return game;
@@ -76,10 +80,10 @@ describe('the Manager’s twists, appearance by appearance', () => {
     expect(twistsFor(8)).toEqual(['reorg', 'backToBack']);
   });
 
-  it('keeps the health and the clock the same at every appearance', () => {
-    for (const appearance of [1, 2, 3, 4, 5, 9]) {
-      const m = arena({ appearance }).state.manager;
-      expect(m.twists).toEqual(twistsFor(appearance));
+  it('keeps the health and the clock the same at every rung', () => {
+    for (const rung of [1, 2, 3, 4]) {
+      const m = arena({ appearance: rung === 1 ? 1 : 2, rung }).state.manager;
+      expect(m.twists).toEqual(LADDERS.manager[rung].twists);
       expect({ health: m.health, left: m.left }).toEqual({ health: M.health, left: G.duration });
     }
   });
@@ -344,7 +348,7 @@ describe('all-hands meetings', () => {
 
 describe('the twists', () => {
   it('The Reorg: roots in adjacent pairs, memos cc’d in pairs', () => {
-    const game = arena({ appearance: 2 });
+    const game = arena({ appearance: 2, twists: ['reorg'] });
     const m = game.state.manager;
     m.rootTimer = 0.01;
     step(game, 0.05);
@@ -356,7 +360,7 @@ describe('the twists', () => {
   });
 
   it('Back-to-Back Meetings: a second wave around wherever the spoon hid', () => {
-    const game = arena({ appearance: 3 });
+    const game = arena({ appearance: 3, twists: ['backToBack'] });
     const m = game.state.manager;
     game.state.angle = laneAngle(4);
     m.meetingTimer = 0.01;
@@ -368,8 +372,8 @@ describe('the twists', () => {
 
   it('change the mix of memos, not how many there are to pop', () => {
     /** Memos released in 30 s of a fight with nothing else going on, nothing popped and nothing cut. */
-    const supply = (appearance) => {
-      const game = arena({ appearance, quiet: false });
+    const supply = (twists) => {
+      const game = arena({ appearance: 2, twists, quiet: false });
       Object.assign(game.state.manager, { rootTimer: Infinity, meetingTimer: Infinity, health: M.health });
       const memos = [];
       for (let t = 0; t < 30; t += 1 / 60) {
@@ -379,15 +383,15 @@ describe('the twists', () => {
       }
       return memos.length;
     };
-    const plain = supply(2 + 2); // Synergy alone, for its own check below
-    const base = supply(3); // Back-to-Back Meetings: the plain memo supply
-    expect(supply(2) / base).toBeGreaterThan(0.85); // The Reorg: pairs, half as often
-    expect(supply(2) / base).toBeLessThan(1.15);
+    const plain = supply(['synergy']);
+    const base = supply(['backToBack']);
+    expect(supply(['reorg']) / base).toBeGreaterThan(0.85); // The Reorg: pairs, half as often
+    expect(supply(['reorg']) / base).toBeLessThan(1.15);
     expect(plain / base).toBeLessThan(0.8); // Synergy: most must be earned by cutting roots
   });
 
   it('Synergy: cutting a root clear drops a memo from its base', () => {
-    const game = arena({ appearance: 4 });
+    const game = arena({ appearance: 4, twists: ['synergy'] });
     const m = game.state.manager;
     m.roots = [root(10, M.bodyRadius + 20)];
     shoot(game, 10, { seconds: 0.1 });
@@ -401,7 +405,7 @@ describe('Synergy accounting per Sugar burst', () => {
   for (const staggered of [false, true]) {
     it(`caps a whole ${staggered ? 'staggered' : 'equal'}-depth burst at two memos deterministically`, () => {
       const run = () => {
-        const game = arena({ appearance: 4 });
+        const game = arena({ appearance: 4, twists: ['synergy'] });
         const { state: s } = game, m = s.manager;
         s.angle = laneAngle(3);
         m.roots = Array.from({ length: 7 }, (_, lane) => root(lane, staggered ? 100 + lane * 20 : 200));
@@ -431,7 +435,7 @@ describe('Synergy accounting per Sugar burst', () => {
   }
 
   it('keeps overlapping bursts independent, even when their hits share a frame', () => {
-    const game = arena({ appearance: 4 });
+    const game = arena({ appearance: 4, twists: ['synergy'] });
     const s = game.state, m = s.manager;
     s.sugarLeft = 2;
     s.angle = laneAngle(3);
@@ -445,7 +449,7 @@ describe('Synergy accounting per Sugar burst', () => {
   });
 
   it('does not cap ordinary Steam root clears in one frame', () => {
-    const game = arena({ appearance: 4 });
+    const game = arena({ appearance: 4, twists: ['synergy'] });
     const s = game.state, m = s.manager;
     m.roots = [0, 1, 2].map((lane) => root(lane, M.bodyRadius + 1));
     for (const lane of [0, 1, 2]) {
@@ -619,13 +623,14 @@ describe('saving with the Manager', () => {
     completeRound(game);
     const saved = game.exportCheckpoint();
     const legacy = legacy025.checkpoints.dailyPour;
-    const state = omit({ ...legacy.state, ...saved.state, arcadeDue: null }, V5_KEYS);
-    const random = omit({ ...legacy.random, ...saved.random }, ['manager']);
+    const state = omit({ ...legacy.state, ...saved.state, arcadeDue: null }, [...V5_KEYS, ...V8_KEYS]);
+    const random = omit({ ...legacy.random, ...saved.random }, ['manager', 'bosses']);
     const stream = saved.random.manager;
+    const bossStream = saved.random.bosses;
     const v4 = { schemaVersion: 4, state, random, pinnedTea: null };
     const migrated = migrateCheckpoint(v4);
     expect(migrated.state).toEqual(saved.state);
-    expect(migrated.random).toEqual({ ...omit(random, retiredStreams), manager: stream });
+    expect(migrated.random).toEqual({ ...omit(random, retiredStreams), manager: stream, bosses: bossStream });
     // A layout that is not schema 4's is refused, not guessed at.
     expect(migrateCheckpoint({ ...v4, state: { ...state, mushroomCups: 0 } })).toBeNull();
   });

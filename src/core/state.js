@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { createBossBook } from '../gameplay/bosses.js';
 import { modifiersFor } from '../gameplay/fortunes.js';
 import { createProgress } from '../gameplay/progress.js';
 import { createSpoon } from '../gameplay/upgrades.js';
@@ -14,6 +15,7 @@ export const PHASE = Object.freeze({
   CHOCOLATE: 'chocolate', // Hot Chocolate Havoc, between a reading and the next cup
   GRIND: 'grind', // The Daily Grind, the coffee boss, likewise between rounds
   MANAGER: 'manager', // The Mycelium Manager, Chapter 2's boss, likewise between rounds
+  BOSS: 'boss', // Chapter 3 bosses (Maestro Kettleby, The Great Steepini), likewise between rounds
   SHORTAGE: 'shortage', // The Tea Shortage: buy or skip, after a reading
   GAME_OVER: 'gameover',
 });
@@ -108,9 +110,14 @@ export function createInitialState(mode = CONFIG.defaultMode) {
     // The Mycelium Manager (gameplay/mycelium.js).
     managerAfter: null, // the round the milestone encounter follows, once Chapter 2 is under way, until it is beaten
     lastManager: 0, // the round after which the latest encounter came
-    managerVisits: 0, // rematches so far (each brings a new twist)
+    managerVisits: 0, // rematches so far
     managerDue: false, // decided at each reading: the Manager before the next cup?
     manager: null, // the encounter in progress; see createManager()
+
+    // Four-boss M4 scheduling, Hybrid Ladder book, and Chapter 3 bosses (gameplay/bosses.js).
+    bossBook: createBossBook(), // per-boss wins, escapes, appearances, last cup, and lastBoss
+    bossDue: null, // null | { boss, rung, debut } decided at a reading
+    boss: null, // Maestro Kettleby or The Great Steepini encounter in progress; always null at reading
 
     // Mushroom Tea's Strange Happenings are planned by Mushroom Tea cup, not by round.
     mushroomCups: 0, // Mushroom Tea cups brewed this pot

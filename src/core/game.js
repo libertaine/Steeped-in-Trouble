@@ -45,11 +45,19 @@ import { moveSpoon } from '../gameplay/player.js';
 import {
   createHavoc, finishHavoc, fireFlame, firstHavocRound, havocDue, spawnMarshmallow, updateHavoc,
 } from '../gameplay/chocolate.js';
-import { createGrind, grindDue, milestoneDue, milkTheMachine, updateGrind } from '../gameplay/grind.js';
+import { createGrind, milestoneDue, milkTheMachine, updateGrind } from '../gameplay/grind.js';
 import {
-  MANAGER_SALT, createManager, managerMilestoneDue, managerRematchDue, updateManager,
+  MANAGER_SALT, createManager, managerMilestoneDue, updateManager,
 } from '../gameplay/mycelium.js';
-import { autoSteamWanted, autoSteamWantedInGrind, autoSteamWantedInManager } from '../gameplay/autoSteam.js';
+import {
+  BOSS_INTRO, BOSS_NAMES, BOSS_OUTRO_MIN, BOSS_SALT, createBossBook, noteBossResult, noteBossStart,
+  scheduleBoss, takeBossSpec, twistsForBoss,
+} from '../gameplay/bosses.js';
+import { createKettle, milkKettle, updateKettle } from '../gameplay/kettle.js';
+import { createMagician, milkMagician, updateMagician } from '../gameplay/magician.js';
+import {
+  autoSteamWanted, autoSteamWantedInBoss, autoSteamWantedInGrind, autoSteamWantedInManager,
+} from '../gameplay/autoSteam.js';
 import { beginTabletopCup, finishTabletopStep, queueCarom, resetCaromDirection, updateCarom } from '../gameplay/tabletop.js';
 import { ERRANDS, buyTea, earnTeaCash, scheduleNextShortage, shortageDue } from '../gameplay/shortage.js';
 import { advanceEnemy, hasEscaped, updateSpawning, washBack } from '../gameplay/enemies.js';
@@ -80,6 +88,10 @@ export const readingReadyAt = (state) => state.nextFortune === 'lie' ? lieRetrac
 export const restockOpen = (state) => state.phase === PHASE.READING && state.readingTime >= readingReadyAt(state);
 
 const NO_INPUT = Object.freeze({ left: false, right: false, fire: false });
+const NEW_BOSS_RULES = Object.freeze({
+  kettle: { create: createKettle, update: updateKettle, milk: milkKettle },
+  magician: { create: createMagician, update: updateMagician, milk: milkMagician },
+});
 
 /**
  * @param {{ seed?: number, random?: ReturnType<typeof createRandom>, tea?: string, checkpoint?: object, training?: object }} [options]
@@ -115,17 +127,21 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
   // And the Mycelium Manager, which arrives only once Chapter 2 is under way.
   const office = restoreRandom('manager', () => createRandom(toSeed(rng.seed ?? 0) ^ MANAGER_SALT));
   const managerSim = { state, rng: office, emit };
+  // And the shared M4 boss scheduler & Chapter 3 bosses (Maestro Kettleby, The Great Steepini).
+  const bosses = restoreRandom('bosses', () => createRandom(toSeed(rng.seed ?? 0) ^ BOSS_SALT));
+  const bossHostSim = { state, rng: bosses, emit };
   const pinnedTea = checkpoint ? checkpoint.pinnedTea
     : typeof onlyTea === 'string' && Object.hasOwn(TEAS, onlyTea) ? onlyTea : null;
   const randomStreams = { normal: rng, chocolate: treats, boss: brew, tea: steep,
-    goldenLeaf: gilt, manager: office };
+    goldenLeaf: gilt, manager: office, bosses };
   const exportCheckpoint = () => training ? null : captureCheckpoint(state, randomStreams, pinnedTea);
   const playing = () => state.phase === PHASE.PLAYING;
   const chocolate = (stage) => state.phase === PHASE.CHOCOLATE && (!stage || state.chocolate.stage === stage);
   const grinding = (stage) => state.phase === PHASE.GRIND && (!stage || state.grind.stage === stage);
   const managing = (stage) => state.phase === PHASE.MANAGER && (!stage || state.manager.stage === stage);
-  const bossFight = () => grinding('fight') || managing('fight');
-  const bossSim = () => (managing() ? managerSim : grindSim);
+  const bossing = (stage) => state.phase === PHASE.BOSS && !!state.boss && (!stage || state.boss.stage === stage);
+  const bossFight = () => grinding('fight') || managing('fight') || bossing('fight');
+  const bossSim = () => (managing() ? managerSim : bossing() ? bossHostSim : grindSim);
   const offerOpen = () => state.phase === PHASE.READING && !!state.offer && state.readingTime >= readingReadyAt(state);
   const errandOpen = () => state.phase === PHASE.SHORTAGE && state.shortage.time >= CONFIG.shortage.chooseAt;
   const supplyShopOpen = () => restockOpen(state);
@@ -233,6 +249,9 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
     state.lastManager = 0;
     state.managerAfter = null;
     state.managerVisits = 0;
+    state.bossBook = createBossBook();
+    state.bossDue = null;
+    state.boss = null;
     state.mushroomCups = 0;
     state.strangeFirst = 0;
     state.teaCash = 0;
@@ -259,9 +278,10 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
       state.havocDue = false;
       state.havocAfter = state.round + 1;
     }
-    // One boss a reading: the Manager's milestone first, then The Daily Grind, then a Manager rematch.
-    state.grindDue = grindDue(state, brew) && !managerMilestone; // never alongside the hot chocolate
-    state.managerDue = managerMilestone || managerRematchDue(state, office);
+    // One boss a reading: chapter milestones first, then Chapter 3 debuts or M4 Restless Cup rematches.
+    state.grindDue = milestoneDue(state) && !managerMilestone;
+    state.managerDue = managerMilestone;
+    scheduleBoss(state, bosses);
     // Upgrades running short? The Tea Tray fills the gaps, knowing what follows this reading.
     state.offer = offering ? fillFromTray(state, upgrades) : null;
     state.shortageDue = shortageDue(state); // never alongside a milestone boss
@@ -294,6 +314,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
     else if (state.havocDue) startHavoc();
     else if (state.grindDue) startGrind();
     else if (state.managerDue) startManager();
+    else if (state.bossDue) startBoss();
     else if (state.dayPending) {
       state.phase = PHASE.DAY;
       emit('dayEnd', { day: dayOf(state.round) });
@@ -398,6 +419,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
    */
   function startGrind() {
     const milestone = milestoneDue(state);
+    const spec = takeBossSpec(state, 'grind', milestone);
     state.phase = PHASE.GRIND;
     clearField();
     state.residue = [];
@@ -409,8 +431,9 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
     state.modifiers = modifiersFor(null);
     clampResources(state);
     state.roundStats = createRoundStats();
-    state.grind = createGrind({ milestone });
-    emit('grindStart', { round: state.round, milestone });
+    state.grind = createGrind({ milestone, rung: spec.rung, twists: twistsForBoss('grind', spec.rung) });
+    noteBossStart(state, spec, emit);
+    emit('grindStart', { round: state.round, milestone, rung: spec.rung });
   }
 
   function beginFight() {
@@ -428,6 +451,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
    */
   function leaveGrind() {
     const { milestone, result } = state.grind;
+    noteBossResult(state, 'grind', result);
     state.grind = null;
     if (milestone && result === 'victory') {
       state.grindAfter = null;
@@ -449,6 +473,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
    */
   function startManager() {
     const milestone = managerMilestoneDue(state);
+    const spec = takeBossSpec(state, 'manager', milestone);
     if (!milestone) state.managerVisits++;
     state.phase = PHASE.MANAGER;
     clearField();
@@ -461,8 +486,12 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
     state.modifiers = modifiersFor(null);
     clampResources(state);
     state.roundStats = createRoundStats();
-    state.manager = createManager({ milestone, appearance: milestone ? 1 : state.managerVisits + 1 });
-    emit('managerStart', { round: state.round, milestone, appearance: state.manager.appearance, twists: [...state.manager.twists] });
+    state.manager = createManager({
+      milestone, appearance: milestone ? 1 : state.managerVisits + 1,
+      rung: spec.rung, twists: twistsForBoss('manager', spec.rung),
+    });
+    noteBossStart(state, spec, emit);
+    emit('managerStart', { round: state.round, milestone, appearance: state.manager.appearance, rung: spec.rung, twists: [...state.manager.twists] });
   }
 
   function beginManagerFight() {
@@ -475,6 +504,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
   /** Back to the tea. Beating the milestone opens Chapter 3 with the coming cup; an escape brings it back later. */
   function leaveManager() {
     const { milestone, result } = state.manager;
+    noteBossResult(state, 'manager', result);
     state.manager = null;
     if (milestone && result === 'victory') {
       state.managerAfter = null;
@@ -519,6 +549,61 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
     updateClouds(state, dt);
     updateShots(state, dt);
     updateGrind(grindSim, dt);
+  }
+
+  /** Chapter 3 bosses (Maestro Kettleby & The Great Steepini): same lifecycle as Grind and Manager. */
+  function startBoss() {
+    const spec = state.bossDue;
+    state.bossDue = null;
+    state.phase = PHASE.BOSS;
+    clearField();
+    state.residue = [];
+    state.graceTime = 0;
+    state.shotCooldown = 0;
+    state.angle = CONFIG.player.startAngle;
+    state.modifiers = modifiersFor(null);
+    clampResources(state);
+    state.roundStats = createRoundStats();
+    state.boss = NEW_BOSS_RULES[spec.boss].create({
+      rung: spec.rung, debut: spec.debut, mode: state.mode, twists: twistsForBoss(spec.boss, spec.rung),
+    });
+    noteBossStart(state, spec, emit);
+    emit('bossStart', {
+      id: spec.boss, rung: spec.rung, debut: spec.debut, round: state.round,
+      name: BOSS_NAMES[spec.boss], twists: [...state.boss.twists],
+    });
+  }
+
+  function beginBossFight() {
+    const b = state.boss;
+    b.stage = 'fight';
+    b.time = 0;
+    emit('bossFight', { id: b.id });
+  }
+
+  function leaveBoss() {
+    const { id, result } = state.boss;
+    noteBossResult(state, id, result);
+    state.boss = null;
+    continueFromReading();
+  }
+
+  function updateBossPhase(dt, input) {
+    const b = state.boss;
+    b.time += dt;
+    if (b.stage === 'intro') {
+      if (b.time >= BOSS_INTRO) beginBossFight();
+      return;
+    }
+    if (b.stage !== 'fight') return;
+    // As in Grind and Manager, the Golden Spoon's time stands still.
+    moveSpoon(state, input, dt);
+    state.shotCooldown -= dt;
+    if (!modeConfig(state).autoSteamAllowed) state.autoSteam = false;
+    if (input.fire || (state.autoSteam && autoSteamWantedInBoss(state))) fireSteam(bossHostSim);
+    updateClouds(state, dt);
+    updateShots(state, dt);
+    NEW_BOSS_RULES[b.id].update(bossHostSim, dt);
   }
 
   function finishGame() {
@@ -707,6 +792,10 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
       updateManagerPhase(dt, input);
       return;
     }
+    if (state.phase === PHASE.BOSS) {
+      updateBossPhase(dt, input);
+      return;
+    }
     if (state.phase === PHASE.SHORTAGE) {
       state.shortage.time += dt;
       return;
@@ -746,7 +835,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
 
   function pause() {
     if (!playing() && !chocolate('intro') && !chocolate('play') && !grinding('intro') && !grinding('fight')
-      && !managing('intro') && !managing('fight')) return;
+      && !managing('intro') && !managing('fight') && !bossing('intro') && !bossing('fight')) return;
     state.pausedFrom = state.phase;
     state.phase = PHASE.PAUSED;
     emit('paused');
@@ -783,6 +872,11 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
         else if (managing('fight')) pause();
         else if (state.manager.time >= CONFIG.grind.outroMin) leaveManager();
         break;
+      case PHASE.BOSS:
+        if (bossing('intro')) beginBossFight();
+        else if (bossing('fight')) pause();
+        else if (state.boss.time >= BOSS_OUTRO_MIN) leaveBoss();
+        break;
       case PHASE.PLAYING:
         pause();
         break;
@@ -813,7 +907,7 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
     confirm() {
       if (state.phase === PHASE.READING
         && state.readingTime < readingReadyAt(state)) return true;
-      if (![PHASE.READY, PHASE.READING, PHASE.GAME_OVER, PHASE.CHOCOLATE, PHASE.GRIND, PHASE.MANAGER].includes(state.phase)) return false;
+      if (![PHASE.READY, PHASE.READING, PHASE.GAME_OVER, PHASE.CHOCOLATE, PHASE.GRIND, PHASE.MANAGER, PHASE.BOSS].includes(state.phase)) return false;
       if (state.offer || chocolate('play') || bossFight()) return false;
       primaryAction();
       return true;
@@ -933,6 +1027,11 @@ export function createGame({ seed, random, tea: onlyTea, checkpoint: saved, trai
         return poured;
       }
       if (managing('fight')) return pourMilk(managerSim); // the cloud itself stops roots and slows memos
+      if (bossing('fight')) {
+        const poured = pourMilk(bossHostSim);
+        if (poured) NEW_BOSS_RULES[state.boss.id].milk(bossHostSim);
+        return poured;
+      }
       if (training && !training.allow('milk')) return false;
       if (!playing() || !pourMilk(sim)) return false;
       milkPulse(sim);

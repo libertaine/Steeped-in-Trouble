@@ -90,7 +90,7 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
       body.dataset.active = String(game.touchGestures() !== null);
       // The modal can suspend a reading at any point without advancing its clock.
       menu.disabled = s.phase === 'shortage';
-      menu.textContent = ['playing', 'chocolate', 'grind', 'manager'].includes(s.phase) ? 'Pause / Menu' : 'Tea Break';
+      menu.textContent = ['playing', 'chocolate', 'grind', 'manager', 'boss'].includes(s.phase) ? 'Pause / Menu' : 'Tea Break';
     },
     dispose() {
       closeMenu();
