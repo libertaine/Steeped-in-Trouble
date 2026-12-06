@@ -1,0 +1,9 @@
+{
+  "name": "steeped-in-trouble-deck-r0-feasibility",
+  "productName": "Steeped in Trouble",
+  "version": "0.28.0",
+  "private": true,
+  "description": "Isolated DECK-R0 Electron feasibility prototype for Steeped in Trouble (research only).",
+  "main": "main-prototype.cjs",
+  "license": "MIT"
+}

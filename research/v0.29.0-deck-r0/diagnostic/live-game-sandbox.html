@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Steeped in Trouble · Live Engine Controller Sandbox (DECK-R0)</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #101b17;
+    --panel: #172721;
+    --border: #385549;
+    --gold: #e4c178;
+    --mint: #80e2b9;
+    --ink: #f3ecdc;
+    --muted: #a1b4a9;
+    font: 14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px 16px; background: var(--bg); color: var(--ink); }
+  .shell { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
+  @media (max-width: 960px) { .shell { grid-template-columns: 1fr; } }
+  .stage-card { background: #dfd3b8; border: 2px solid #9d7d3f; border-radius: 12px; padding: 8px; }
+  canvas#game { width: 100%; height: auto; aspect-ratio: 920 / 790; display: block; border-radius: 8px; }
+  .sidebar { display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  h1 { margin: 0 0 4px; font-size: 1.15rem; color: var(--gold); }
+  h2 { margin: 0 0 6px; font-size: 0.9rem; color: var(--gold); text-transform: uppercase; letter-spacing: .06em; }
+  p { margin: 2px 0 6px; color: var(--muted); font-size: 12.5px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button, select { font: inherit; font-size: 12.5px; background: #223931; color: var(--ink); border: 1px solid var(--gold); border-radius: 5px; padding: 5px 10px; cursor: pointer; }
+  .grid-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .tile { background: #101e19; border: 1px solid var(--border); border-radius: 5px; padding: 5px 8px; font: 700 11.5px/1.3 ui-monospace, monospace; display: flex; justify-content: space-between; }
+  .tile.on { background: #21513e; border-color: var(--mint); color: var(--mint); }
+  pre { margin: 0; font: 11.5px/1.4 ui-monospace, monospace; color: #dbe6df; white-space: pre-wrap; max-height: 150px; overflow: auto; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="stage-card">
+    <canvas id="game" width="920" height="790" tabindex="0" data-gestures aria-label="Steeped in Trouble live engine controller sandbox"></canvas>
+  </div>
+  <div class="sidebar">
+    <div class="card">
+      <h1>Live Engine Controller Sandbox</h1>
+      <p>Runs unmodified v0.28.0 <code>createGame()</code>, <code>createControls()</code>, <code>createRenderer()</code>, and <code>createAudio()</code> with the isolated DECK-R0 Gamepad adapter. Zero saves modified.</p>
+      <div class="row">
+        <select id="modeSelect" aria-label="Mode">
+          <option value="arcade" selected>Arcade (manual Steam)</option>
+          <option value="chill">Chill (manual Steam)</option>
+        </select>
+        <select id="multishotSelect" aria-label="Multishot binding">
+          <option value="both" selected>Sugar: R1 + X</option>
+          <option value="r1">Sugar: R1 only</option>
+          <option value="x">Sugar: X only</option>
+        </select>
+        <button id="soundBtn" type="button">Sound: off</button>
+        <button id="restartBtn" type="button">Fresh Cup</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Live Game &amp; Controller State</h2>
+      <pre id="hudOut">Initializing...</pre>
+    </div>
+    <div class="card">
+      <h2>Action Confirmation (Real Input + Adapter)</h2>
+      <div class="grid-tiles">
+        <div class="tile" data-act="moveLeft"><span>Move Left</span><span>IDLE</span></div>
+        <div class="tile" data-act="moveRight"><span>Move Right</span><span>IDLE</span></div>
+        <div class="tile" data-act="steam"><span>Steam (R2)</span><span>IDLE</span></div>
+        <div class="tile" data-act="milk"><span>Milk (L2)</span><span>IDLE</span></div>
+        <div class="tile" data-act="multishot"><span>Sugar (R1/X)</span><span>IDLE</span></div>
+        <div class="tile" data-act="confirm"><span>Confirm (A)</span><span>IDLE</span></div>
+        <div class="tile" data-act="back"><span>Back (B)</span><span>IDLE</span></div>
+        <div class="tile" data-act="pause"><span>Pause (Menu)</span><span>IDLE</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Analog &amp; Event Log</h2>
+      <pre id="eventOut">Ready. Press A or Enter to start.</pre>
+    </div>
+  </div>
+</div>
+<script type="module" src="./live-game-sandbox.mjs"></script>
+</body>
+</html>

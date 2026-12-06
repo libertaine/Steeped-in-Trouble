@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Steeped in Trouble · Steam Deck Controller Diagnostic (DECK-R0)</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #111d19;
+    --panel: #182923;
+    --panel-border: #365247;
+    --ink: #f1ead8;
+    --muted: #a3b6ab;
+    --gold: #e4c178;
+    --mint: #7de2b8;
+    --amber: #f0a44c;
+    --danger: #e87a7a;
+    --tile-bg: #12211c;
+    --tile-active: #235340;
+    font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 1240px; padding: 14px 18px 28px; background: var(--bg); color: var(--ink); }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--panel-border); padding-bottom: 10px; margin-bottom: 12px; }
+  h1 { margin: 0; font-size: 1.35rem; color: var(--gold); letter-spacing: .02em; }
+  h2 { margin: 0 0 8px; font-size: 1.02rem; color: var(--gold); text-transform: uppercase; letter-spacing: .06em; }
+  p { margin: 4px 0 8px; color: var(--muted); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select { font: inherit; background: #223931; color: var(--ink); border: 1px solid var(--gold); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button:hover, select:hover { background: #2c4a3f; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .banner { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+  .status-line { font-weight: 700; color: var(--gold); }
+  .source-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font: 700 12px/1.2 ui-monospace, monospace; background: #0e1915; border: 1px solid var(--panel-border); color: var(--mint); }
+  .source-pill.warn { border-color: var(--amber); color: var(--amber); }
+  .grid-main { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px; align-items: start; }
+  @media (max-width: 920px) { .grid-main { grid-template-columns: 1fr; } }
+  section, details { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+  .action-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 680px) { .action-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tile { background: var(--tile-bg); border: 1.5px solid var(--panel-border); border-radius: 7px; padding: 8px 10px; transition: background 60ms ease, border-color 60ms ease; }
+  .tile.active { background: var(--tile-active); border-color: var(--mint); box-shadow: 0 0 0 1px var(--mint) inset; }
+  .tile.seen:not(.active) { border-color: #659981; }
+  .tile-name { font-weight: 700; font-size: 0.92rem; color: var(--ink); }
+  .tile-bind { font: 11px/1.3 ui-monospace, monospace; color: var(--muted); }
+  .tile-meta { display: flex; justify-content: space-between; margin-top: 6px; font: 700 11px/1.2 ui-monospace, monospace; color: var(--gold); }
+  .meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  @media (max-width: 680px) { .meters { grid-template-columns: 1fr; } }
+  .meter { background: var(--tile-bg); border: 1px solid var(--panel-border); border-radius: 6px; padding: 8px 10px; }
+  .meter-label { display: flex; justify-content: space-between; font: 700 12px/1.3 ui-monospace, monospace; margin-bottom: 5px; }
+  .bar-track { position: relative; height: 14px; background: #0a1411; border: 1px solid #2b443b; border-radius: 4px; overflow: hidden; }
+  .bar-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0%; background: var(--mint); }
+  .bar-fill.centered { left: 50%; width: 0%; background: var(--gold); }
+  .bar-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--amber); opacity: 0.9; }
+  .combo-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  @media (max-width: 680px) { .combo-list { grid-template-columns: 1fr; } }
+  .combo-item { font: 12px/1.35 ui-monospace, monospace; padding: 5px 8px; border-radius: 5px; background: var(--tile-bg); border: 1px solid var(--panel-border); color: var(--muted); }
+  .combo-item.captured { border-color: var(--mint); color: var(--mint); background: #163429; }
+  .sandbox-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  canvas#sandbox { width: 100%; max-width: 420px; aspect-ratio: 1 / 1; background: #dfd3b8; border: 2px solid var(--gold); border-radius: 10px; display: block; }
+  .sandbox-stats { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; font: 700 12px/1.3 ui-monospace, monospace; color: var(--gold); }
+  pre { margin: 4px 0 0; font: 12px/1.4 ui-monospace, monospace; color: #dbe6df; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+  summary { cursor: pointer; font-weight: 700; color: var(--gold); }
+  label { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Steeped in Trouble · Steam Deck Controller Diagnostic</h1>
+    <p>Isolated DECK-R0 diagnostic (zero network calls, zero game saves touched). Focus this page and press any controller button.</p>
+  </div>
+  <div class="toolbar">
+    <label for="multishotMode">Multishot (Sugar):
+      <select id="multishotMode">
+        <option value="both" selected>R1 or X (compare both)</option>
+        <option value="r1">R1 only</option>
+        <option value="x">X only</option>
+      </select>
+    </label>
+    <button id="resetBtn" type="button">Clear capture</button>
+    <button id="saveBtn" type="button">Save JSON report</button>
+  </div>
+</header>
+
+<div class="banner">
+  <div>
+    <div id="status" class="status-line" role="status">Waiting for controller...</div>
+    <div id="padMeta" style="font: 12px/1.4 ui-monospace, monospace; color: var(--muted); margin-top: 2px;">No connected gamepad</div>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <span id="activeSource" class="source-pill">SOURCE: NONE</span>
+    <span id="armBadge" class="source-pill">GATE: WAITING</span>
+  </div>
+</div>
+
+<div class="grid-main">
+  <div>
+    <section aria-labelledby="actionsHeading">
+      <h2 id="actionsHeading">Resolved Steeped in Trouble Actions</h2>
+      <div class="action-grid" id="actionGrid">
+        <div class="tile" data-action="moveLeft"><div class="tile-name">Move Left</div><div class="tile-bind">L-Stick ← / D-pad ← / ← A</div><div class="tile-meta"><span class="state">IDLE</span><span class="count">0</span></div></div>
+        <div class="tile" data-action="moveRight"><div class="tile-name">Move Right</div><div class="tile-bind">L-Stick → / D-pad → / → D</div><div class="tile-meta"><span class="state">IDLE</span><span class="count">0</span></div></div>
+        <div class="tile" data-action="steam"><div class="tile-name">Manual Steam</div><div class="tile-bind">R2 (B7 ≥ 0.22) / Space</div><div class="tile-meta"><span class="state">IDLE</span><span class="count">0</span></div></div>
+        <div class="tile" data-action="milk"><div class="tile-name">Milk</div><div class="tile-bind">L2 (B6 ≥ 0.40) / Q ↑</div><div class="tile-meta"><span class="state">IDLE</span><span class="count">0</span></div></div>
+        <div class="tile" data-action="multishot"><div class="tile-name">Multishot (Sugar)</div><div class="tile-bind" id="multishotBindLabel">R1 (B5) / X (B2) / E S ↓</div><div class="tile-meta"><span class="state">IDLE</span><span class="count">0</span></div></div>
+        <div class="tile" data-action="confirm"><div class="tile-name">Confirm / Select</div><div class="tile-bind">A (B0) / Enter</div><div class="tile-meta"><span class="state">IDLE</span><span class="count">0</span></div></div>
+        <div class="tile" data-action="back"><div class="tile-name">Back / Cancel</div><div class="tile-bind">B (B1) / Escape</div><div class="tile-meta"><span class="state">IDLE</span><span class="count">0</span></div></div>
+        <div class="tile" data-action="pause"><div class="tile-name">Pause / Resume</div><div class="tile-bind">Menu (B9) / P</div><div class="tile-meta"><span class="state">IDLE</span><span class="count">0</span></div></div>
+      </div>
+
+      <div class="meters">
+        <div class="meter">
+          <div class="meter-label"><span>Left Stick X (Axis 0)</span><span id="valLX">0.000</span></div>
+          <div class="bar-track">
+            <div class="bar-mark" style="left: 36%;" title="Left press -0.28"></div>
+            <div class="bar-mark" style="left: 64%;" title="Right press +0.28"></div>
+            <div id="barLX" class="bar-fill centered"></div>
+          </div>
+        </div>
+        <div class="meter">
+          <div class="meter-label"><span>L2 · Milk (B6)</span><span id="valL2">0.000</span></div>
+          <div class="bar-track">
+            <div class="bar-mark" style="left: 40%;" title="Press 0.40"></div>
+            <div id="barL2" class="bar-fill"></div>
+          </div>
+        </div>
+        <div class="meter">
+          <div class="meter-label"><span>R2 · Steam (B7)</span><span id="valR2">0.000</span></div>
+          <div class="bar-track">
+            <div class="bar-mark" style="left: 22%;" title="Press 0.22"></div>
+            <div id="barR2" class="bar-fill"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="comboHeading">
+      <h2 id="comboHeading">Simultaneous Input Verification</h2>
+      <div class="combo-list" id="comboList">
+        <div class="combo-item" data-combo="Move Left + Steam (R2)">[ ] Move Left + Steam (R2)</div>
+        <div class="combo-item" data-combo="Move Right + Steam (R2)">[ ] Move Right + Steam (R2)</div>
+        <div class="combo-item" data-combo="Move + Steam (R2) + Milk (L2)">[ ] Move + Steam (R2) + Milk (L2)</div>
+        <div class="combo-item" data-combo="Move + Steam (R2) + Multishot (R1)">[ ] Move + Steam (R2) + Multishot (R1)</div>
+        <div class="combo-item" data-combo="Move + Steam (R2) + Multishot (X)">[ ] Move + Steam (R2) + Multishot (X)</div>
+        <div class="combo-item" data-combo="Both Triggers (L2 + R2)">[ ] Both Triggers (L2 + R2)</div>
+        <div class="combo-item" data-combo="Steam (R2) + Multishot (R1)">[ ] Steam (R2) + Multishot (R1)</div>
+        <div class="combo-item" data-combo="Steam (R2) + Multishot (X)">[ ] Steam (R2) + Multishot (X)</div>
+      </div>
+    </section>
+
+    <section aria-labelledby="eventsHeading">
+      <h2 id="eventsHeading">Pressed / Released, Connection &amp; Input Event Log</h2>
+      <pre id="events">Waiting for input...</pre>
+    </section>
+  </div>
+
+  <div>
+    <section aria-labelledby="sandboxHeading">
+      <h2 id="sandboxHeading">Interactive Teacup Feel Sandbox (16 Lanes · 0.19s Cooldown)</h2>
+      <div class="sandbox-wrap">
+        <canvas id="sandbox" width="420" height="420" aria-label="Isolated teacup control demonstration"></canvas>
+        <div class="sandbox-stats">
+          <span id="sbStreak">STREAK: 0</span>
+          <span id="sbHits">HITS: 0</span>
+          <span id="sbMisses">MISSES: 0</span>
+          <span id="sbState">LIVE</span>
+        </div>
+        <p style="font-size:12px; text-align:center; margin:0;">Test single-tap R2 precision hits (streak increments; missed volleys reset streak), R2 hold, L2 Milk wedge, R1/X 7-lane Sugar burst, and Menu pause.</p>
+      </div>
+    </section>
+
+    <details open>
+      <summary>Raw Buttons &amp; Axes (All Indices)</summary>
+      <pre id="raw">No live gamepad values.</pre>
+    </details>
+
+    <details>
+      <summary>Environment, Display &amp; Focus Metadata</summary>
+      <pre id="environment"></pre>
+    </details>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// Mirror Steeped in Trouble v0.28.0 core constants so the zero-server file://
+// sandbox reproduces authentic feel without external imports.
+const SIM_LANES = 16;
+const SIM_LANE_STEP = (Math.PI * 2) / SIM_LANES;
+const SIM_TURN_SPEED = 2.8;       // CONFIG.player.turnSpeed (rad/s)
+const SIM_STEAM_COOLDOWN = 0.19;  // CONFIG.steam.cooldown (s)
+const SIM_SUGAR_OFFSETS = [-3, -2, -1, 0, 1, 2, 3];
+
+const STANDARD_BUTTONS = [
+  'A', 'B', 'X', 'Y', 'L1/LB', 'R1/RB', 'L2/LT', 'R2/RT',
+  'View', 'Menu', 'L3', 'R3', 'D-Up', 'D-Down', 'D-Left', 'D-Right', 'Guide',
+];
+const STANDARD_AXES = ['Left X', 'Left Y', 'Right X', 'Right Y'];
+
+const CFG = {
+  stickPress: 0.28,
+  stickRelease: 0.18,
+  steamPress: 0.22,
+  steamRelease: 0.12,
+  milkPress: 0.40,
+  milkRelease: 0.18,
+  digital: 0.50,
+};
+
+const $ = (id) => document.getElementById(id);
+const write = (id, text) => { const el = $(id); if (el && el.textContent !== text) el.textContent = text; };
+
+const startedAt = performance.now();
+let captureStart = startedAt;
+let events = [];
+let droppedEvents = 0;
+const EVENT_LIMIT = 300;
+const deviceHistory = new Map();
+const capturedCombos = new Set();
+const actionCounts = {
+  moveLeft: 0, moveRight: 0, steam: 0, milk: 0, multishot: 0, confirm: 0, back: 0, pause: 0,
+};
+const actionSeen = new Set();
+
+let activePadKey = null;
+let armed = false;
+let stickSteer = 0;
+let lastSource = 'NONE';
+let lastGamepadInputMs = -Infinity;
+let lastKeyboardInputMs = -Infinity;
+let mixedOverlapDetected = false;
+let previousStatus = '';
+let latestPads = [];
+
+const padPrev = {
+  moveLeft: false, moveRight: false, steam: false, milk: false,
+  multishot: false, multishotR1: false, multishotX: false,
+  confirm: false, back: false, pause: false,
+};
+const keyHeld = {
+  moveLeft: false, moveRight: false, steam: false, milk: false,
+  multishot: false, confirm: false, back: false, pause: false,
+};
+const resolvedPrev = {
+  moveLeft: false, moveRight: false, steam: false, milk: false,
+  multishot: false, confirm: false, back: false, pause: false,
+};
+
+const KEY_TO_ACTION = {
+  ArrowLeft: 'moveLeft', KeyA: 'moveLeft',
+  ArrowRight: 'moveRight', KeyD: 'moveRight',
+  Space: 'steam',
+  KeyQ: 'milk', ArrowUp: 'milk',
+  KeyE: 'multishot', KeyS: 'multishot', ArrowDown: 'multishot',
+  Enter: 'confirm', NumpadEnter: 'confirm',
+  Escape: 'back',
+  KeyP: 'pause',
+};
+
+function record(type, details = {}) {
+  if (events.length >= EVENT_LIMIT) {
+    events.shift();
+    droppedEvents += 1;
+  }
+  const ms = Math.round(performance.now() - captureStart);
+  events.push({ ms, type, ...details });
+  write('events', events.slice(-14).map(({ ms: t, type: k, ...rest }) => {
+    const info = Object.entries(rest).map(([a, b]) => `${a}=${b}`).join(' ');
+    return `${String(t).padStart(6, ' ')}ms · ${k}${info ? ' · ' + info : ''}`;
+  }).join('\n'));
+}
+
+function getMetadata() {
+  return {
+    userAgent: navigator.userAgent,
+    platform: navigator.platform,
+    secureContext: isSecureContext,
+    protocol: location.protocol,
+    focused: document.hasFocus(),
+    visibility: document.visibilityState,
+    viewport: [innerWidth, innerHeight],
+    screen: [screen.width, screen.height],
+    devicePixelRatio,
+    maxTouchPoints: navigator.maxTouchPoints ?? 0,
+    pointerCoarse: matchMedia('(pointer: coarse)').matches,
+    anyPointerCoarse: matchMedia('(any-pointer: coarse)').matches,
+    pointerFine: matchMedia('(pointer: fine)').matches,
+    fullscreen: Boolean(document.fullscreenElement),
+  };
+}
+
+function isEligible(pad) {
+  return Boolean(pad && pad.connected && pad.mapping === 'standard' && pad.buttons.length >= 16 && pad.axes.length >= 2);
+}
+
+function snapshotPad(pad) {
+  return {
+    index: pad.index,
+    id: pad.id || '',
+    mapping: pad.mapping || '(empty)',
+    eligible: isEligible(pad),
+    axes: Array.from(pad.axes, (v) => (Number.isFinite(v) ? v : 0)),
+    buttons: Array.from(pad.buttons, (b) => ({
+      pressed: Boolean(b.pressed),
+      touched: Boolean(b.touched),
+      value: Number.isFinite(b.value) ? b.value : (b.pressed ? 1 : 0),
+    })),
+  };
+}
+
+function accumulateDevice(pad) {
+  const key = JSON.stringify([pad.index, pad.id, pad.mapping, pad.buttons.length, pad.axes.length]);
+  if (!deviceHistory.has(key)) {
+    deviceHistory.set(key, {
+      index: pad.index, id: pad.id, mapping: pad.mapping, eligible: pad.eligible,
+      buttonPeaks: pad.buttons.map((b) => b.value),
+      pressedSeen: pad.buttons.map((b) => b.pressed),
+      axisRanges: pad.axes.map((v) => [v, v]),
+    });
+  }
+  const h = deviceHistory.get(key);
+  pad.buttons.forEach((b, i) => {
+    h.buttonPeaks[i] = Math.max(h.buttonPeaks[i], b.value);
+    h.pressedSeen[i] ||= b.pressed;
+  });
+  pad.axes.forEach((v, i) => {
+    h.axisRanges[i] = [Math.min(h.axisRanges[i][0], v), Math.max(h.axisRanges[i][1], v)];
+  });
+}
+
+function isNeutralPad(pad) {
+  const lx = pad.axes[0] ?? 0;
+  const ly = pad.axes[1] ?? 0;
+  const l2 = pad.buttons[6]?.value ?? 0;
+  const r2 = pad.buttons[7]?.value ?? 0;
+  if (Math.abs(lx) > CFG.stickRelease || Math.abs(ly) > 0.30) return false;
+  if (l2 > CFG.milkRelease || r2 > CFG.steamRelease) return false;
+  for (const i of [0, 1, 2, 3, 4, 5, 8, 9, 12, 13, 14, 15]) {
+    const b = pad.buttons[i];
+    if (b && (b.pressed || b.value >= CFG.digital)) return false;
+  }
+  return true;
+}
+
+// --- Isolated 16-lane Teacup Control Demonstration ---
+const sandbox = {
+  angle: -Math.PI / 2,
+  paused: false,
+  cooldown: 0,
+  shots: [],
+  clouds: [],
+  targets: [],
+  streak: 0,
+  hits: 0,
+  misses: 0,
+  flash: '',
+  flashTimer: 0,
+  targetLane: 2,
+};
+
+function spawnDemoTarget() {
+  sandbox.targetLane = (sandbox.targetLane + 5) % SIM_LANES;
+  const angle = sandbox.targetLane * SIM_LANE_STEP - Math.PI / 2;
+  sandbox.targets.push({ lane: sandbox.targetLane, angle, radius: 54 });
+}
+spawnDemoTarget();
+spawnDemoTarget();
+
+function laneOf(angle) {
+  const norm = ((angle + Math.PI / 2) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  return Math.round(norm / SIM_LANE_STEP) % SIM_LANES;
+}
+
+function fireDemoSteam() {
+  if (sandbox.paused || sandbox.cooldown > 0) return;
+  sandbox.cooldown = SIM_STEAM_COOLDOWN;
+  const lane = laneOf(sandbox.angle);
+  sandbox.shots.push({ lane, angle: lane * SIM_LANE_STEP - Math.PI / 2, radius: 158, sugar: false });
+}
+
+function fireDemoMilk() {
+  if (sandbox.paused) return;
+  const lane = laneOf(sandbox.angle);
+  sandbox.clouds.push({ angle: lane * SIM_LANE_STEP - Math.PI / 2, time: 3.5 });
+  sandbox.flash = 'MILK POUR';
+  sandbox.flashTimer = 0.7;
+}
+
+function fireDemoSugar() {
+  if (sandbox.paused) return;
+  const lane = laneOf(sandbox.angle);
+  for (const off of SIM_SUGAR_OFFSETS) {
+    const l = (lane + off + SIM_LANES) % SIM_LANES;
+    sandbox.shots.push({ lane: l, angle: l * SIM_LANE_STEP - Math.PI / 2, radius: 158, sugar: true });
+  }
+  sandbox.flash = 'SUGAR 7-LANE BURST';
+  sandbox.flashTimer = 0.7;
+}
+
+function stepSandbox(dt, held) {
+  if (sandbox.flashTimer > 0) sandbox.flashTimer = Math.max(0, sandbox.flashTimer - dt);
+  if (sandbox.paused) return;
+  const dir = held.moveLeft === held.moveRight ? 0 : held.moveRight ? 1 : -1;
+  sandbox.angle += dir * SIM_TURN_SPEED * dt;
+  sandbox.cooldown = Math.max(0, sandbox.cooldown - dt);
+  if (held.steam) fireDemoSteam();
+
+  for (let i = sandbox.clouds.length - 1; i >= 0; i--) {
+    sandbox.clouds[i].time -= dt;
+    if (sandbox.clouds[i].time <= 0) sandbox.clouds.splice(i, 1);
+  }
+  for (let i = sandbox.shots.length - 1; i >= 0; i--) {
+    const s = sandbox.shots[i];
+    s.radius -= (s.sugar ? 280 : 230) * dt;
+    const hitIdx = sandbox.targets.findIndex((t) => t.lane === s.lane && Math.abs(t.radius - s.radius) < 18);
+    if (hitIdx >= 0) {
+      sandbox.targets.splice(hitIdx, 1);
+      sandbox.shots.splice(i, 1);
+      sandbox.hits += 1;
+      if (!s.sugar) sandbox.streak += 1;
+      spawnDemoTarget();
+      continue;
+    }
+    if (s.radius <= 14) {
+      sandbox.shots.splice(i, 1);
+      if (!s.sugar) {
+        sandbox.misses += 1;
+        sandbox.streak = 0;
+      }
+    }
+  }
+  for (const t of sandbox.targets) {
+    const slowed = sandbox.clouds.some((c) => Math.abs(Math.atan2(Math.sin(t.angle - c.angle), Math.cos(t.angle - c.angle))) < SIM_LANE_STEP * 1.65);
+    t.radius += (slowed ? 6 : 18) * dt;
+    if (t.radius > 152) t.radius = 44;
+  }
+}
+
+function drawSandbox() {
+  const canvas = $('sandbox');
+  const ctx = canvas.getContext('2d');
+  const cx = 210, cy = 210, rim = 166;
+  ctx.clearRect(0, 0, 420, 420);
+
+  // Saucer & Cup
+  ctx.fillStyle = '#ede3cc';
+  ctx.beginPath(); ctx.arc(cx, cy, rim + 24, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#9b7b3e'; ctx.lineWidth = 3; ctx.stroke();
+
+  ctx.fillStyle = '#6c421d';
+  ctx.beginPath(); ctx.arc(cx, cy, rim, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#f5ecd8'; ctx.lineWidth = 5; ctx.stroke();
+
+  // 16 Lane lines
+  ctx.strokeStyle = 'rgba(255,244,218,0.14)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < SIM_LANES; i++) {
+    const a = i * SIM_LANE_STEP - Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20);
+    ctx.lineTo(cx + Math.cos(a) * rim, cy + Math.sin(a) * rim);
+    ctx.stroke();
+  }
+
+  // Milk clouds
+  for (const c of sandbox.clouds) {
+    ctx.fillStyle = 'rgba(255,252,240,0.42)';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, rim - 4, c.angle - SIM_LANE_STEP * 1.65, c.angle + SIM_LANE_STEP * 1.65);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Aim lane highlight
+  const aimLane = laneOf(sandbox.angle);
+  const aimAngle = aimLane * SIM_LANE_STEP - Math.PI / 2;
+  ctx.strokeStyle = 'rgba(125,226,184,0.45)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx + Math.cos(aimAngle) * 18, cy + Math.sin(aimAngle) * 18);
+  ctx.lineTo(cx + Math.cos(aimAngle) * rim, cy + Math.sin(aimAngle) * rim);
+  ctx.stroke();
+
+  // Targets (tea leaves)
+  for (const t of sandbox.targets) {
+    const tx = cx + Math.cos(t.angle) * t.radius;
+    const ty = cy + Math.sin(t.angle) * t.radius;
+    ctx.fillStyle = '#87c96d';
+    ctx.strokeStyle = '#1b3522';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(tx, ty, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  // Shots
+  for (const s of sandbox.shots) {
+    const sx = cx + Math.cos(s.angle) * s.radius;
+    const sy = cy + Math.sin(s.angle) * s.radius;
+    ctx.fillStyle = s.sugar ? '#fff9db' : '#bcefe0';
+    ctx.beginPath(); ctx.arc(sx, sy, s.sugar ? 6 : 5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Silver Spoon on rim
+  const px = cx + Math.cos(sandbox.angle) * (rim + 3);
+  const py = cy + Math.sin(sandbox.angle) * (rim + 3);
+  ctx.fillStyle = '#e7edf0';
+  ctx.strokeStyle = '#21362e';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  if (sandbox.paused) {
+    ctx.fillStyle = 'rgba(17,29,25,0.66)';
+    ctx.fillRect(0, 0, 420, 420);
+    ctx.fillStyle = '#e4c178';
+    ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PAUSED (Menu / P)', cx, cy + 8);
+  } else if (sandbox.flashTimer > 0) {
+    ctx.fillStyle = '#fff5d6';
+    ctx.font = 'bold 16px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(sandbox.flash, cx, 32);
+  }
+
+  write('sbStreak', `STREAK: ${sandbox.streak}`);
+  write('sbHits', `HITS: ${sandbox.hits}`);
+  write('sbMisses', `MISSES: ${sandbox.misses}`);
+  write('sbState', sandbox.paused ? 'PAUSED' : 'LIVE');
+}
+
+function updateUIActionTile(action, active) {
+  const tile = document.querySelector(`.tile[data-action="${action}"]`);
+  if (!tile) return;
+  tile.classList.toggle('active', active);
+  tile.classList.toggle('seen', actionSeen.has(action));
+  tile.querySelector('.state').textContent = active ? 'ACTIVE' : (actionSeen.has(action) ? 'SEEN' : 'IDLE');
+  tile.querySelector('.count').textContent = String(actionCounts[action]);
+}
+
+let lastFrame = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+  lastFrame = now;
+
+  let statusText = '';
+  latestPads = [];
+  try {
+    if (typeof navigator.getGamepads !== 'function') {
+      statusText = 'Gamepad API unavailable in this browser context.';
+    } else {
+      latestPads = Array.from(navigator.getGamepads() || []).filter((p) => p && p.connected).map(snapshotPad);
+      statusText = latestPads.length
+        ? `${latestPads.length} gamepad(s) detected.`
+        : 'No gamepad exposed. Keep page focused and press a button (check Chrome Flatpak /run/udev:ro + Gamepad layout).';
+    }
+  } catch (err) {
+    statusText = `Gamepad API error: ${err.name}`;
+  }
+  if (statusText !== previousStatus) {
+    record('poll-status', { status: statusText });
+    previousStatus = statusText;
+  }
+
+  latestPads.forEach(accumulateDevice);
+
+  let pad = activePadKey ? latestPads.find((p) => `${p.index}:${p.id}` === activePadKey && p.eligible) ?? null : null;
+  if (activePadKey && !pad) {
+    record('active-pad-lost', { pad: activePadKey });
+    activePadKey = null;
+    armed = false;
+    stickSteer = 0;
+    for (const k of Object.keys(padPrev)) padPrev[k] = false;
+  }
+  if (!pad) {
+    const candidate = latestPads.find((p) => p.eligible) ?? null;
+    if (candidate) {
+      activePadKey = `${candidate.index}:${candidate.id}`;
+      armed = false;
+      stickSteer = 0;
+      pad = candidate;
+      record('active-pad-selected', { index: pad.index, mapping: pad.mapping, id: pad.id });
+    }
+  }
+
+  let lx = 0, l2 = 0, r2 = 0;
+  const multishotMode = $('multishotMode').value;
+  write('multishotBindLabel', multishotMode === 'r1' ? 'R1 (B5) / E S ↓' : multishotMode === 'x' ? 'X (B2) / E S ↓' : 'R1 (B5) / X (B2) / E S ↓');
+
+  if (pad) {
+    lx = pad.axes[0] ?? 0;
+    l2 = pad.buttons[6]?.value ?? 0;
+    r2 = pad.buttons[7]?.value ?? 0;
+    if (!armed && isNeutralPad(pad)) {
+      armed = true;
+      record('neutral-gate-armed', { index: pad.index });
+    }
+    if (armed) {
+      if (stickSteer === -1) {
+        if (lx > -CFG.stickRelease) stickSteer = lx >= CFG.stickPress ? 1 : 0;
+      } else if (stickSteer === 1) {
+        if (lx < CFG.stickRelease) stickSteer = lx <= -CFG.stickPress ? -1 : 0;
+      } else {
+        if (lx <= -CFG.stickPress) stickSteer = -1;
+        else if (lx >= CFG.stickPress) stickSteer = 1;
+      }
+
+      const dLeft = pad.buttons[14]?.pressed || (pad.buttons[14]?.value ?? 0) >= CFG.digital;
+      const dRight = pad.buttons[15]?.pressed || (pad.buttons[15]?.value ?? 0) >= CFG.digital;
+      const moveLeft = stickSteer === -1 || dLeft;
+      const moveRight = stickSteer === 1 || dRight;
+      const steam = padPrev.steam ? r2 >= CFG.steamRelease : r2 >= CFG.steamPress;
+      const milk = padPrev.milk ? l2 >= CFG.milkRelease : l2 >= CFG.milkPress;
+      const r1 = pad.buttons[5]?.pressed || (pad.buttons[5]?.value ?? 0) >= CFG.digital;
+      const xBtn = pad.buttons[2]?.pressed || (pad.buttons[2]?.value ?? 0) >= CFG.digital;
+      const multishot = multishotMode === 'r1' ? r1 : multishotMode === 'x' ? xBtn : (r1 || xBtn);
+      const confirm = pad.buttons[0]?.pressed || (pad.buttons[0]?.value ?? 0) >= CFG.digital;
+      const back = pad.buttons[1]?.pressed || (pad.buttons[1]?.value ?? 0) >= CFG.digital;
+      const pause = pad.buttons[9]?.pressed || (pad.buttons[9]?.value ?? 0) >= CFG.digital;
+
+      const cur = { moveLeft, moveRight, steam, milk, multishot, multishotR1: r1, multishotX: xBtn, confirm, back, pause };
+      let anyPad = false;
+      for (const k of Object.keys(cur)) {
+        if (cur[k]) anyPad = true;
+        if (cur[k] && !padPrev[k]) record('pad-press', { action: k });
+        if (!cur[k] && padPrev[k]) record('pad-release', { action: k });
+        padPrev[k] = cur[k];
+      }
+      if (anyPad) {
+        lastGamepadInputMs = now;
+        lastSource = `GAMEPAD #${pad.index}`;
+      }
+
+      const moving = moveLeft !== moveRight;
+      const combosNow = [];
+      if (moveLeft && steam) combosNow.push('Move Left + Steam (R2)');
+      if (moveRight && steam) combosNow.push('Move Right + Steam (R2)');
+      if (moving && steam && milk) combosNow.push('Move + Steam (R2) + Milk (L2)');
+      if (moving && steam && r1) combosNow.push('Move + Steam (R2) + Multishot (R1)');
+      if (moving && steam && xBtn) combosNow.push('Move + Steam (R2) + Multishot (X)');
+      if (steam && milk) combosNow.push('Both Triggers (L2 + R2)');
+      if (steam && r1) combosNow.push('Steam (R2) + Multishot (R1)');
+      if (steam && xBtn) combosNow.push('Steam (R2) + Multishot (X)');
+      for (const label of combosNow) {
+        if (!capturedCombos.has(label)) {
+          capturedCombos.add(label);
+          record('simultaneous', { combo: label });
+        }
+      }
+    }
+  }
+
+  // Detect mixed Steam Input layout (keyboard + gamepad active within 250ms of each other)
+  if (Math.abs(lastGamepadInputMs - lastKeyboardInputMs) < 250 && lastGamepadInputMs > 0 && lastKeyboardInputMs > 0) {
+    mixedOverlapDetected = true;
+  }
+
+  const resolved = {
+    moveLeft: padPrev.moveLeft || keyHeld.moveLeft,
+    moveRight: padPrev.moveRight || keyHeld.moveRight,
+    steam: padPrev.steam || keyHeld.steam,
+    milk: padPrev.milk || keyHeld.milk,
+    multishot: padPrev.multishot || keyHeld.multishot,
+    confirm: padPrev.confirm || keyHeld.confirm,
+    back: padPrev.back || keyHeld.back,
+    pause: padPrev.pause || keyHeld.pause,
+  };
+
+  for (const action of Object.keys(resolved)) {
+    const active = resolved[action];
+    if (active && !resolvedPrev[action]) {
+      actionCounts[action] += 1;
+      actionSeen.add(action);
+      if (action === 'steam') fireDemoSteam();
+      if (action === 'milk') fireDemoMilk();
+      if (action === 'multishot') fireDemoSugar();
+      if (action === 'pause') sandbox.paused = !sandbox.paused;
+    }
+    resolvedPrev[action] = active;
+    updateUIActionTile(action, active);
+  }
+
+  stepSandbox(dt, resolved);
+  drawSandbox();
+
+  // Meters
+  write('valLX', lx.toFixed(3));
+  write('valL2', l2.toFixed(3));
+  write('valR2', r2.toFixed(3));
+  const barLX = $('barLX');
+  if (lx >= 0) {
+    barLX.style.left = '50%';
+    barLX.style.width = `${Math.min(50, lx * 50)}%`;
+  } else {
+    const w = Math.min(50, -lx * 50);
+    barLX.style.left = `${50 - w}%`;
+    barLX.style.width = `${w}%`;
+  }
+  $('barL2').style.width = `${Math.min(100, Math.max(0, l2 * 100))}%`;
+  $('barR2').style.width = `${Math.min(100, Math.max(0, r2 * 100))}%`;
+
+  // Status & pills
+  write('status', statusText);
+  if (pad) {
+    write('padMeta', `Active #${pad.index} · ${pad.id || '(no name)'} · mapping=${pad.mapping} · ${pad.buttons.length} buttons · ${pad.axes.length} axes`);
+  } else if (latestPads.length) {
+    const first = latestPads[0];
+    write('padMeta', `Detected #${first.index} · ${first.id} · mapping=${first.mapping} (NON-STANDARD — check Steam Input Gamepad layout)`);
+  } else {
+    write('padMeta', 'No connected gamepad');
+  }
+  const sourceEl = $('activeSource');
+  sourceEl.textContent = mixedOverlapDetected ? `SOURCE: ${lastSource} (MIXED KB+PAD!)` : `SOURCE: ${lastSource}`;
+  sourceEl.classList.toggle('warn', mixedOverlapDetected);
+  const gateEl = $('armBadge');
+  gateEl.textContent = pad ? (armed ? 'GATE: ARMED' : 'GATE: RELEASE TO NEUTRAL') : 'GATE: NO PAD';
+  gateEl.classList.toggle('warn', Boolean(pad && !armed));
+
+  // Combo badges
+  for (const el of document.querySelectorAll('.combo-item')) {
+    const name = el.dataset.combo;
+    const hit = capturedCombos.has(name);
+    el.classList.toggle('captured', hit);
+    el.textContent = `${hit ? '[✓]' : '[ ]'} ${name}`;
+  }
+
+  // Raw readout
+  const rawText = latestPads.map((p) => [
+    `#${p.index} ${p.id} · mapping=${p.mapping} · eligible=${p.eligible}`,
+    ...p.axes.map((v, i) => `  Axis ${String(i).padStart(2)} (${STANDARD_AXES[i] ?? 'Extra'}): ${v.toFixed(3)}`),
+    ...p.buttons.map((b, i) => `  Btn  ${String(i).padStart(2)} (${(STANDARD_BUTTONS[i] ?? 'Extra').padEnd(7)}): ${b.value.toFixed(3)} · ${b.pressed ? 'PRESSED' : 'released'}${b.touched ? ' (touched)' : ''}`),
+  ].join('\n')).join('\n\n') || 'No live gamepad values.';
+  write('raw', rawText);
+  write('environment', JSON.stringify(getMetadata(), null, 2));
+
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('gamepadconnected', (e) => {
+  record('gamepadconnected', { index: e.gamepad.index, mapping: e.gamepad.mapping || '(empty)', id: e.gamepad.id });
+});
+window.addEventListener('gamepaddisconnected', (e) => {
+  record('gamepaddisconnected', { index: e.gamepad.index, id: e.gamepad.id });
+});
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  const action = KEY_TO_ACTION[e.code];
+  if (action) {
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
+    keyHeld[action] = true;
+    lastKeyboardInputMs = performance.now();
+    lastSource = 'KEYBOARD';
+  }
+  record('keydown', { code: e.code, key: e.key, mapped: action ?? 'none' });
+});
+window.addEventListener('keyup', (e) => {
+  const action = KEY_TO_ACTION[e.code];
+  if (action) keyHeld[action] = false;
+  record('keyup', { code: e.code });
+});
+window.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button, select, summary')) return;
+  lastSource = `POINTER (${e.pointerType})`;
+  record('pointerdown', { type: e.pointerType, button: e.button });
+});
+window.addEventListener('blur', () => {
+  for (const k of Object.keys(keyHeld)) keyHeld[k] = false;
+  armed = false;
+  record('blur');
+});
+window.addEventListener('focus', () => record('focus'));
+document.addEventListener('visibilitychange', () => record('visibility', { state: document.visibilityState }));
+
+$('resetBtn').addEventListener('click', () => {
+  deviceHistory.clear();
+  capturedCombos.clear();
+  actionSeen.clear();
+  for (const k of Object.keys(actionCounts)) actionCounts[k] = 0;
+  events = [];
+  droppedEvents = 0;
+  captureStart = performance.now();
+  previousStatus = '';
+  mixedOverlapDetected = false;
+  sandbox.streak = 0; sandbox.hits = 0; sandbox.misses = 0; sandbox.paused = false;
+  write('events', 'Capture cleared.');
+});
+
+$('saveBtn').addEventListener('click', () => {
+  const report = {
+    diagnostic: 'steeped-in-trouble-deck-r0',
+    baseline: 'v0.28.0',
+    multishotMode: $('multishotMode').value,
+    thresholds: CFG,
+    environment: getMetadata(),
+    capturedDevices: Array.from(deviceHistory.values()),
+    liveDevices: latestPads,
+    actionCounts: { ...actionCounts },
+    simultaneousCaptured: Array.from(capturedCombos),
+    mixedOverlapDetected,
+    sandbox: { streak: sandbox.streak, hits: sandbox.hits, misses: sandbox.misses },
+    events,
+    droppedEvents,
+  };
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'steeped-in-trouble-deck-input.json';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
