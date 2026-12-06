@@ -1,6 +1,6 @@
 # BOSS-R3 Independent Qualification Report
 
-**Verdict:** Pending hosted Windows and Ubuntu release qualification of the exact committed candidate SHA (see [Hosted qualification evidence](../boss-r3-evidence-20261205/hosted-qualification.md)). Local independent qualification **PASSED** with zero production defects, zero failures, zero retries, zero flakes, and byte-for-byte identical production assets to the owner-accepted BOSS-R2 build.
+**Verdict:** Local and hosted qualification **PASSED**. Hosted Windows and Ubuntu completed attempt one on `2541cd692fab20b14bfae203ea23fd00f9a95cb7`. Local independent qualification recorded zero production defects, zero failures, zero retries, zero flakes, and byte-for-byte identical production assets to the owner-accepted BOSS-R2 build. [Full hosted regression](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/47600946719)
 
 ## 1. Scope and Provenance
 
@@ -14,7 +14,8 @@
 | Qualification branch & isolated worktree | `feature/v0.28.0-boss-r3` at `D:\Projects\Steeped-in-Trouble\tmp\v0.28.0-boss-r3` |
 | Accepted BOSS-R2 worktree status | Untouched (`1c75ddcdba642c285d2dc62bb0f84c79849862ef`, clean) |
 | Local evidence directory | `../boss-r3-evidence-20261205/` |
-| Exact final candidate SHA, Draft PR & hosted workflow URLs | [Hosted qualification evidence](../boss-r3-evidence-20261205/hosted-qualification.md) |
+| Exact final candidate SHA | `2541cd692fab20b14bfae203ea23fd00f9a95cb7` |
+| PR and hosted workflows | [PR #59](https://github.com/libertaine/Steeped-in-Trouble/pull/59) · [PR CI](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/47600946521) · [Full regression](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/47600946719) |
 
 ## 2. Human Acceptance Carry-Forward
 
@@ -134,7 +135,7 @@ Confirmed `GRIND_RIM` export restoration in `1c75ddc` (`src/gameplay/grindPlus.j
 
 ### Hosted Qualification (GitHub Actions)
 
-Hosted PR CI (`ci.yml`) and full hosted `ubuntu-latest` + `windows-latest` release qualification (`full-regression.yml`) run against the exact committed candidate SHA and are recorded with workflow URLs, attempt numbers, and verified OS inventories in [Hosted qualification evidence](../boss-r3-evidence-20261205/hosted-qualification.md).
+Both hosted operating systems passed 1,272 unit tests in 59 files and 749 browser cases (279 Chromium, 279 Firefox and 191 mobile Chromium) on attempt one, with zero retries, flakes or unexpected skips. The dispatch used the workflow from `main` and explicitly checked out and confirmed the candidate SHA on both runners. Retained local evidence includes `../boss-r3-evidence-20261205/hosted-qualification.md`, both matrix logs and the confirmation log. [Hosted PR CI](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/47600946521) · [Hosted full regression](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/47600946719)
 
 Explicit IPv4 preview binding (`127.0.0.1`), `--strictPort`, preview network diagnostics (`preview-diagnostics.js`), and tag-gated release deployment protections (`.github/workflows/deploy.yml`) are retained unmodified.
 
@@ -147,6 +148,6 @@ Explicit IPv4 preview binding (`127.0.0.1`), `--strictPort`, preview network dia
 
 ## 10. Recommendation
 
-Subject to attempt-one hosted `ubuntu-latest` and `windows-latest` release qualification passing on the exact committed candidate SHA (verified in [Hosted qualification evidence](../boss-r3-evidence-20261205/hosted-qualification.md)):
+Both hosted runners passed attempt one on the exact committed candidate. [Qualification confirmation](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/47600946719/job/145948026311)
 
 **PASS — BOSS-R4 publication recommended.**

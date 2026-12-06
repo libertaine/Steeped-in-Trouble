@@ -1,4 +1,31 @@
-# BOSS-R3 handoff
+# BOSS-R4 publication handoff
+
+2026-12-06. The owner authorized publication of **v0.28.0 — Trouble Brewing**
+through live verification and GitHub Release. Work from
+`tmp/v0.28.0-boss-r3` on `feature/v0.28.0-boss-r3` and use PR #59.
+The original qualified head is `2541cd692fab20b14bfae203ea23fd00f9a95cb7`.
+Before publication, main was `12ba28e598cafcc0fa817a05172ca9d6cd80b22a`,
+v0.27.1 was Latest, and Pages deployment 8276831704 served v0.27.1.
+The v0.28.0 tag was absent. [PR #59](https://github.com/libertaine/Steeped-in-Trouble/pull/59) · [BOSS-R3 hosted qualification](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/47600946719)
+
+BOSS-R0, R1 and R2 human acceptance carries forward, including the Arcade
+45/70 thresholds and the accepted Steepini rematch distribution. Gameplay is
+frozen. Schema 8 migrates supported existing saves. v0.27.1 cannot resume
+Schema 8 checkpoints. Issue #54 stays open as mitigated with residual risk.
+
+The local progress journal and new logs are in
+`../boss-r4-evidence-20261206/`. Read `progress.md` there before resuming.
+Keep the prior BOSS-R2 and BOSS-R3 evidence and documentation images.
+The release gates require 1,272 unit tests in 59 files and 749 browser cases
+(279 Chromium, 279 Firefox, 191 mobile Chromium) on each required Windows
+and Ubuntu run, with attempt-one success, zero retries, flakes or unexpected
+skips. After exact-head local and hosted qualification, verify the locked
+standard merge, qualify the merged SHA, and verify Pages still serves
+v0.27.1. After tag-triggered qualification and deployment, verify all six
+live assets and the isolated production smoke before publishing Latest.
+Stop at any failed release gate and preserve the evidence.
+
+## BOSS-R3 handoff
 
 2026-12-05. Independent qualification of the owner-accepted v0.28.0 production integration (`1c75ddcdba642c285d2dc62bb0f84c79849862ef`) in isolated worktree `D:\Projects\Steeped-in-Trouble\tmp\v0.28.0-boss-r3` on branch `feature/v0.28.0-boss-r3`. The accepted BOSS-R2 worktree (`D:\Projects\Steeped-in-Trouble\tmp\v0.28.0-boss-r2`) was not modified.
 
@@ -27,7 +54,7 @@
 
 ## Hosted qualification
 
-- Exact final candidate SHA, Draft PR URL, required PR CI URL, and full hosted `ubuntu-latest` + `windows-latest` release qualification results are recorded in `../boss-r3-evidence-20261205/hosted-qualification.md`.
+- Both operating systems qualified `2541cd692fab20b14bfae203ea23fd00f9a95cb7` on attempt one. Local copies of the run metadata and logs remain in `../boss-r3-evidence-20261205/`. [Required PR CI](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/47600946521) · [Full hosted regression](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/47600946719)
 
 ## Commands used
 

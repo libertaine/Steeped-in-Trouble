@@ -17,14 +17,21 @@ does not show all current features.*
 Prefer a still image? [See a screenshot](docs/images/screenshot.png).
 
 
-## v0.27.1 — A Spoonful of Skill
+## v0.28.0 — Trouble Brewing
 
-Land consecutive Steam shots to build a harmony and reach a four-note
-Cadence. The Precision badge pulses as you advance. When two leaves link,
-aim down the marked lane for a Saucer Carom that clears both. You can
-hold Steam as usual, play Arcade or Chill, and continue an existing pot.
+Maestro Kettleby and The Great Steepini join The Daily Grind and The
+Mycelium Manager. All four bosses have four difficulty tiers, with new
+attacks and counters in advanced rematches. The M4 Restless Cup scheduler
+rotates the roster and makes bouts more likely as the gap between them
+grows. Rematch wins earn 10, 12 or 15 Tea Cash as the tier rises.
 
-See the [release notes](docs/releases/v0.27.1.md), [roadmap](docs/ROADMAP.md),
+Precision Streaks and Saucer Carom remain part of ordinary Arcade and
+Chill cups.
+
+**Save compatibility.** Existing supported pot saves migrate forward.
+After v0.28.0 writes a Schema 8 checkpoint, v0.27.1 cannot resume it.
+
+See the [release notes](docs/releases/v0.28.0.md), [roadmap](docs/ROADMAP.md),
 [retirement and recovery inventory](docs/RETIRED_JOBS.md),
 and [past releases](https://github.com/libertaine/Steeped-in-Trouble/releases).
 
@@ -33,8 +40,8 @@ and [past releases](https://github.com/libertaine/Steeped-in-Trouble/releases).
 - **Teacup arcade defense:** living tea, distinct brews, spoon upgrades,
   fortunes influenced by your play, and four distinct bosses: **The Daily Grind**,
   **The Mycelium Manager**, **Maestro Kettleby**, and **The Great Steepini**.
-  Chapter milestones stay as before; Kettleby and Steepini join the rotating
-  encounter roster in Chapter 3 with four difficulty rungs each.
+  Chapter milestones carry forward, and Kettleby and Steepini join the
+  rotating roster in Chapter 3.
 - **Days and Chapters:** every ten normal cups, Chill lets you choose Fresh
   Brew or carry Heat forward. Arcade carries Heat automatically. Days control
   difficulty; Chapters open content.
