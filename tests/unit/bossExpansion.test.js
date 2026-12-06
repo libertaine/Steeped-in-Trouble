@@ -257,6 +257,21 @@ describe('The Daily Grind enhanced rungs', () => {
     step(g3, GRIND_PLUS.shieldFirst + 0.5);
     expect(g3.state.grind.plus.tally.shields).toBeGreaterThanOrEqual(1);
 
+    // R3: Ricochet bean bounces off the rim and glides toward the spoon.
+    const g3b = launchBoss({ boss: 'grind', rung: 3, seed: 1005 });
+    const gr3 = g3b.state.grind;
+    gr3.attack = null;
+    gr3.attackTimer = Infinity;
+    g3b.state.angle = laneAngle(4);
+    gr3.beans.push({
+      id: 201, angle: laneAngle(0), radius: CONFIG.arena.rimRadius - 9, home: 88, speed: 60,
+      backwash: 0, alpha: 1, shifted: true, spin: 0, ricochet: true,
+    });
+    step(g3b, 0.1);
+    expect(gr3.plus.tally.bounces).toBe(1);
+    expect(gr3.beans[0]?.bounced).toBe(true);
+    expect(gr3.beans[0]?.landing).toBe(2);
+
     // R4: decoy valve opens alongside real valve and jams it when steamed.
     const g4 = launchBoss({ boss: 'grind', rung: 4 });
     const gr4 = g4.state.grind;
@@ -324,6 +339,23 @@ describe('The Mycelium Manager enhanced rungs & Agenda persistence', () => {
     step(g4, 0.2);
     expect(m4.plus.offices).toHaveLength(0);
     expect(m4.plus.tally.officesClosed).toBe(1);
+  });
+
+  it('sends three faster memos six lanes apart on every third Manager R3 circular release', () => {
+    const g3 = launchBoss({ boss: 'manager', rung: 3, seed: 1007 });
+    const mgr = g3.state.manager;
+    Object.assign(mgr, { rootTimer: Infinity, meetingTimer: Infinity, roots: [], memos: [] });
+    let circularEvent = null;
+    for (let release = 0; release < MANAGER_PLUS.circularEvery; release++) {
+      mgr.memoTimer = 0;
+      g3.update(DT, IDLE);
+      for (const ev of g3.drainEvents()) {
+        if (ev.type === 'circular') circularEvent = ev;
+      }
+    }
+    expect(mgr.plus.tally.circulars).toBe(1);
+    expect(circularEvent?.lanes).toHaveLength(3);
+    expect(mgr.plus.circularFlash?.lanes).toEqual(circularEvent.lanes);
   });
 
   it('persists Agenda Wave 2 after Reply All in Arcade R3/R4 while Chill cancels both waves', () => {
@@ -422,6 +454,119 @@ describe('Pause/resume & escalating Tea Cash rewards', () => {
       expect(ge.state.bossBook[boss].escapes).toBe(1);
       expect(ge.state.boss).toBeNull();
     }
+  });
+
+  it('settles real-combat kills, Perfect Brew cup restore, non-perfect victories, 3-scald escapes, and repeated primaryAction once', () => {
+    const G = CONFIG.grind;
+    // Kettleby & Steepini real-combat Perfect Brew restores a lost cup; repeated primaryAction before/after outroMin never double-pays.
+    for (const [boss, rung, wantCash] of [['kettle', 1, 15], ['magician', 3, 12]]) {
+      const g = launchBoss({ boss, rung, debut: rung === 1, round: 50 });
+      g.state.lives = G.maxLives - 1;
+      g.state.milkLeft = 0;
+      g.state.sugarLeft = 0;
+      const startCash = g.state.teaCash;
+      const b = g.state.boss;
+      b.health = 1;
+      if (boss === 'kettle') {
+        b.pos = 0;
+        b.planned = 1;
+        b.notes = [{ beat: 1, lane: 0, pitch: 72, state: 'lit' }];
+        g.state.angle = laneAngle(0);
+      } else {
+        for (let i = 0; i < 600 && b.trick.stage !== 'guess'; i++) {
+          b.cardTimer = Infinity;
+          g.update(DT, IDLE);
+        }
+        g.state.angle = laneAngle(b.slots[b.cups[b.gerald].slot]);
+      }
+      g.state.shotCooldown = 0;
+      g.fireSteam();
+      step(g, 0.8);
+      expect(b.stage).toBe('outro');
+      expect(b.result).toBe('victory');
+      expect(g.state.teaCash - startCash).toBe(wantCash);
+      expect(g.state.lives).toBe(G.maxLives);
+      expect(b.summary.perfect).toBe(true);
+      expect(b.summary.cup).toBe(true);
+      // Repeated primaryAction/confirm before outroMin is a no-op; after outroMin leaves once.
+      const settledCash = g.state.teaCash;
+      b.time = 0.2;
+      g.primaryAction();
+      g.confirm();
+      expect(g.state.phase).toBe(PHASE.BOSS);
+      expect(g.state.teaCash).toBe(settledCash);
+      b.time = G.outroMin + 0.1;
+      g.primaryAction();
+      expect(g.state.phase).toBe(PHASE.PLAYING);
+      expect(g.state.teaCash).toBe(settledCash);
+      expect(g.state.bossBook[boss].wins).toBe(1);
+    }
+
+    // Non-perfect victory (1 scald) pays base points + exact cash without restoring a cup, and 3-scald escape pays zero without losing a cup.
+    const gNonPerfect = launchBoss({ boss: 'kettle', rung: 4, debut: false, round: 70 });
+    gNonPerfect.state.lives = G.maxLives - 1;
+    gNonPerfect.state.boss.scalds = 1;
+    gNonPerfect.state.boss.health = 1;
+    gNonPerfect.state.boss.pos = 0;
+    gNonPerfect.state.boss.planned = 1;
+    gNonPerfect.state.boss.notes = [{ beat: 1, lane: 0, pitch: 72, state: 'lit' }];
+    gNonPerfect.state.angle = laneAngle(0);
+    gNonPerfect.state.shotCooldown = 0;
+    const cashNP = gNonPerfect.state.teaCash;
+    gNonPerfect.fireSteam();
+    step(gNonPerfect, 0.8);
+    expect(gNonPerfect.state.teaCash - cashNP).toBe(15);
+    expect(gNonPerfect.state.lives).toBe(G.maxLives - 1);
+    expect(gNonPerfect.state.boss.summary.perfect).toBe(false);
+    expect(gNonPerfect.state.boss.summary.bonus).toBe(G.points);
+
+    const gScald = launchBoss({ boss: 'grind', rung: 2, debut: false, round: 25 });
+    const gr = gScald.state.grind;
+    const before = { lives: gScald.state.lives, cash: gScald.state.teaCash, score: gScald.state.score };
+    gr.scalds = G.scalds - 1;
+    gr.safe = 0;
+    gr.beans = [{ id: 1, angle: gScald.state.angle, radius: CONFIG.arena.rimRadius - 7, home: 88, speed: 50, backwash: 0, alpha: 1, shifted: true, spin: 0 }];
+    step(gScald, 0.05);
+    expect(gr.result).toBe('escaped');
+    expect(gr.summary.reason).toBe('scalds');
+    expect({ lives: gScald.state.lives, cash: gScald.state.teaCash, score: gScald.state.score }).toEqual(before);
+  });
+
+  it('orders Shortage (20 Tea Cash) before a pending boss and resolves the boss before a Day choice', () => {
+    const g = createGame({ seed: 777, mode: 'chill' });
+    g.primaryAction();
+    g.state.spawnTimer = 10;
+    g.state.kills = g.state.target - 1;
+    killOne(g, 0);
+    Object.assign(g.state, {
+      round: 20, heat: 10, teaCash: 40, sugarLeft: 0, extraSugar: 0,
+      offer: ['traySugar', 'trayMilk'], havocDue: false, shortageDue: true, dayPending: true,
+      progress: { chapter: 3, starts: [1, 6, 11] },
+      grindAfter: null, lastGrind: 5, managerAfter: null, lastManager: 10,
+      bossDue: { boss: 'magician', rung: 1, debut: true },
+      readingTime: 10,
+    });
+    expect(g.chooseUpgrade(0)).toBe(true);
+    expect(g.state.phase).toBe(PHASE.SHORTAGE);
+    g.state.shortage.time = 5;
+    expect(g.chooseErrand('buy')).toBe(true);
+    expect(g.state.teaCash).toBe(20);
+    expect(g.state.extraSugar).toBe(1);
+    expect(g.state.phase).toBe(PHASE.BOSS);
+    expect(g.state.tray).toBe('traySugar');
+    g.primaryAction();
+    g.state.boss.left = 0.01;
+    step(g, 0.1);
+    g.state.boss.time = 5;
+    g.primaryAction();
+    expect(g.state.phase).toBe(PHASE.DAY);
+    expect(g.chooseDay('fresh')).toBe(true);
+    expect(g.state.phase).toBe(PHASE.PLAYING);
+    expect(g.state.round).toBe(21);
+    expect(g.state.heat).toBe(0);
+    expect(g.state.extraSugar).toBe(0);
+    expect(g.state.tray).toBeNull();
+    expect(g.state.sugarLeft).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -600,6 +745,10 @@ describe('Schema 7 -> Schema 8 migration & validation', () => {
         c.state.bossDue = { boss: 'kettle', rung: 1, debut: true };
       },
       (c) => { c.state.grindAfter = null; c.state.grindDue = true; },
+      (c) => { delete c.state.bossBook.magician; },
+      (c) => { c.state.bossBook.grind.wins = -1; },
+      (c) => { c.state.bossDue = { boss: 'kettle', rung: 1, debut: false }; },
+      (c) => { c.state.bossDue = { boss: 'unknown', rung: 1, debut: true }; },
       (c) => { delete c.random.bosses; },
     ];
     for (const mutate of bads) {
