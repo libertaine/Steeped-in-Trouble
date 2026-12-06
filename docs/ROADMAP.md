@@ -13,15 +13,17 @@ and Chill cups. The owner accepted the combined treatment and its production
 integration. The original H1 implementation and evidence remain in a local
 research archive. [Release notes](releases/v0.27.1.md) · [Acceptance](ACCEPTANCE-GAME-R1.md)
 
-## v0.28.0 — Boss research candidates
+## v0.28.0 — Trouble Brewing
 
-- Prototype at least two additional mechanically distinct bosses and more
-  challenging later encounters with readable counterattack opportunities.
-- Explore rematch-specific attacks and mechanics, including Return to Sender
-  as a candidate for a Daily Grind rematch.
-- Compare meaningful Arcade and Chill difficulty differences. Preserve the
-  carom-based and rhythm-based concepts in `BOSS-EXPANSION-v0.28.0.md` on
-  `research/v0.27.0-game-r1` for the same research pass.
+The accepted boss expansion adds Maestro Kettleby and The Great Steepini,
+extends The Daily Grind and The Mycelium Manager, and rotates all four through
+M4 Restless Cup. Four difficulty tiers, distinct Arcade and Chill progression,
+and higher rewards for advanced rematches carry forward the accepted research.
+Schema 8 stores the new boss history. Existing supported saves migrate forward,
+and v0.27.1 cannot resume Schema 8 checkpoints. [Release notes](releases/v0.28.0.md)
+
+The original carom-based and rhythm-based concepts remain in
+`BOSS-EXPANSION-v0.28.0.md` on the `research/v0.27.0-game-r1` archive.
 
 ## Research backlog
 

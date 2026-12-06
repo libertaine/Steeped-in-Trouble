@@ -710,7 +710,7 @@ export function createTea({ random = Math.random } = {}) {
       const grind = grindInProgress(state);
       const manager = managerInProgress(state);
       const toasting = (phase === PHASE.CHOCOLATE && havoc.stage === 'play') || (phase === PHASE.GRIND && grind.stage === 'fight')
-        || (phase === PHASE.MANAGER && manager.stage === 'fight');
+        || (phase === PHASE.MANAGER && manager.stage === 'fight') || (phase === PHASE.BOSS && state.boss?.stage === 'fight');
       const stormy = playing && state.fortune === 'tempest'; // Tempestuous Tea
 
       // Pausing lets the tea settle to a standstill rather than freezing mid-slosh.

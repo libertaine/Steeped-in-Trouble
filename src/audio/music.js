@@ -12,6 +12,7 @@
 
 import { CONFIG } from '../config.js';
 import { PHASE } from '../core/state.js';
+import { bossMood } from './bosses.js';
 
 const RIM = CONFIG.arena.rimRadius;
 const STEPS_PER_BAR = 16; // sixteenth notes
@@ -141,6 +142,8 @@ export function musicMood(state, tension = 0) {
       const pressure = a?.stage === 'warn' ? 0.3 + 0.7 * Math.min(1, a.time / a.length) : 0;
       return { section: 'grind', tempo: 96 + 28 * fury, tension: fury, pressure, golden: state.goldenSpoon > 0, stormy: false };
     }
+    case PHASE.BOSS:
+      return bossMood(state);
     case PHASE.PLAYING: {
       const stormy = state.fortune === 'tempest';
       const tea = Object.hasOwn(TEA_MUSIC, state.tea ?? '') ? state.tea : 'house';

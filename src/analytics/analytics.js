@@ -21,7 +21,7 @@ export const PASSIVE_IDLE_MS = 30_000; // so can an unattended reading
 // A longer gap between frames means suspension or sleep. It is discarded, not caught up.
 export const MAX_FRAME_GAP_MS = 1_000;
 
-const ACTIVE_PHASES = new Set(['playing', 'chocolate', 'grind', 'manager']);
+const ACTIVE_PHASES = new Set(['playing', 'chocolate', 'grind', 'manager', 'boss']);
 const PASSIVE_PHASES = new Set(['reading', 'day', 'shortage']);
 
 /**

@@ -1,8 +1,8 @@
 // Update these counts when the production browser suite intentionally changes.
 const expectedTests = {
-  chromium: 271,
-  firefox: 271,
-  'mobile-chromium': 189,
+  chromium: 279,
+  firefox: 279,
+  'mobile-chromium': 191,
 };
 
 export default class ReleaseBrowserReporter {

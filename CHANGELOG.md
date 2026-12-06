@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. The project uses
 [semantic versioning](https://semver.org/).
 
+## [0.28.0] — Trouble Brewing
+
+- **Save compatibility.** Existing supported pots migrate on resume.
+  v0.27.1 cannot resume checkpoints written in Schema 8.
+- Maestro Kettleby and The Great Steepini join the Chapter 3 rotation.
+  The Daily Grind and The Mycelium Manager gain new attacks and counters
+  across their expanded rematches.
+- Each boss has four difficulty tiers. The M4 Restless Cup scheduler rotates
+  bosses as the gap between encounters grows. Arcade rematch difficulty uses
+  the Cup 45 and Cup 70 thresholds. Chill advances through wins and caps
+  at Rung 3.
+- Debut and milestone wins pay 15 Tea Cash. Rematches pay 10, 12 and 15
+  Tea Cash at Rungs 2, 3 and 4. Tea Shortages still cost 20 Tea Cash.
+- Precision Streaks and Saucer Carom carry forward in ordinary cups.
+
+See the [release notes](docs/releases/v0.28.0.md).
+
 ## [0.27.1] — A Spoonful of Skill
 
 - First public release candidate for Precision Streaks and Saucer Carom.

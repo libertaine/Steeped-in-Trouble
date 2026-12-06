@@ -47,7 +47,7 @@ export const TRAY = Object.freeze({
     name: 'A Golden Moment',
     info: `The spoon starts the next cup golden, for ${T.goldenSpoon} seconds.`,
     words: 'Polished to a suspicious shine.',
-    usable: (state) => !state.grindDue && !state.managerDue,
+    usable: (state) => !state.grindDue && !state.managerDue && !state.bossDue,
   },
 });
 

@@ -6,6 +6,8 @@ import { milkCapacity, sugarCapacity } from '../gameplay/weapons.js';
 import { strainerCapacity } from '../gameplay/upgrades.js';
 import { grindInProgress } from '../gameplay/grind.js';
 import { managerInProgress } from '../gameplay/mycelium.js';
+import { bossInProgress } from '../gameplay/bosses.js';
+import { multiplier } from '../gameplay/kettle.js';
 import { havocInProgress } from '../gameplay/chocolate.js';
 
 const escape = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -60,14 +62,14 @@ const inventory = (kind, label, current, capacity, note = '') => ({ kind, label,
 
 /** A fresh projection, never a second inventory. Existing helpers include pause. */
 export function resourceView(s, text) {
-  const g = grindInProgress(s), c = havocInProgress(s), m = managerInProgress(s);
+  const g = grindInProgress(s), c = havocInProgress(s), m = managerInProgress(s), b = bossInProgress(s);
   const phase = s.phase === PHASE.PAUSED ? s.pausedFrom : s.phase;
   const milkCap = milkCapacity(s);
   const milk = inventory('milk', 'Milk', s.milkLeft, milkCap, s.milkLeft > milkCap ? '+ bonus' : '');
   const cap = sugarCapacity(s);
   const sugar = inventory('sugar', 'Sugar', s.sugarLeft, cap, s.sugarLeft > cap ? '+ bonus'
     : s.modifiers.sugarRegenInterval && s.sugarLeft < cap ? `Next ${seconds(s.sugarRegenTimer)}` : '');
-  const normal = !g && !m && !c;
+  const normal = !g && !m && !c && !b;
   let items, progress = [s.kills, s.target], progressLabel = `Cup ${s.round} · Leaves`;
   let cue = [text.hudStatus, text.hudOmen, text.hudTea, text.hudAuto].filter(Boolean).join(' · ');
   if (g) {
@@ -79,6 +81,22 @@ export function resourceView(s, text) {
     progress = [m.health, CONFIG.manager.health]; progressLabel = 'Manager patience';
     const invited = m.meeting?.stage === 'warn' && m.meeting.lanes.length;
     cue = `${text.hudStatus} · ${m.stage === 'fight' ? invited ? 'Leave invited lanes' : 'Pop memos · cut roots' : text.roundTitle}`;
+  } else if (b) {
+    items = [milk, sugar, stat('Scalds', `${b.scalds}/${CONFIG.grind.scalds}`)];
+    progress = [b.health, b.maxHealth];
+    progressLabel = b.id === 'kettle' ? 'Maestro’s composure' : 'Steepini’s mystique';
+    if (b.stage === 'fight') {
+      const pausedLeft = s.phase === PHASE.PAUSED ? `${seconds(b.left)} · ` : '';
+      if (b.id === 'kettle') {
+        const chain = b.ledger.chain;
+        cue = `${text.hudStatus} · ${pausedLeft}${b.whistle?.stage === 'count' ? 'Count-in: leave the wedge' : 'Play the glowing notes'}${chain >= 2 ? ` · run ${chain} (×${multiplier(chain)})` : ''}`;
+      } else {
+        const stage = b.trick.stage;
+        cue = `${text.hudStatus} · ${pausedLeft}${stage === 'guess' ? 'Choose a cup' : stage === 'bow' ? 'He is bowing: steam him' : stage === 'shuffle' ? 'Follow Gerald' : 'Watch the cups'}`;
+      }
+    } else {
+      cue = text.roundTitle;
+    }
   } else if (c) {
     items = [stat('Perfect', c.tally.perfect), stat('Toasted', c.tally.toasted), stat('Time', seconds(c.left))];
     progress = null; cue = `${text.hudStatus} · Space / hold cup: flames · Use short bursts; avoid burning`;

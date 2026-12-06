@@ -63,9 +63,11 @@ change intentionally, update the expected counts in
 `tests/qualification/browser-reporter.js` and review the inventory diff.
 The ordinary browser and smoke commands retain their developer retry settings.
 
-The release inventory includes 271 desktop Chromium, 271 desktop Firefox
-and 189 Chromium touch-emulation cases. Each runs the five
+The release inventory includes 279 desktop Chromium, 279 desktop Firefox
+and 191 Chromium touch-emulation cases. Each runs the five
 [tabletop browser cases](tests/browser/tabletop.spec.js) on the production build.
+The desktop projects also run eight [boss cases](tests/browser/bosses.spec.js).
+Chromium touch emulation runs two [mobile boss cases](tests/browser/mobile-bosses.spec.js).
 See the [GAME-R2 integration report](docs/qualification/GAME_R2_REPORT.md)
 and [owner acceptance](docs/ACCEPTANCE-GAME-R1.md) for the accepted mechanics.
 

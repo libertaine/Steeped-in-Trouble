@@ -15,6 +15,8 @@ import { readingMemory } from '../gameplay/memory.js';
 import { SECRETS } from '../gameplay/secrets.js';
 import { grindInProgress } from '../gameplay/grind.js';
 import { managerInProgress } from '../gameplay/mycelium.js';
+import { LADDERS, RUNG_LABELS, bossInProgress } from '../gameplay/bosses.js';
+import { multiplier } from '../gameplay/kettle.js';
 import { canBuyTea } from '../gameplay/shortage.js';
 import { TEAS } from '../gameplay/teas.js';
 import { UPGRADES, strainerCapacity } from '../gameplay/upgrades.js';
@@ -33,6 +35,7 @@ const COPY = {
     [PHASE.CHOCOLATE]: 'HOT CHOCOLATE HAVOC',
     [PHASE.GRIND]: 'THE DAILY GRIND',
     [PHASE.MANAGER]: 'THE MYCELIUM MANAGER',
+    [PHASE.BOSS]: 'A NEW ACT',
     [PHASE.SHORTAGE]: 'THE TEA SHORTAGE',
     [PHASE.GAME_OVER]: 'THE CUP RUNNETH OVER',
   },
@@ -45,6 +48,7 @@ const COPY = {
     [PHASE.CHOCOLATE]: () => HAVOC.title.play,
     [PHASE.GRIND]: () => GRIND.title.fight,
     [PHASE.MANAGER]: () => MANAGER.title.fight,
+    [PHASE.BOSS]: (s) => (s.boss ? BOSS_WORDS[s.boss.id].title.fight : 'A new act'),
     [PHASE.SHORTAGE]: () => 'The tea tin is empty!',
     [PHASE.GAME_OVER]: () => 'The last drop',
   },
@@ -57,6 +61,7 @@ const COPY = {
     [PHASE.CHOCOLATE]: 'Pause / resume (P)',
     [PHASE.GRIND]: 'Pause / resume (P)',
     [PHASE.MANAGER]: 'Pause / resume (P)',
+    [PHASE.BOSS]: 'Pause / resume (P)',
     [PHASE.SHORTAGE]: 'Buy or skip (1 / 3)',
     [PHASE.GAME_OVER]: 'Start a fresh pot →',
   },
@@ -68,6 +73,7 @@ const COPY = {
     [PHASE.CHOCOLATE]: '',
     [PHASE.GRIND]: '',
     [PHASE.MANAGER]: '',
+    [PHASE.BOSS]: '',
     [PHASE.SHORTAGE]: `Buy a tin with Tea Cash or carry on without. A restock means ${CONFIG.shortage.restockSugar} extra sugar burst next cup; skipping costs nothing. Your cups, spoon, and next fortune wait for you either way.`,
     [PHASE.READING]: 'The pattern was made by the leaves you defeated, though the leaves have opinions of their own. The omen applies to the next cup.',
     [PHASE.GAME_OVER]: 'Three spills end the pot. Brew again to rewrite the future.',
@@ -126,6 +132,41 @@ const MANAGER = {
   },
 };
 
+const BOSS_WORDS = {
+  kettle: {
+    status: {
+      intro: () => 'THE ORCHESTRA IS TUNING',
+      fight: (b) => `MAESTRO KETTLEBY · ${Math.ceil(b.left)}s`,
+      outro: (b) => (b.result === 'victory' ? 'STANDING OVATION' : 'EXIT, STAGE LEFT'),
+    },
+    title: { intro: 'Places, everyone…', fight: 'Boss: Maestro Kettleby', outro: 'Back to the tea' },
+    tip: {
+      intro: 'A copper kettle in tails has taken the podium.',
+      fight: 'Steam each glowing note as its beat lands: four in a row double the damage, eight treble it, and any shot that plays nothing halves the run. Follow the notes out of the whistle wedge; from the rematch, steam the open spout to cork it. Milk slows the waltz; sugar plays every note it crosses.',
+      outro: 'Your cups, your spoon, and the next fortune are exactly as you left them.',
+    },
+    meter: 'Maestro’s composure',
+    tea: 'A waltz in a teacup',
+  },
+  magician: {
+    status: {
+      intro: () => 'LADIES AND GENTLEMEN…',
+      fight: (b) => `THE GREAT STEEPINI · ${Math.ceil(b.left)}s`,
+      outro: (b) => (b.result === 'victory' ? 'THE TRICK IS ON HIM' : 'AND NOW HE VANISHES'),
+    },
+    title: { intro: 'Nothing up his sleeve…', fight: 'Boss: The Great Steepini', outro: 'Back to the tea' },
+    tip: {
+      intro: 'A teapot in a top hat, and Gerald, the sugar cube in a cape.',
+      fight: 'Watch which cup Gerald is under. When Steepini says “Choose!”, your first Steam dart to reach a cup is your guess: the right cup hurts him and leaves him bowing, open to Steam. A wrong cup lets doves out. From the rematch, steam the gold-backed card to send it back and make Gerald peek. Milk slows the shuffle; sugar lifts every cup it reaches.',
+      outro: 'Your cups, your spoon, and the next fortune are exactly as you left them.',
+    },
+    meter: 'Steepini’s mystique',
+    tea: 'Now you see it…',
+  },
+};
+const BOSS_BUTTON = { intro: 'Skip the entrance →', fight: 'Pause / resume (P)', outro: 'Back to the tea →' };
+const rungLine = (boss, rung, debut) => `${debut ? 'First meeting' : RUNG_LABELS[rung]} · ${LADDERS[boss][rung].name}`;
+
 const pad = (n, width) => String(n).padStart(width, '0');
 const pips = (level, max) => '●'.repeat(level) + '○'.repeat(max - level);
 
@@ -134,6 +175,7 @@ function statusText(state) {
   if (state.phase === PHASE.CHOCOLATE) return HAVOC.status[state.chocolate.stage](state.chocolate);
   if (state.phase === PHASE.GRIND) return GRIND.status[state.grind.stage](state.grind);
   if (state.phase === PHASE.MANAGER) return MANAGER.status[state.manager.stage](state.manager);
+  if (state.phase === PHASE.BOSS && state.boss) return BOSS_WORDS[state.boss.id].status[state.boss.stage](state.boss);
   if (state.phase === PHASE.PLAYING) {
     if (state.goldenSpoon > 0) return `✦ GOLDEN SPOON ${Math.ceil(state.goldenSpoon)}s`;
     if (state.graceTime > 0) return 'THE CUP RECOVERS';
@@ -181,7 +223,7 @@ function omenStatus(state) {
 
 /** The small in-play indicator of the fortune shaping this round. */
 function omenText(state, fortune) {
-  if (!fortune || havocInProgress(state) || grindInProgress(state) || managerInProgress(state)) return '';
+  if (!fortune || havocInProgress(state) || grindInProgress(state) || managerInProgress(state) || bossInProgress(state)) return '';
   if (state.phase !== PHASE.PLAYING && state.phase !== PHASE.PAUSED) return '';
   return `✦ ${fortune.name} · ${fortune.tag} · ${omenStatus(state)}`;
 }
@@ -189,7 +231,7 @@ function omenText(state, fortune) {
 /** The small in-play indicator of the tea brewed for this round. */
 function teaText(state) {
   if (state.phase !== PHASE.PLAYING && state.phase !== PHASE.PAUSED) return '';
-  if (havocInProgress(state) || grindInProgress(state) || managerInProgress(state)) return '';
+  if (havocInProgress(state) || grindInProgress(state) || managerInProgress(state) || bossInProgress(state)) return '';
   const tea = TEAS[state.tea];
   return `☕ ${tea.name} · ${tea.tag}`;
 }
@@ -199,6 +241,8 @@ function teaName(state) {
   if (havocInProgress(state)) return 'Hot chocolate';
   if (grindInProgress(state)) return 'Espresso, apparently';
   if (managerInProgress(state)) return 'Tea, under new management';
+  const boss = bossInProgress(state);
+  if (boss) return BOSS_WORDS[boss.id].tea;
   return TEAS[state.tea].name;
 }
 
@@ -210,7 +254,7 @@ const stillLying = (state) => state.phase === PHASE.READING && state.nextFortune
 function autoText(state) {
   if (!state.autoSteam) return '';
   const from = state.phase === PHASE.PAUSED ? state.pausedFrom : state.phase;
-  return from === PHASE.PLAYING || from === PHASE.GRIND || from === PHASE.MANAGER ? 'AUTO STEAM' : '';
+  return from === PHASE.PLAYING || from === PHASE.GRIND || from === PHASE.MANAGER || from === PHASE.BOSS ? 'AUTO STEAM' : '';
 }
 
 /** What the page is showing, for the touch controls: the cup, the shortage's choice, or the Day choice. */
@@ -265,9 +309,10 @@ export function hudText(state) {
   const havoc = havocInProgress(state);
   const grind = grindInProgress(state);
   const manager = managerInProgress(state);
+  const boss = bossInProgress(state);
   // Between rounds (a reading, the bonus, the boss, or a shortage) the panel looks ahead to the next cup.
   const between = state.phase === PHASE.DAY || state.phase === PHASE.READING || state.phase === PHASE.SHORTAGE
-    || !!havoc || !!grind || !!manager;
+    || !!havoc || !!grind || !!manager || !!boss;
   const shown = between ? state.nextFortune : state.fortune;
   const fortune = shown ? FORTUNES[shown] : null;
   const offering = state.phase === PHASE.READING && !!state.offer;
@@ -363,29 +408,49 @@ export function hudText(state) {
   }
   if (grind) {
     const left = CONFIG.grind.scalds - grind.scalds;
+    const rung = grind.plus?.rung ?? 1;
     Object.assign(values, {
-      roundTitle: GRIND.title[grind.stage],
+      roundTitle: rung > 1 ? `${GRIND.title[grind.stage]} · ${LADDERS.grind[rung].name}` : GRIND.title[grind.stage],
       roundNum: `${pad(state.round, 2)}½`,
       killLabel: 'Machine pressure',
       killCount: `${grind.health} / ${CONFIG.grind.health}`,
       hudStrainer: `SCALDS ${'● '.repeat(grind.scalds)}${'○ '.repeat(Math.max(0, left))}`.trim(),
-      gameTip: grind.stage === 'outro' && grind.milestone ? GRIND.milestone[grind.result] : GRIND.tip[grind.stage],
+      gameTip: grind.stage === 'outro' && grind.milestone ? GRIND.milestone[grind.result]
+        : grind.stage === 'fight' && rung > 1 ? `${LADDERS.grind[rung].adds} ${GRIND.tip.fight}` : GRIND.tip[grind.stage],
       compactProgress: `Boss ${grind.health}/${CONFIG.grind.health}`,
     });
     if (state.phase === PHASE.GRIND) values.mainBtn = GRIND.button[grind.stage];
   }
   if (manager) {
     const left = CONFIG.grind.scalds - manager.scalds;
+    const rung = manager.plus?.rung ?? 1;
     Object.assign(values, {
-      roundTitle: MANAGER.title[manager.stage],
+      roundTitle: rung > 1 ? `${MANAGER.title[manager.stage]} · ${LADDERS.manager[rung].name}` : MANAGER.title[manager.stage],
       roundNum: `${pad(state.round, 2)}½`,
       killLabel: 'Manager patience',
       killCount: `${manager.health} / ${CONFIG.manager.health}`,
       hudStrainer: `SCALDS ${'● '.repeat(manager.scalds)}${'○ '.repeat(Math.max(0, left))}`.trim(),
-      gameTip: manager.stage === 'outro' && manager.milestone ? MANAGER.milestone[manager.result] : MANAGER.tip[manager.stage],
+      gameTip: manager.stage === 'outro' && manager.milestone ? MANAGER.milestone[manager.result]
+        : manager.stage === 'fight' && rung > 1 ? `${LADDERS.manager[rung].adds} ${MANAGER.tip.fight}` : MANAGER.tip[manager.stage],
       compactProgress: `Boss ${manager.health}/${CONFIG.manager.health}`,
     });
     if (state.phase === PHASE.MANAGER) values.mainBtn = MANAGER.button[manager.stage];
+  }
+  if (boss) {
+    const left = CONFIG.grind.scalds - boss.scalds;
+    const words = BOSS_WORDS[boss.id];
+    const chain = boss.id === 'kettle' ? boss.ledger.chain : 0;
+    const chainNote = chain >= 2 ? ` · run ${chain} (×${multiplier(chain)})` : '';
+    Object.assign(values, {
+      roundTitle: boss.rung > 1 ? `${words.title[boss.stage]} · ${LADDERS[boss.id][boss.rung].name}` : words.title[boss.stage],
+      roundNum: `${pad(state.round, 2)}½`,
+      killLabel: words.meter,
+      killCount: `${boss.health} / ${boss.maxHealth}`,
+      hudStrainer: `SCALDS ${'● '.repeat(boss.scalds)}${'○ '.repeat(Math.max(0, left))}`.trim(),
+      gameTip: boss.stage === 'fight' ? `${words.tip.fight} (${rungLine(boss.id, boss.rung, boss.debut)}${chainNote})` : words.tip[boss.stage],
+      compactProgress: `Boss ${boss.health}/${boss.maxHealth}`,
+    });
+    if (state.phase === PHASE.BOSS) values.mainBtn = BOSS_BUTTON[boss.stage];
   }
   // One reading explanation, with the same complete account in Tea Break.
   const memory = ready ? readingMemory(state) : null;
@@ -511,7 +576,7 @@ export function createHud(doc = document) {
       const reference = doc.getElementById('referenceResources');
       if (reference) {
         const special = havocInProgress(state);
-        const label = special ? 'Normal pot resources suspended.' : grindInProgress(state) || managerInProgress(state)
+        const label = special ? 'Normal pot resources suspended.' : grindInProgress(state) || managerInProgress(state) || bossInProgress(state)
           ? 'Boss milk and sugar are active; normal pot protection is suspended.' : 'Active cup resources.';
         if (reference.textContent !== label) reference.textContent = label;
       }

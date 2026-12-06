@@ -21,8 +21,9 @@ async function toManager(page, { visit = 1 } = {}) {
     const milestone = visit === 1;
     Object.assign(s, {
       offer: null, havocDue: false, grindDue: false, shortageDue: false, managerDue: true, grindAfter: null,
-      progress: { chapter: 2, starts: [1, 1] }, // rematch twists follow managerVisits alone
+      progress: { chapter: milestone ? 2 : 3, starts: milestone ? [1, 1] : [1, 1, 1] },
       managerAfter: milestone ? 1 : null, managerVisits: milestone ? 0 : visit - 2,
+      bossDue: milestone ? null : { boss: 'manager', rung: Math.min(4, Math.max(2, visit - 1)), debut: false },
     });
   }, visit);
   await expect(page.locator('#mainBtn')).toBeEnabled();
@@ -102,7 +103,7 @@ for (const [name, query, motion] of [['Low graphics', '&graphics=low', 'no-prefe
     await page.emulateMedia({ reducedMotion: motion });
     await openGame(page, `&seed=7${query}`);
     await toManager(page, { visit: 5 });
-    expect(await page.evaluate(() => window.__TEACUP__.game.state.manager.twists)).toEqual(['reorg', 'backToBack']);
+    expect(await page.evaluate(() => window.__TEACUP__.game.state.manager.twists)).toEqual(['orgChart', 'replyAll', 'agenda', 'circular', 'satellite', 'reorg']);
     await page.keyboard.press('Enter');
     await busyMoment(page);
     await page.evaluate(() => {

@@ -6,7 +6,7 @@ import { fortuneRecord, readingMemory, rememberRound } from '../../src/gameplay/
 import { teaFortuneNudges } from '../../src/gameplay/teas.js';
 import { hudText } from '../../src/ui/hud.js';
 import { completeRound, playingGame } from './helpers.js';
-import { killLast, leave, retiredStreams, signature, tabletopReading, withoutManager, withoutTray } from '../support/legacyPlay.js';
+import { historicalReadings, killLast, leave, retiredStreams, signature, withoutManager, withoutTray } from '../support/legacyPlay.js';
 import legacy from '../fixtures/pot-0.16.0.json' with { type: 'json' };
 
 const lanesEach = (lanes, perLane = 1) => lanes.flatMap((lane) => new Array(perLane).fill(lane));
@@ -157,17 +157,20 @@ describe('the reading explains itself without changing the draw', () => {
     expect(JSON.stringify({ state: game.state, random: game.exportRandom() })).toBe(before);
   });
 
-  it('keeps every 0.16.0 reading, round by round, for untouched seeded pots', () => {
+  it('keeps the ordinary contents of every 0.16.0 reading for seeded pots', () => {
     // Recorded by tests/fixtures/generate-0.16.0.js against the v0.16.0 release.
     for (const [seed, readings] of Object.entries(legacy.readings)) {
       const game = createGame({ seed: Number(seed) });
       game.primaryAction();
+      const current = [];
       for (const expected of readings) {
         withoutManager(game); // added in 0.19.0, with its own stream
         killLast(game);
-        expect(withoutTray(signature(game, Object.keys(expected.random).filter((id) => !retiredStreams.includes(id))))).toEqual(tabletopReading(expected));
+        current.push(withoutTray(signature(game, Object.keys(expected.random).filter((id) => !retiredStreams.includes(id)))));
         leave(game);
       }
+      const [actual, expected] = historicalReadings(current, readings);
+      expect(actual).toEqual(expected);
     }
   });
 

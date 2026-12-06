@@ -61,12 +61,55 @@ export function withoutTray(reading) {
 export const V5_KEYS = Object.freeze(['managerAfter', 'lastManager', 'managerVisits', 'managerDue', 'manager',
   'mushroomCups', 'strangeFirst', 'rush', 'mode']);
 
+/** The schema 8 (0.28.0) state: four-boss M4 ledger, pending encounter, and active Chapter 3 boss. */
+export const V8_KEYS = Object.freeze(['bossBook', 'bossDue', 'boss']);
+
 /** A copy of an object without some keys. */
 export const omit = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
 
 export const retiredState = ['run', 'interlude', 'dailyPour', 'biscuitBreakout', 'crossingStreet', 'aerialDiscoveries', 'arcade', 'arcadeDue'];
 export const retiredStreams = ['teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet'];
-export const tabletopReading = (reading) => ({ ...omit(reading, ['arcadeDue']), random: omit(reading.random, retiredStreams) });
+/** Compare readings on the fields and streams available before BOSS-R2. */
+const tabletopReading = (reading) => ({
+  ...omit(reading, ['arcadeDue']),
+  random: omit(reading.random, [...retiredStreams, 'bosses']),
+});
+
+/** Paired historical readings after accounting for the changed rematch schedule. */
+export function historicalReadings(current, recorded) {
+  if (current.length !== recorded.length) throw new Error('Historical comparison requires every recorded reading');
+  const readings = [[], []];
+  let rematchesDiffer = false;
+  let previousHadGrind = false;
+  for (let i = 0; i < current.length; i++) {
+    const pair = [current[i], recorded[i]];
+    for (const [side, raw] of pair.entries()) {
+      const value = tabletopReading(raw);
+      // Once chapter 2 opens, M4 uses a separate RNG for rematch draws.
+      // The original stream's seed and all ordinary-cup cursors still match.
+      if (recorded[i].chapter >= 2) {
+        delete value.grindDue;
+        value.random.boss = { seed: value.random.boss.seed };
+      }
+      if (rematchesDiffer) {
+        // A different earlier fight can change the running score and life
+        // total. Compare the local change whenever neither side fought Grind.
+        if (previousHadGrind) {
+          delete value.score;
+          delete value.lives;
+        } else {
+          const prev = (side === 0 ? current : recorded)[i - 1];
+          value.score -= prev.score;
+          value.lives -= prev.lives;
+        }
+      }
+      readings[side].push(value);
+    }
+    previousHadGrind = pair.some((reading) => reading.grindDue);
+    if (recorded[i].chapter >= 2 && current[i].grindDue !== recorded[i].grindDue) rematchesDiffer = true;
+  }
+  return readings;
+}
 
 /**
  * Keep The Mycelium Manager (0.19.0) out of a pot recorded before it existed,

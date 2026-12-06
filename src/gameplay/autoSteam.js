@@ -16,6 +16,9 @@
 import { CONFIG } from '../config.js';
 import { LANE_STEP, angleDifference, laneAngle } from './arena.js';
 import { valveExposed } from './grind.js';
+import { kettleWantsSteam } from './kettle.js';
+import { magicianWantsSteam } from './magician.js';
+import { managerAutoTargets } from './managerPlus.js';
 import { spoonLane } from './player.js';
 import { steamSpeed } from './weapons.js';
 
@@ -70,7 +73,15 @@ export function autoSteamWantedInManager(state) {
   const m = state.manager;
   const lane = spoonLane(state);
   const targets = m.memos.filter((memo) => memo.lane === lane);
+  targets.push(...managerAutoTargets(m, lane));
   const root = m.roots.find((r) => r.lane === lane);
   if (root) targets.push({ radius: root.tip, angle: laneAngle(lane) });
   return uncovered(targets, state.shots, lane);
+}
+
+/** With Maestro Kettleby or The Great Steepini (Chill Auto Steam). */
+export function autoSteamWantedInBoss(state) {
+  const b = state.boss;
+  if (!b) return false;
+  return b.id === 'kettle' ? kettleWantsSteam(state) : magicianWantsSteam(state);
 }

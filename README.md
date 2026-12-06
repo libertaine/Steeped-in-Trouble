@@ -17,22 +17,31 @@ does not show all current features.*
 Prefer a still image? [See a screenshot](docs/images/screenshot.png).
 
 
-## v0.27.1 — A Spoonful of Skill
+## v0.28.0 — Trouble Brewing
 
-Land consecutive Steam shots to build a harmony and reach a four-note
-Cadence. The Precision badge pulses as you advance. When two leaves link,
-aim down the marked lane for a Saucer Carom that clears both. You can
-hold Steam as usual, play Arcade or Chill, and continue an existing pot.
+Maestro Kettleby and The Great Steepini join The Daily Grind and The
+Mycelium Manager. All four bosses have four difficulty tiers, with new
+attacks and counters in advanced rematches. The M4 Restless Cup scheduler
+rotates the roster and makes bouts more likely as the gap between them
+grows. Rematch wins earn 10, 12 or 15 Tea Cash as the tier rises.
 
-See the [release notes](docs/releases/v0.27.1.md), [roadmap](docs/ROADMAP.md),
+Precision Streaks and Saucer Carom remain part of ordinary Arcade and
+Chill cups.
+
+**Save compatibility.** Existing supported pot saves migrate forward.
+After v0.28.0 writes a Schema 8 checkpoint, v0.27.1 cannot resume it.
+
+See the [release notes](docs/releases/v0.28.0.md), [roadmap](docs/ROADMAP.md),
 [retirement and recovery inventory](docs/RETIRED_JOBS.md),
 and [past releases](https://github.com/libertaine/Steeped-in-Trouble/releases).
 
 ## What's in the pot
 
 - **Teacup arcade defense:** living tea, distinct brews, spoon upgrades,
-  fortunes influenced by your play, and increasingly unreasonable opponents.
-  Mushroom Tea and its Mycelium Manager await later chapters.
+  fortunes influenced by your play, and four distinct bosses: **The Daily Grind**,
+  **The Mycelium Manager**, **Maestro Kettleby**, and **The Great Steepini**.
+  Chapter milestones carry forward, and Kettleby and Steepini join the
+  rotating roster in Chapter 3.
 - **Days and Chapters:** every ten normal cups, Chill lets you choose Fresh
   Brew or carry Heat forward. Arcade carries Heat automatically. Days control
   difficulty; Chapters open content.
@@ -70,8 +79,12 @@ emulation. Extended human playtesting and physical-device testing remain open.
   shelf as you progress.
 - The game doesn't simply speed up every round. It moves on in chapters,
   when you've earned it.
-- Now and then something different happens between cups. The side panel
-  explains what to do, and none of it costs a cup.
+- Now and then a boss bout or Hot Chocolate Havoc arrives between cups. The
+  side panel explains what to do, and none of it costs a cup:
+  - **The Daily Grind:** steam the open safety valve; in rematches, return gold-diamond beans, mind back-pressure, break through Crema Shield with returns, and spot the real venting valve.
+  - **The Mycelium Manager:** pop memos to hurt it and cut roots before all-hands meetings; in rematches, clear line managers to collapse root chains, return Reply All envelopes, route around two-wave Agendas and Circulars, and close rim branch offices.
+  - **Maestro Kettleby:** steam glowing notes on the waltz beat to build a damage multiplier, follow notes out of whistle count-ins (or cork the open spout in rematches), and dodge boiling sweeps and pincers.
+  - **The Great Steepini:** track Gerald under the shuffling teacups and steam his cup when Steepini says “Choose!”, bow-punish on a right guess, avoid heckling mid-shuffle, return gold-backed marked cards for a peek, and sidestep the saw.
 - Experiment. The cup rewards curiosity, and some things are best found for
   yourself. The full rules are in [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md),
   spoilers and all.

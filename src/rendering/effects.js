@@ -8,6 +8,8 @@
 import { LANE_STEP, TAU, laneAngle, toCanvasPoint } from '../gameplay/arena.js';
 import { CONFIG } from '../config.js';
 import { PHASE } from '../core/state.js';
+import { bossInProgress } from '../gameplay/bosses.js';
+import { installBossEffects } from './bossEffects.js';
 import { FIBS, FORTUNES } from '../gameplay/fortunes.js';
 import { UPGRADES } from '../gameplay/upgrades.js';
 import { TRAY } from '../gameplay/teaTray.js';
@@ -957,6 +959,7 @@ export function createEffects({ random = Math.random } = {}) {
     },
   };
 
+  installBossEffects(handlers, { fx, say, hush, burst, pulseLanes, popup, explainOnce, clearScene, steamCloud, spoonBurst, rnd, pick });
   return {
     fx,
     /** Make The Leaves Lie misbehave now (a random prank, or a named one). */
@@ -1004,7 +1007,7 @@ export function createEffects({ random = Math.random } = {}) {
         fx.spoonScale = 1;
       }
       const grind = grindInProgress(state);
-      const boss = grind ?? managerInProgress(state);
+      const boss = grind ?? managerInProgress(state) ?? bossInProgress(state);
       const fighting = boss?.stage === 'fight' && state.phase !== PHASE.PAUSED;
       const toasting = (havocInProgress(state)?.stage === 'play' && state.phase !== PHASE.PAUSED) || fighting;
       if ((playing || toasting) && state.goldenSpoon > 0 && random() < dt * 18) {

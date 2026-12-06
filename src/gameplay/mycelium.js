@@ -26,6 +26,11 @@
 import { CONFIG } from '../config.js';
 import { PHASE } from '../core/state.js';
 import { LANES, LANE_STEP, angleDifference, laneAngle, laneOf, wrapLane } from './arena.js';
+import { victoryCash } from './bosses.js';
+import {
+  agendaSession, circularLanes, clearManagerPlus, collapseDepartment, meetingCalled, memoHurry,
+  officeLanes, openOffice, plusShot, sproutLane, updateManagerPlus,
+} from './managerPlus.js';
 import { spoonLane } from './player.js';
 import { restoreLife } from './porcelain.js';
 import { isNearCloud, milkCapacity, spendDart, sugarCapacity } from './weapons.js';
@@ -95,13 +100,14 @@ export function twistsFor(appearance) {
 
 // ── State ────────────────────────────────────────────────────────────────
 
-/** A fresh encounter. `milestone` if beating it opens the next chapter; `appearance` picks its twists. */
-export function createManager({ milestone = false, appearance = 1 } = {}) {
+/** A fresh encounter. `milestone` if beating it opens the next chapter; `rung` and `twists` pick its ladder tier. */
+export function createManager({ milestone = false, appearance = 1, rung = null, twists = null } = {}) {
   const start = milestone ? M.lesson : M.rematch;
   return {
     milestone,
     appearance,
-    twists: twistsFor(appearance),
+    twists: twists ? [...twists] : twistsFor(appearance),
+    plus: rung !== null ? { rung } : null,
     stage: 'intro', // intro → fight → outro
     time: 0, // seconds in the current stage
     left: G.duration, // seconds of fighting left
@@ -149,7 +155,7 @@ function say({ state, emit }, line) {
 
 /** Lanes the Manager has claimed right now: a root past the meeting line, or a sticky note. */
 export function claimedLanes(m) {
-  const lanes = new Set(m.notes);
+  const lanes = new Set([...m.notes, ...officeLanes(m)]);
   for (const r of m.roots) if (r.tip >= MEETING_LINE) lanes.add(r.lane);
   return [...lanes].sort((a, b) => a - b);
 }
@@ -194,7 +200,7 @@ function sproutRoots({ state, rng, emit }) {
   const free = [];
   for (let lane = 0; lane < LANES; lane++) if (!rootIn(m, lane)) free.push(lane);
   if (!free.length || m.roots.length >= M.maxRoots) return;
-  const lane = free[rng.int(free.length)];
+  const lane = sproutLane({ state, rng }, free) ?? free[rng.int(free.length)];
   const lanes = [lane];
   // The Reorg: roots come in adjacent pairs.
   if (has(m, 'reorg') && m.roots.length + 2 <= M.maxRoots && !rootIn(m, wrapLane(lane + 1))) lanes.push(wrapLane(lane + 1));
@@ -245,8 +251,8 @@ function releaseMemos(sim) {
   const rooted = around.filter((lane) => rootIn(m, lane)?.stage === 'grow');
   const pool = rooted.length && rng.next() < M.memoAlongRoots ? rooted : around;
   const lane = pool[rng.int(pool.length)];
-  const lanes = has(m, 'reorg') ? [lane, wrapLane(lane + 1)] : [lane]; // cc'd
-  const speed = by(M.memoSpeed, fury(m));
+  const lanes = circularLanes(sim, lane) ?? (has(m, 'reorg') ? [lane, wrapLane(lane + 1)] : [lane]); // cc'd
+  const speed = by(M.memoSpeed, fury(m)) * memoHurry(m);
   const sent = lanes.filter((l) => addMemo(m, l, speed));
   if (!sent.length) return;
   emit('memo', { lanes: sent });
@@ -262,7 +268,7 @@ function updateMemos(sim, dt) {
     memo.radius += memo.speed * slow * dt;
     if (memo.radius < FILED_AT) continue;
     m.memos.splice(i, 1);
-    if (!m.notes.includes(memo.lane)) m.notes.push(memo.lane);
+    if (!openOffice(sim, memo) && !m.notes.includes(memo.lane)) m.notes.push(memo.lane);
     m.tally.notes++;
     emit('memoFiled', { lane: memo.lane });
   }
@@ -310,6 +316,7 @@ function cutRoot(sim, root, shot, allowSynergy = true) {
   if (!cleared) return false;
   m.roots.splice(m.roots.indexOf(root), 1);
   m.tally.roots++;
+  collapseDepartment(sim, root);
   state.score += M.rootPoints;
   say(sim, 'whoApproved');
   // Synergy: the Manager makes the most of it (capped when a 7-lane sugar burst clears many roots at once).
@@ -332,6 +339,7 @@ function resolveShots(sim) {
   const m = state.manager;
   for (let i = state.shots.length - 1; i >= 0; i--) {
     const shot = state.shots[i];
+    if (plusShot(sim, shot, i)) continue;
     const root = rootIn(m, laneOf(shot.angle));
     const memo = m.memos.find((target) => strikes(target, shot));
     let hit = true;
@@ -370,6 +378,7 @@ function updateMeeting(sim, dt) {
     m.meetings++;
     const lanes = inviteList(claimedLanes(m), spoonLane(state));
     callMeeting(sim, 1, lanes, Math.max(M.minWarn, by(M.warn, fury(m))));
+    meetingCalled(sim, lanes);
     if (m.meetings === 1) say(sim, 'circleBack');
     return;
   }
@@ -395,6 +404,7 @@ function updateMeeting(sim, dt) {
     if (m.stage !== 'fight') return;
     if (a.wave === 1) {
       m.notes = []; // the notes were discussed
+      if (agendaSession(sim, callMeeting)) return;
       if (has(m, 'backToBack')) {
         // Back-to-Back Meetings: straight into another, around wherever the spoon is hiding.
         const spoon = spoonLane(state);
@@ -429,7 +439,7 @@ function damage(sim, amount, puff) {
   const m = state.manager;
   m.health = Math.max(0, m.health - amount);
   m.flinch = 0.35;
-  emit('managerHit', { angle: puff.angle, health: m.health, damage: amount });
+  emit('managerHit', { angle: puff.angle, health: m.health, damage: amount, ...(puff.counter && { counter: true }) });
   const rage = fury(m) >= 0.8 ? 2 : fury(m) >= 0.5 ? 1 : 0;
   if (rage > m.rage && m.health > 0) {
     m.rage = rage;
@@ -449,6 +459,8 @@ export function updateManager(sim, dt) {
   resolveShots(sim);
   updatePuffs(sim, dt);
   if (m.stage !== 'fight') return;
+  updateManagerPlus(sim, dt, damage, callMeeting);
+  if (m.stage !== 'fight') return;
   updateMeeting(sim, dt);
   if (m.stage !== 'fight') return;
   m.left = Math.max(0, m.left - dt);
@@ -461,21 +473,24 @@ export function updateManager(sim, dt) {
 function finish(sim, result, reason = null) {
   const { state, emit } = sim;
   const m = state.manager;
+  if (m.stage === 'outro') return;
   m.stage = 'outro';
   m.time = 0;
   m.result = result;
   m.meeting = null;
   m.memos = [];
   m.puffs = [];
+  clearManagerPlus(m);
   state.shots = [];
   state.volleys = {};
   const summary = {
     result, reason, perfect: false, cup: false, bonus: 0, cash: 0, sugar: 0, milk: 0, scalds: m.scalds,
     memos: m.tally.memos, roots: m.tally.roots, time: m.clock,
+    ...(m.plus?.tally && { plus: { ...m.plus.tally } }),
   };
   if (result === 'victory') {
     summary.bonus = G.points;
-    summary.cash = m.milestone ? CONFIG.teaCash.milestone : CONFIG.teaCash.rematch;
+    summary.cash = victoryCash({ debut: m.milestone, rung: m.plus?.rung ?? (m.milestone ? 1 : 2) });
     state.teaCash += summary.cash;
     const beforeSugar = state.sugarLeft;
     const beforeMilk = state.milkLeft;

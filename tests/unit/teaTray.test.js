@@ -9,7 +9,7 @@ import { UPGRADES, createSpoon, strainerCapacity } from '../../src/gameplay/upgr
 import { offerCards } from '../../src/ui/hud.js';
 import { answerShortage, completeRound, finishGrind, playingGame, playTo } from './helpers.js';
 import legacy025 from '../fixtures/pot-0.25.0.json';
-import { V5_KEYS, omit, retiredStreams } from '../support/legacyPlay.js';
+import { V5_KEYS, V8_KEYS, omit, retiredStreams } from '../support/legacyPlay.js';
 
 const FULL = Object.freeze(Object.fromEntries(Object.entries(UPGRADES).map(([id, u]) => [id, u.max])));
 const reading = (round, extra = {}) => ({ round, nextFortune: 'star', grindDue: false, ...extra });
@@ -196,13 +196,14 @@ describe('saving a reading with the Tea Tray on offer', () => {
     const saved = game.exportCheckpoint();
     expect(saved.state.tray).toBeNull();
     const legacy = legacy025.checkpoints.dailyPour;
-    const state = omit({ ...legacy.state, ...saved.state, arcadeDue: null }, ['tray', ...V5_KEYS]);
-    const random = omit({ ...legacy.random, ...saved.random }, ['manager']);
+    const state = omit({ ...legacy.state, ...saved.state, arcadeDue: null }, ['tray', ...V5_KEYS, ...V8_KEYS]);
+    const random = omit({ ...legacy.random, ...saved.random }, ['manager', 'bosses']);
     const stream = saved.random.manager;
+    const bossStream = saved.random.bosses;
     const v3 = { ...saved, schemaVersion: 3, state, random };
     const migrated = migrateCheckpoint(v3);
     expect(migrated.state).toEqual(saved.state);
-    expect(migrated.random).toEqual({ ...omit(random, retiredStreams), manager: stream });
+    expect(migrated.random).toEqual({ ...omit(random, retiredStreams), manager: stream, bosses: bossStream });
     expect(migrateCheckpoint({ ...v3, state: { ...state, tray: null } })).toBeNull(); // schema 3 never had it
   });
 });

@@ -62,7 +62,7 @@ export async function openGame(page, query = '', { onboarding = false } = {}) {
 export const gameState = (page) => page.evaluate(() => {
   const s = window.__TEACUP__.game.state;
   return {
-    phase: s.phase, round: s.round, score: s.score, lives: s.lives, kills: s.kills, angle: s.angle,
+    phase: s.phase, round: s.round, score: s.score, lives: s.lives, teaCash: s.teaCash, kills: s.kills, angle: s.angle,
     shots: s.shots.length, milkLeft: s.milkLeft, sugarLeft: s.sugarLeft, fortune: s.fortune, nextFortune: s.nextFortune,
   };
 });

@@ -20,6 +20,9 @@
 //   with autoSteam enabled migrate to 'chill' so Auto Steam stays active; all
 //   others migrate to 'arcade'.
 // Schema 7 (0.26.0): drops retired job phases, schedules and RNG streams.
+// Schema 8 (0.28.0): adds the four-boss M4 scheduler and Hybrid Ladder state
+//   (state.bossBook, state.bossDue, always-null state.boss) and the dedicated
+//   random.bosses stream.
 import { CONFIG } from '../config.js';
 import { recordEligible } from './recordEligibility.js';
 import { createRandom, toSeed } from './random.js';
@@ -34,13 +37,15 @@ import { MAX_HEAT, endsDay } from '../gameplay/days.js';
 import { FRACTURE_KINDS, cracksFor, porcelainForLives } from '../gameplay/porcelain.js';
 import { GOLDEN_LEAF_SALT } from '../gameplay/goldenLeaf.js';
 import { MANAGER_SALT } from '../gameplay/mycelium.js';
+import { BOSS_SALT, ROSTER, isNewBoss, rungNow, seedBossBook } from '../gameplay/bosses.js';
 
-export const POT_SCHEMA_VERSION = 7;
+export const POT_SCHEMA_VERSION = 8;
 const V1_STREAMS = Object.freeze(['normal', 'chocolate', 'boss', 'tea',
   'teaRun', 'dailyPour', 'biscuitBreakout', 'crossingStreet']);
 const V2_STREAMS = Object.freeze([...V1_STREAMS, 'goldenLeaf']);
 const V6_STREAMS = Object.freeze([...V2_STREAMS, 'manager']);
-export const RANDOM_STREAMS = Object.freeze(['normal', 'chocolate', 'boss', 'tea', 'goldenLeaf', 'manager']);
+const V7_STREAMS = Object.freeze(['normal', 'chocolate', 'boss', 'tea', 'goldenLeaf', 'manager']);
+export const RANDOM_STREAMS = Object.freeze([...V7_STREAMS, 'bosses']);
 const RETIRED_MISSIONS = ['run', 'interlude', 'dailyPour', 'biscuitBreakout', 'crossingStreet'];
 const RETIRED_STATE = [...RETIRED_MISSIONS, 'aerialDiscoveries', 'arcade', 'arcadeDue'];
 const RETIRED_OFFERS = ['dailyPour', 'biscuitBreakout', 'crossingStreet'];
@@ -52,7 +57,8 @@ const V4_STATE = Object.freeze(['tray']);
 const V5_STATE = Object.freeze(['managerAfter', 'lastManager', 'managerVisits', 'managerDue', 'manager',
   'mushroomCups', 'strangeFirst', 'rush']);
 const V6_STATE = Object.freeze(['mode']);
-const LATER_STATE = Object.freeze([...V2_STATE, ...V3_STATE, ...V4_STATE, ...V5_STATE, ...V6_STATE]);
+const V8_STATE = Object.freeze(['bossBook', 'bossDue', 'boss']);
+const LATER_STATE = Object.freeze([...V2_STATE, ...V3_STATE, ...V4_STATE, ...V5_STATE, ...V6_STATE, ...V8_STATE]);
 const without = (later) => [...Object.keys(createInitialState()), ...RETIRED_STATE].filter((key) => !later.includes(key));
 const own = (o, k) => Object.hasOwn(o, k);
 const object = (o) => o !== null && typeof o === 'object' && !Array.isArray(o)
@@ -97,7 +103,7 @@ function fromVersion1(data) {
 function fromVersion2(data) {
   if (!keys(data, ['schemaVersion', 'state', 'random', 'pinnedTea']) || !keys(data.random, V2_STREAMS)) return null;
   const template = createInitialState();
-  const stateKeys = without([...V3_STATE, ...V4_STATE, ...V5_STATE, ...V6_STATE]);
+  const stateKeys = without([...V3_STATE, ...V4_STATE, ...V5_STATE, ...V6_STATE, ...V8_STATE]);
   const modifierKeys = Object.keys(template.modifiers).filter((key) => !V3_MODIFIERS.includes(key));
   if (!keys(data.state, stateKeys) || !keys(data.state.modifiers, modifierKeys)) return null;
   const state = structuredClone(data.state);
@@ -117,7 +123,7 @@ function fromVersion2(data) {
  */
 function fromVersion3(data) {
   if (!keys(data, ['schemaVersion', 'state', 'random', 'pinnedTea'])) return null;
-  if (!keys(data.state, without([...V4_STATE, ...V5_STATE, ...V6_STATE]))) return null;
+  if (!keys(data.state, without([...V4_STATE, ...V5_STATE, ...V6_STATE, ...V8_STATE]))) return null;
   return {
     schemaVersion: 4,
     state: { ...structuredClone(data.state), tray: null },
@@ -137,7 +143,7 @@ function fromVersion3(data) {
  */
 function fromVersion4(data) {
   if (!keys(data, ['schemaVersion', 'state', 'random', 'pinnedTea']) || !keys(data.random, V2_STREAMS)) return null;
-  if (!keys(data.state, without([...V5_STATE, ...V6_STATE])) || !integer(data.random.normal?.seed, 0, 0xffffffff)) return null;
+  if (!keys(data.state, without([...V5_STATE, ...V6_STATE, ...V8_STATE])) || !integer(data.random.normal?.seed, 0, 0xffffffff)) return null;
   const s = data.state;
   const chapter2 = s.progress?.chapter === 2 && integer(s.progress.starts?.[1], 1);
   return {
@@ -167,7 +173,7 @@ function fromVersion4(data) {
  */
 function fromVersion5(data) {
   if (!keys(data, ['schemaVersion', 'state', 'random', 'pinnedTea']) || !keys(data.random, V6_STREAMS)) return null;
-  if (!keys(data.state, without(V6_STATE))) return null;
+  if (!keys(data.state, without([...V6_STATE, ...V8_STATE]))) return null;
   const s = structuredClone(data.state);
   const mode = s.autoSteam ? 'chill' : 'arcade';
   return {
@@ -181,7 +187,7 @@ function fromVersion5(data) {
 function fromVersion6(data) {
   if (!keys(data, ['schemaVersion', 'state', 'random', 'pinnedTea']) || !keys(data.random, V6_STREAMS)) return null;
   const s = data.state;
-  if (!keys(s, without([])) || s.phase !== PHASE.READING || RETIRED_MISSIONS.some((key) => s[key] !== null)) return null;
+  if (!keys(s, without(V8_STATE)) || s.phase !== PHASE.READING || RETIRED_MISSIONS.some((key) => s[key] !== null)) return null;
   if (!keys(s.arcade, ['after', 'offeredAt']) || !keys(s.arcade.after, RETIRED_OFFERS)
     || !Object.values(s.arcade.after).every((r) => integer(r, 1))
     || !(s.arcade.offeredAt === null || integer(s.arcade.offeredAt, 1, s.round))
@@ -191,10 +197,44 @@ function fromVersion6(data) {
   const state = structuredClone(s);
   for (const key of RETIRED_STATE) delete state[key];
   if (RETIRED_PHASES.includes(state.pausedFrom)) state.pausedFrom = PHASE.PLAYING;
+  return {
+    schemaVersion: 7,
+    state,
+    random: Object.fromEntries(V7_STREAMS.map((id) => [id, structuredClone(data.random[id])])),
+    pinnedTea: data.pinnedTea,
+  };
+}
+
+/**
+ * Schema 7 to 8 (0.28.0). Preserves 100% of v0.27.1 player state and all six
+ * existing random streams; initializes state.bossBook deterministically from
+ * completed milestones and Manager visits, maps any pending rematch to
+ * state.bossDue, leaves state.boss null, and derives random.bosses from the
+ * pot's seed.
+ * @returns {object|null} a valid schema 8 checkpoint, or null if `data` is not a sound schema 7 save
+ */
+function fromVersion7(data) {
+  if (!keys(data, ['schemaVersion', 'state', 'random', 'pinnedTea']) || !keys(data.random, V7_STREAMS)) return null;
+  const v7Keys = Object.keys(createInitialState()).filter((key) => !V8_STATE.includes(key));
+  const s = data.state;
+  if (!keys(s, v7Keys) || !integer(data.random.normal?.seed, 0, 0xffffffff)) return null;
+  const bossBook = seedBossBook(s);
+  const rematch = legacyRematch(s);
+  const bossDue = rematch
+    ? { boss: rematch, rung: rungNow({ ...s, bossBook }, rematch), debut: false }
+    : null;
   const migrated = {
     schemaVersion: POT_SCHEMA_VERSION,
-    state,
-    random: Object.fromEntries(RANDOM_STREAMS.map((id) => [id, structuredClone(data.random[id])])),
+    state: {
+      ...structuredClone(s),
+      bossBook,
+      bossDue,
+      boss: null,
+    },
+    random: {
+      ...structuredClone(data.random),
+      bosses: createRandom(toSeed(data.random.normal.seed) ^ BOSS_SALT).exportState(),
+    },
     pinnedTea: data.pinnedTea,
   };
   return validateCheckpoint(migrated) ? migrated : null;
@@ -209,7 +249,7 @@ export function migrateCheckpoint(data) {
   try {
     if (data?.schemaVersion === POT_SCHEMA_VERSION) return validateCheckpoint(data) ? data : null;
     // Each step checks the layout it reads; only the last validates everything.
-    const steps = [fromVersion1, fromVersion2, fromVersion3, fromVersion4, fromVersion5, fromVersion6];
+    const steps = [fromVersion1, fromVersion2, fromVersion3, fromVersion4, fromVersion5, fromVersion6, fromVersion7];
     if (!Number.isSafeInteger(data?.schemaVersion) || data.schemaVersion < 1 || data.schemaVersion >= POT_SCHEMA_VERSION) return null;
     let at = data;
     for (let v = data.schemaVersion; v < POT_SCHEMA_VERSION && at; v++) at = steps[v - 1](at);
@@ -234,6 +274,37 @@ function validPorcelain(p, lives) {
   return p.fractures.filter((f) => f.kind === 'crack').length === cracksFor(lives);
 }
 
+/** Per-pot boss ledger: exact roster keys, bounded counts, and last cups <= round. */
+function validBossBook(book, round) {
+  if (!keys(book, [...ROSTER, 'lastBoss']) || !integer(book.lastBoss, 0, round)) return false;
+  for (const id of ROSTER) {
+    const e = book[id];
+    if (!keys(e, ['wins', 'escapes', 'appearances', 'last'])
+      || !['wins', 'escapes', 'appearances', 'last'].every((k) => integer(e[k]))
+      || e.wins + e.escapes > e.appearances || e.last > round) return false;
+  }
+  return true;
+}
+
+function legacyRematch(s) {
+  if (s.grindDue && s.grindAfter === null) return 'grind';
+  if (s.managerDue && s.managerAfter === null && s.progress?.chapter >= 3) return 'manager';
+  return null;
+}
+
+/** Pending scheduled encounter with a rung and reward consistent with its ledger. */
+function validBossDue(due, s) {
+  const rematch = legacyRematch(s);
+  if (due === null) return rematch === null;
+  if (!keys(due, ['boss', 'rung', 'debut']) || !ROSTER.includes(due.boss) || s.havocDue) return false;
+  const { boss, rung, debut } = due;
+  if (rung !== rungNow(s, boss)) return false;
+  if (isNewBoss(boss)) {
+    return !s.grindDue && !s.managerDue && debut === (s.bossBook[boss].wins === 0);
+  }
+  return boss === rematch && debut === false;
+}
+
 /** Strictly the current schema. Older saves go through migrateCheckpoint() first. */
 export function validateCheckpoint(data) {
   try {
@@ -249,7 +320,7 @@ export function validateCheckpoint(data) {
     // Check every scalar rather than accepting unexamined nested data. Empty
     // fields at this stable boundary must stay empty, never active missions.
     const nested = ['progress', 'spoon', 'offer', 'modifiers', 'teaServed', 'secrets', 'discovered',
-      'stir', 'volleys', 'residue', 'roundStats', 'porcelain'];
+      'stir', 'volleys', 'residue', 'roundStats', 'porcelain', 'bossBook', 'bossDue'];
     for (const [key, value] of Object.entries(template)) {
       if (nested.includes(key) || ['fortune', 'nextFortune', 'havocAfter', 'grindAfter', 'shortageAfter',
         'managerAfter'].includes(key)) continue;
@@ -298,6 +369,7 @@ export function validateCheckpoint(data) {
     if (!keys(s.roundStats, Object.keys(template.roundStats)) || !Object.entries(s.roundStats).every(([k, v]) =>
       k === 'motionTime' ? finite(v) && v >= 0 : integer(v))) return false;
     if (!validPorcelain(s.porcelain, s.lives)) return false;
+    if (!validBossBook(s.bossBook, s.round) || !validBossDue(s.bossDue, s)) return false;
     return true;
   } catch {
     return false;

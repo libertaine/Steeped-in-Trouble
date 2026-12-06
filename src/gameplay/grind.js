@@ -15,7 +15,11 @@
 import { CONFIG } from '../config.js';
 import { PHASE } from '../core/state.js';
 import { LANES, LANE_STEP, TAU, angleDifference, laneAngle, wrapLane } from './arena.js';
+import { victoryCash } from './bosses.js';
 import { advanceEnemy, washBack } from './enemies.js';
+import {
+  armBarrage, bounceBean, clankBack, decoyStruck, dressBeans, forcedAttack, returnBean, updateGrindPlus, valveHeld,
+} from './grindPlus.js';
 import { spoonLane } from './player.js';
 import { restoreLife } from './porcelain.js';
 import { findStrikingShot, milkCapacity, spendDart, sugarCapacity } from './weapons.js';
@@ -56,10 +60,11 @@ export function grindDue(state, rng) {
 
 // ── State ────────────────────────────────────────────────────────────────
 
-/** A fresh encounter; `milestone` if beating it opens the next chapter. It is the same fight either way. */
-export function createGrind({ milestone = false } = {}) {
+/** A fresh encounter; `milestone` if beating it opens the next chapter. */
+export function createGrind({ milestone = false, rung = milestone ? 1 : 2, twists = [] } = {}) {
   return {
     milestone,
+    plus: { rung, twists: [...twists] },
     stage: 'intro', // intro → fight → outro
     time: 0, // seconds in the current stage
     left: G.duration, // seconds of fighting left
@@ -116,6 +121,7 @@ function turnValve({ state, rng, emit }) {
 }
 
 function updateValve(sim, dt) {
+  if (valveHeld(sim)) return;
   const v = sim.state.grind.valve;
   v.time += dt;
   if (v.time < v.length) return;
@@ -192,12 +198,13 @@ function startAttack(sim) {
   const g = state.grind;
   const f = fury(g);
   // Mostly alternating, so both attacks keep turning up; it always opens with beans.
-  const kind = g.lastAttack === null ? 'barrage'
-    : rng.next() < 0.75 ? (g.lastAttack === 'barrage' ? 'pressure' : 'barrage') : g.lastAttack;
+  const kind = forcedAttack(sim) ?? (g.lastAttack === null ? 'barrage'
+    : rng.next() < 0.75 ? (g.lastAttack === 'barrage' ? 'pressure' : 'barrage') : g.lastAttack);
   g.lastAttack = kind;
   if (kind === 'barrage') {
     g.attack = planBarrage(rng, f, spoonLane(state), g.lastPattern);
     g.lastPattern = g.attack.pattern;
+    armBarrage(sim, g.attack);
     emit('barrage', { pattern: g.attack.pattern });
   } else {
     g.attack = { kind: 'pressure', stage: 'build', time: 0, length: G.pressureBuild, lanes: [], pattern: null, milked: false, reach: 0 };
@@ -222,6 +229,7 @@ function launchBeans({ state, rng, emit }, lanes, speed = 1) {
     });
     launched.push(lane);
   }
+  dressBeans({ state, rng, emit }, g.beans.slice(g.beans.length - launched.length));
   if (launched.length) emit('beans', { lanes: launched });
 }
 
@@ -314,9 +322,12 @@ function damage(sim, amount, shot) {
   const g = state.grind;
   g.health = Math.max(0, g.health - amount);
   g.flinch = 0.3;
-  g.tally.valveHits++;
+  if (!shot.counter) g.tally.valveHits++;
   state.score += G.hitPoints;
-  emit('grindHit', { angle: shot.angle, health: g.health, damage: amount, sugar: shot.sugar, hits: g.tally.valveHits });
+  emit('grindHit', {
+    angle: shot.angle, health: g.health, damage: amount, sugar: shot.sugar, hits: g.tally.valveHits,
+    ...(shot.counter && { counter: true }),
+  });
   const rage = fury(g) >= 0.8 ? 2 : fury(g) >= 0.5 ? 1 : 0;
   if (rage > g.rage && g.health > 0) {
     g.rage = rage;
@@ -336,6 +347,10 @@ function updateBeans(sim, dt) {
     if (struck >= 0) {
       // Steam cracks a bean and is spent; sugar crunches straight through.
       const shot = state.shots[struck];
+      if (returnBean(sim, bean, shot, struck)) {
+        g.beans.splice(i, 1);
+        continue;
+      }
       if (!shot.sugar) spendDart(state, state.shots.splice(struck, 1)[0], true);
       g.beans.splice(i, 1);
       g.tally.beans++;
@@ -344,6 +359,7 @@ function updateBeans(sim, dt) {
       continue;
     }
     if (bean.radius < RIM - 8) continue;
+    if (bounceBean(sim, bean)) continue;
     g.beans.splice(i, 1);
     if (nearSpoon(state, bean.angle) && scald(sim, bean.angle, 'bean')) {
       if (g.stage !== 'fight') return;
@@ -362,11 +378,13 @@ function strikeMachine(sim) {
     if (shot.radius > G.bodyRadius) continue;
     state.shots.splice(i, 1);
     spendDart(state, shot, true);
+    if (decoyStruck(sim, shot)) continue;
     if (valveExposed(g, shot.angle)) {
       damage(sim, shot.sugar ? G.sugarDamage : G.steamDamage, shot);
       if (g.stage !== 'fight') return;
     } else {
       emit('clank', { angle: shot.angle, sugar: shot.sugar });
+      clankBack(sim, shot);
     }
   }
 }
@@ -384,6 +402,8 @@ export function updateGrind(sim, dt) {
   if (g.stage !== 'fight') return;
   strikeMachine(sim);
   if (g.stage !== 'fight') return;
+  updateGrindPlus(sim, dt, damage, scald);
+  if (g.stage !== 'fight') return;
   g.left = Math.max(0, g.left - dt);
   if (g.left === 0) finish(sim, 'escaped', 'time');
 }
@@ -399,21 +419,24 @@ export function updateGrind(sim, dt) {
 function finish(sim, result, reason = null) {
   const { state, emit } = sim;
   const g = state.grind;
+  if (g.stage === 'outro') return;
   g.stage = 'outro';
   g.time = 0;
   g.result = result;
   g.attack = null;
   const beans = g.beans.map((b) => ({ angle: b.angle, radius: b.radius }));
   g.beans = [];
+  if (g.plus?.returns) g.plus.returns = [];
   state.shots = [];
   state.volleys = {};
   const summary = {
     result, reason, perfect: false, cup: false, bonus: 0, cash: 0, sugar: 0, milk: 0, scalds: g.scalds,
     valveHits: g.tally.valveHits, beans: g.tally.beans, time: g.clock,
+    ...(g.plus?.tally && { plus: { ...g.plus.tally } }),
   };
   if (result === 'victory') {
     summary.bonus = G.points;
-    summary.cash = g.milestone ? CONFIG.teaCash.milestone : CONFIG.teaCash.rematch;
+    summary.cash = victoryCash({ debut: g.milestone, rung: g.plus?.rung ?? (g.milestone ? 1 : 2) });
     state.teaCash += summary.cash;
     const beforeSugar = state.sugarLeft;
     const beforeMilk = state.milkLeft;

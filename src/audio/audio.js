@@ -13,6 +13,7 @@
 // Any audio failure is ignored so it can never interrupt play.
 
 import { CONFIG } from '../config.js';
+import { createBossVoice } from './bosses.js';
 import { createPrecisionVoice } from './precision.js';
 import { FORTUNES } from '../gameplay/fortunes.js';
 import { createMusic } from './music.js';
@@ -228,8 +229,9 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
   }
 
   const precision = createPrecisionVoice(audioContext, out);
+  const bossVoice = createBossVoice();
   const doc = win?.document;
-  const onVisibility = () => { if (doc.visibilityState === 'hidden') precision.cancel(); };
+  const onVisibility = () => { if (doc.visibilityState === 'hidden') { precision.cancel(); bossVoice.cancel(); } };
   doc?.addEventListener('visibilitychange', onVisibility);
 
   function apply() {
@@ -342,7 +344,10 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
      */
     setEnabled(on) {
       enabled = !!on;
-      if (!enabled) precision.cancel();
+      if (!enabled) {
+        precision.cancel();
+        bossVoice.cancel();
+      }
       if (enabled) {
         unlocked = true;
         wake();
@@ -381,6 +386,7 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
           precision.cancel();
         }
         music.update(audioContext(), state, dt, strange, master);
+        bossVoice.update(dt);
       } catch {
         // Audio is optional.
       }
@@ -388,6 +394,7 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
     /** Play the sound for a simulation event, if it has one, and let the band react. */
     handle(event) {
       music.handle(event);
+      if (bossVoice.handle(event, { beep, swell, enabled })) return;
       try {
         if (doc?.visibilityState !== 'hidden') precision.handle(event);
       } catch {
@@ -432,6 +439,7 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
     dispose() {
       doc?.removeEventListener('visibilitychange', onVisibility);
       precision.cancel();
+      bossVoice.cancel();
     },
   };
 }

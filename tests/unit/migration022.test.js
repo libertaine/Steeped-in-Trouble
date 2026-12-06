@@ -9,7 +9,7 @@ import { createGame } from '../../src/core/game.js';
 import { createSessions } from '../../src/core/sessions.js';
 import { milkCapacity, passiveMilkGain, sugarCapacity } from '../../src/gameplay/weapons.js';
 import { POT_KEY, createLocalProgress } from '../../src/storage/localProgress.js';
-import { continueFrom, leave, killLast, omit, retiredState, retiredStreams, tabletopReading } from '../support/legacyPlay.js';
+import { V8_KEYS, continueFrom, historicalReadings, leave, killLast, omit, retiredState, retiredStreams } from '../support/legacyPlay.js';
 
 const POTS = [
   ['earlyAuto', 'chill', true], ['earlyManual', 'arcade', false],
@@ -56,8 +56,11 @@ describe('authentic v0.22.0 (schema 5) saved pots', () => {
         expect(migrated.state.mode).toBe(mode);
         expect(migrated.state.autoSteam).toBe(autoSteam);
         // Score, round, Heat, chapters, upgrades, cash, cup damage, inventory, the pending reading: all as saved.
-        expect(omit(migrated.state, ['mode'])).toEqual(omit(saved.state, retiredState));
-        expect(migrated.random).toEqual(omit(saved.random, retiredStreams));
+        expect(omit(migrated.state, ['mode', ...V8_KEYS])).toEqual(omit(saved.state, retiredState));
+        expect(omit(migrated.random, ['bosses'])).toEqual(omit(saved.random, retiredStreams));
+        expect(migrated.state.boss).toBeNull();
+        expect(migrated.state.bossBook.kettle.appearances).toBe(0);
+        expect(migrated.state.bossBook.magician.appearances).toBe(0);
         expect(migrated.pinnedTea).toEqual(saved.pinnedTea);
       });
 
@@ -75,9 +78,10 @@ describe('authentic v0.22.0 (schema 5) saved pots', () => {
         expect(s.sugarLeft).toBeLessThan(carried.sugar);
       });
 
-      it('continues cup by cup exactly as 0.22.0 itself went on to brew', () => {
+      it('preserves the 0.22.0 ordinary cup continuation and chapter milestones', () => {
         const { game, readings } = continueFrom(createGame, saved, release.continuations[name].length);
-        expect(readings).toEqual(release.continuations[name].map(tabletopReading));
+        const [actual, expected] = historicalReadings(readings, release.continuations[name]);
+        expect(actual).toEqual(expected);
         expect(game.state.mode).toBe(mode);
       });
 

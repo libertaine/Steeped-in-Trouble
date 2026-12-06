@@ -195,7 +195,9 @@ describe('the two answers', () => {
   });
 
   it('keeps a restock for the next normal cup, even with a coffee boss in between', () => {
-    const game = atShortage(1); // round 9's reading also wants a rematch
+    const game = atShortage(1);
+    game.state.grindDue = true;
+    game.state.bossDue = { boss: 'grind', rung: 2, debut: false };
     const beforeSugar = game.state.sugarLeft;
     expect(game.state.grindDue).toBe(true);
     game.chooseErrand('buy');

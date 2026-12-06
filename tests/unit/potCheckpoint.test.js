@@ -3,7 +3,7 @@ import { createGame } from '../../src/core/game.js';
 import { createRandom } from '../../src/core/random.js';
 import { migrateCheckpoint, validateCheckpoint, RANDOM_STREAMS } from '../../src/core/checkpoint.js';
 import legacy025 from '../fixtures/pot-0.25.0.json';
-import { omit, retiredState, retiredStreams } from '../support/legacyPlay.js';
+import { V8_KEYS, omit, retiredState, retiredStreams } from '../support/legacyPlay.js';
 import { checkpointAfter, finishNormal, leaveReading } from '../support/checkpoints.js';
 
 describe('Mulberry32 cursor continuity', () => {
@@ -27,7 +27,7 @@ describe('Mulberry32 cursor continuity', () => {
 });
 
 describe('genuine normal-round checkpoints', () => {
-  it.each([1, 8, 9, 10, 11, 12, 19, 20, 27, 31])('restores the complete logical reading after round %s', (round) => {
+  it.each([1, 8, 9, 10, 11, 12, 19, 20, 27, 29, 31])('restores the complete logical reading after round %s', (round) => {
     const { game, checkpoint } = checkpointAfter(round, { day: round > 20 ? 'fresh' : 'keep' });
     const before = game.exportRandom();
     expect(Object.keys(checkpoint.random)).toEqual(RANDOM_STREAMS);
@@ -40,7 +40,12 @@ describe('genuine normal-round checkpoints', () => {
     if (round === 9) expect(checkpoint.state.shortageDue).toBe(true);
     if (round === 10) expect(checkpoint.state).toMatchObject({ dayPending: true, managerDue: true }); // Chapter 2's fifth cup
     if (round === 11) expect(checkpoint.state).toMatchObject({ tea: 'mushroom', teaAge: 1, mushroomCups: 1, progress: { chapter: 3 } });
-    if (round === 19) expect(checkpoint.state).toMatchObject({ managerDue: true });
+    if (round === 19) expect(checkpoint.state).toMatchObject({
+      bossDue: null, bossBook: { lastBoss: 15, kettle: { wins: 1, escapes: 0, appearances: 1, last: 15 } },
+    });
+    if (round === 29) expect(checkpoint.state).toMatchObject({
+      managerDue: true, bossDue: { boss: 'manager', rung: 2, debut: false },
+    });
     if (round >= 8) expect(Object.values(checkpoint.state.spoon).some((n) => n > 0)).toBe(true);
   });
   it.each([[1, 'fresh'], [1, 'keep'], [31, 'fresh'], [31, 'keep']])('matches uninterrupted choices and encounters from checkpoint %s through round 40: %s', (start, day) => {
@@ -76,8 +81,11 @@ describe('genuine normal-round checkpoints', () => {
     const original = structuredClone(saved);
     const migrated = migrateCheckpoint(original);
     expect(original).toEqual(saved);
-    expect(migrated.state).toEqual({ ...omit(saved.state, retiredState), pausedFrom: 'playing' });
-    expect(migrated.random).toEqual(omit(saved.random, retiredStreams));
+    expect(omit(migrated.state, V8_KEYS)).toEqual({ ...omit(saved.state, retiredState), pausedFrom: 'playing' });
+    expect(omit(migrated.random, ['bosses'])).toEqual(omit(saved.random, retiredStreams));
+    expect(migrated.state.boss).toBeNull();
+    expect(migrated.state.bossBook.kettle.appearances).toBe(0);
+    expect(migrated.state.bossBook.magician.appearances).toBe(0);
     const restored = createGame({ checkpoint: original });
     expect(restored.state).toEqual(migrated.state);
     leaveReading(restored);
