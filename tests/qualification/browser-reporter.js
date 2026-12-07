@@ -1,7 +1,7 @@
 // Update these counts when the production browser suite intentionally changes.
 const expectedTests = {
-  chromium: 297,
-  firefox: 297,
+  chromium: 303,
+  firefox: 303,
   'mobile-chromium': 192,
 };
 
