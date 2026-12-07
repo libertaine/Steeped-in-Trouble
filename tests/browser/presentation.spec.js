@@ -4,7 +4,7 @@
 import { expect, openGame, test } from './fixtures.js';
 import { mockController } from './controller.js';
 
-const MENU = 9, DOWN = 13;
+const A = 0, MENU = 9, DOWN = 13, RIGHT = 15;
 const DECK = { width: 1280, height: 800 };
 const KEY = 'steeped-in-trouble:r1a-layout';
 const phase = (page, value) => expect(page.locator('body')).toHaveAttribute('data-phase', value);
@@ -14,6 +14,15 @@ const glyph = (page, selector) => page.locator(selector).evaluate((el) => getCom
 const hudOrder = (page) => page.evaluate(() => [...document.querySelectorAll('.hud-top [id], .hud-top .resource-condition, .hud-top .resource-progress')]
   .map((el) => el.id || el.className));
 const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+async function focusWithPad(page, pad, selector) {
+  const target = page.locator(selector).first();
+  for (let i = 0; i < 30; i++) {
+    if (await target.evaluate((element) => document.activeElement === element)) return;
+    await pad.press(DOWN);
+  }
+  await expect(target).toBeFocused();
+}
 
 /** Finish the current cup with a real steam shot, as the regression suites do. */
 async function finishCup(page) {
@@ -133,5 +142,32 @@ test('B enlarges the cup at 1280x800 without the tray touching the header button
     const button = await page.locator(selector).boundingBox();
     expect(overlaps(tray, button), `${selector} is clear of the tray`).toBe(false);
   }
+  expect(problems).toEqual([]);
+});
+
+test('a controller alone reaches the treatment switch on the title and in Tea Break', async ({ page, problems }) => {
+  await page.setViewportSize(DECK);
+  const pad = await mockController(page);
+  await openGame(page, '&compare', { onboarding: true });
+  await focusWithPad(page, pad, '#titleLayoutBtn');
+  await pad.press(A);
+  await expect(page.locator('body')).toHaveAttribute('data-layout', 'b');
+  await expect(page.locator('#titleLayoutBtn')).toBeFocused();
+  await focusWithPad(page, pad, '#titleContinueBtn');
+  await pad.press(A);
+  await focusWithPad(page, pad, '#overlayPrimaryBtn');
+  await pad.press(A);
+  await phase(page, 'playing');
+  await pad.press(MENU);
+  await phase(page, 'paused');
+  await focusWithPad(page, pad, '#teaBreak details:nth-of-type(4) summary');
+  await pad.press(A);
+  await focusWithPad(page, pad, '#layoutSelect');
+  await pad.press(RIGHT);
+  await expect(page.locator('#layoutSelect')).toHaveValue('c');
+  await expect(page.locator('body')).toHaveAttribute('data-layout', 'c');
+  await pad.press(MENU);
+  await phase(page, 'playing');
+  await corners(page, 'on');
   expect(problems).toEqual([]);
 });

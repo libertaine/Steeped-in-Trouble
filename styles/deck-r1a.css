@@ -62,7 +62,7 @@ body[data-input-source="gamepad"] .touch-note { display: none; }
   body.game-ui:is([data-layout="b"], [data-layout="c"]) .resource-secondary { font-size: 13px; gap: 10px; }
   body.game-ui:is([data-layout="b"], [data-layout="c"]) .resource-secondary #hudStatus { font-size: 13px; }
   body.game-ui:is([data-layout="b"], [data-layout="c"]) .hud-mode { font-size: 13px; }
-  body.game-ui:is([data-layout="b"], [data-layout="c"]) .header-actions button { font-size: 13px; }
+  body.game-ui:is([data-layout="b"], [data-layout="c"]) .header-actions :is(button, #menuBtn) { font-size: 13px; } /* the id outranks the base #menuBtn rule */
   body.game-ui:is([data-layout="b"], [data-layout="c"]) #resourceScore { font-size: 15px; }
   body.game-ui:is([data-layout="b"], [data-layout="c"]) .resource-secondary #resourceGuidance { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* One fixed tray height for cups and bosses, so the cup never changes size mid-session. */

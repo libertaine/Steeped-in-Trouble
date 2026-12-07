@@ -6,8 +6,12 @@
 // redirects to it, so a typed http:// address still reaches a page where the
 // controller works.
 //
+// An optional --gallery directory (build-gallery.mjs) is served at
+// /r1a-gallery/: native-size A/B/C screenshots of scenes that take long to
+// reach in play, such as the later bosses.
+//
 // node lan-server.mjs --root <dist> --cert <cert.pem> --key <key.pem>
-//   [--host 0.0.0.0] [--https 4443] [--http 4080] [--log <requests.jsonl>]
+//   [--gallery <dir>] [--host 0.0.0.0] [--https 4443] [--http 4080] [--log <requests.jsonl>]
 
 import console from 'node:console';
 import process from 'node:process';
@@ -27,10 +31,12 @@ const httpsPort = Number(args.https ?? 4443);
 const httpPort = Number(args.http ?? 4080);
 const log = args.log ? resolve(args.log) : null;
 const BASE = '/Steeped-in-Trouble/';
+const GALLERY = '/r1a-gallery/';
+const MOUNTS = [[BASE, root], ...(args.gallery ? [[GALLERY, resolve(args.gallery)]] : [])];
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon',
-  '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.webp': 'image/webp', '.jpg': 'image/jpeg',
 };
 
 function record(entry) {
@@ -39,11 +45,13 @@ function record(entry) {
 }
 
 function resolveFile(pathname) {
-  if (!pathname.startsWith(BASE)) return null;
-  let relative = decodeURIComponent(pathname.slice(BASE.length));
+  const mount = MOUNTS.find(([prefix]) => pathname.startsWith(prefix));
+  if (!mount) return null;
+  const [prefix, dir] = mount;
+  let relative = decodeURIComponent(pathname.slice(prefix.length));
   if (relative === '' || relative.endsWith('/')) relative += 'index.html';
-  const file = normalize(join(root, relative));
-  if (file !== root && !file.startsWith(root + sep)) return null;
+  const file = normalize(join(dir, relative));
+  if (file !== dir && !file.startsWith(dir + sep)) return null;
   try {
     return statSync(file).isFile() ? file : null;
   } catch {
@@ -61,6 +69,10 @@ function serve(req, res) {
   }
   // The bare address opens the comparison build: ?compare shows the A/B/C
   // switch on the title and in Tea Break and remembers the last choice.
+  if (url.pathname === GALLERY.slice(0, -1)) {
+    res.writeHead(302, { Location: GALLERY, 'Cache-Control': 'no-store' }).end();
+    return;
+  }
   if (url.pathname === '/' || url.pathname === BASE.slice(0, -1)) {
     res.writeHead(302, { Location: `${BASE}${url.search || '?compare'}`, 'Cache-Control': 'no-store' }).end();
     record({ remote, path: url.pathname, status: 302, agent: req.headers['user-agent'] });
@@ -84,7 +96,9 @@ function serve(req, res) {
 }
 
 const secure = createHttps({ cert: readFileSync(args.cert), key: readFileSync(args.key) }, serve);
-secure.listen(httpsPort, host, () => console.log(`HTTPS  https://${host}:${httpsPort}${BASE}  (root ${root})`));
+secure.listen(httpsPort, host, () => {
+  for (const [prefix, dir] of MOUNTS) console.log(`HTTPS  https://${host}:${httpsPort}${prefix}  (root ${dir})`);
+});
 
 const plain = createHttp((req, res) => {
   const hostname = (req.headers.host ?? '').replace(/:\d+$/, '');
