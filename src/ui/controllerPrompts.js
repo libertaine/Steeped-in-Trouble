@@ -4,7 +4,7 @@ export function createControllerPrompts(doc, multishot) {
     node, original: [...node.childNodes], label: labels[index],
   }));
   const controls = [
-    ...tokens('.overlay-controls-table td', ['Left stick / D-pad', 'R2', 'L2', multishot, 'Menu / View']),
+    ...tokens('.overlay-controls-table td', ['Left stick / D-pad', ['R2', 'hold or tap'], 'L2', multishot, 'Menu · View']),
     ...tokens('.keyrow > span:last-child', ['Left stick / D-pad', 'R2', 'L2', multishot,
       'D-pad · A to buy', 'Menu / A', 'View', 'D-pad · A to pick']),
     ...tokens(':is([data-day], [data-errand], [data-choice], [data-supply]) kbd', []),
@@ -23,9 +23,11 @@ export function createControllerPrompts(doc, multishot) {
           if (!active) node.replaceChildren(...original);
           else if (node.matches('kbd')) node.textContent = 'A';
           else if (label) {
+            const [name, note] = [label].flat();
             const key = doc.createElement('kbd');
-            key.textContent = label;
-            node.replaceChildren(key);
+            key.textContent = name;
+            const hint = note && Object.assign(doc.createElement('span'), { className: 'key-hint', textContent: ` (${note})` });
+            node.replaceChildren(...[key, hint].filter(Boolean));
           }
         }
         for (const { node, original, label } of captions) {

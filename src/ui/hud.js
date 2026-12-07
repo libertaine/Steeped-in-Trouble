@@ -24,6 +24,7 @@ import { TRAY } from '../gameplay/teaTray.js';
 import { cupCondition } from '../gameplay/porcelain.js';
 import { milkCapacity, modeConfig, sugarCapacity } from '../gameplay/weapons.js';
 import { createResources } from './resources.js';
+import { buttonLabel, flameHint, inputSource } from './inputPrompts.js';
 
 const COPY = {
   status: {
@@ -304,8 +305,11 @@ export function restockView(state) {
   };
 }
 
-/** All HUD text for a state, keyed by element id. Pure, for easy testing. */
-export function hudText(state) {
+/**
+ * All HUD text for a state, keyed by element id. Pure, for easy testing.
+ * `source` is the input the prompts describe; keyboard copy is the default.
+ */
+export function hudText(state, source = 'keyboard') {
   const havoc = havocInProgress(state);
   const grind = grindInProgress(state);
   const manager = managerInProgress(state);
@@ -458,6 +462,8 @@ export function hudText(state) {
   values.compactMemory = values.readingMemory;
   values.compactFortune = ready ? `Next cup: ${values.fortuneName}` : '';
   values.compactEffect = ready ? FORTUNES[state.nextFortune].effect : '';
+  values.mainBtn = buttonLabel(values.mainBtn, source);
+  values.flameHint = flameHint(source);
   values.readingAnnouncement = ready ? `${values.compactFortune}. ${values.compactEffect}`
     : reading && !unrevealed ? stillLying(state) ? 'The leaves foretell Something Wonderful.'
       : state.nextFortune === 'lie' ? 'The leaves reconsider…' : `The leaves foretell ${values.fortuneName}.` : '';
@@ -555,7 +561,7 @@ export function createHud(doc = document) {
       const mode = pageMode(state);
       if (doc.body && doc.body.dataset.mode !== mode) doc.body.dataset.mode = mode;
       if (doc.body && doc.body.dataset.gameMode !== state.mode) doc.body.dataset.gameMode = state.mode;
-      const values = hudText(state);
+      const values = hudText(state, inputSource(doc));
       const ready = state.phase === PHASE.READING && state.readingTime >= readingReadyAt(state);
       const presentation = doc.getElementById('readingPresentation');
       if (presentation) presentation.hidden = !ready;

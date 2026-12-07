@@ -16,6 +16,7 @@ import { TEAS, currentStageLength } from '../gameplay/teas.js';
 import { createGrindPainter } from './grind.js';
 import { createManagerPainter } from './mycelium.js';
 import { createBossPainter } from './bosses.js';
+import { canvasPrompt } from '../ui/inputPrompts.js';
 import { bossInProgress } from '../gameplay/bosses.js';
 import { managerInProgress } from '../gameplay/mycelium.js';
 import { createTeaPainter } from './tea.js';
@@ -121,12 +122,12 @@ const OVERLAY_TEXT = {
     heading: 'A STORM IS STEEPING',
     title: 'Steeped in Trouble',
     line: () => 'Steer the spoon • fire steam',
-    hint: 'Click “Brew” or press Enter',
+    hint: (source) => canvasPrompt('readyHint', source),
   },
   [PHASE.PAUSED]: {
     heading: 'THE CUP IS PAUSED',
     title: 'Take a little sip',
-    line: () => 'Press P to continue',
+    line: (state, source) => canvasPrompt('paused', source),
     hint: '',
   },
   [PHASE.GAME_OVER]: {
@@ -134,24 +135,26 @@ const OVERLAY_TEXT = {
     title: 'The cup has had enough.',
     line: () => 'Management regrets to announce a structural failure.',
     score: (state) => `Final score: ${state.score}`,
-    hint: 'Press Enter for a new pot',
+    hint: (source) => canvasPrompt('newPot', source),
   },
 };
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {{ quality?: 'high' | 'low' }} [options]
- *   graphics quality can be changed later via renderer.quality
+ * @param {{ quality?: 'high' | 'low', source?: () => 'keyboard' | 'gamepad' | 'touch' }} [options]
+ *   graphics quality can be changed later via renderer.quality; source names the input
+ *   the prompts drawn on the canvas should describe (keyboard by default)
  */
-export function createRenderer(canvas, { quality = 'high' } = {}) {
+export function createRenderer(canvas, { quality = 'high', source = () => 'keyboard' } = {}) {
+  const prompt = (kind) => canvasPrompt(kind, source());
   const ctx = canvas.getContext('2d');
   let time = 0; // animation clock, independent of the simulation
   let gradients = null;
   const tea = createTeaPainter(ctx);
   const porcelain = createPorcelainPainter(ctx);
-  const espresso = createGrindPainter(ctx, { circle, text, laneBeam, highQuality: () => renderer.quality === 'high' });
-  const office = createManagerPainter(ctx, { circle, text, highQuality: () => renderer.quality === 'high' });
-  const stage = createBossPainter(ctx, { circle, text, laneBeam, highQuality: () => renderer.quality === 'high' });
+  const espresso = createGrindPainter(ctx, { circle, text, laneBeam, prompt, highQuality: () => renderer.quality === 'high' });
+  const office = createManagerPainter(ctx, { circle, text, prompt, highQuality: () => renderer.quality === 'high' });
+  const stage = createBossPainter(ctx, { circle, text, laneBeam, prompt, highQuality: () => renderer.quality === 'high' });
   const drawShortage = createShortagePainter(ctx, { circle, text });
   const aim = { lane: null, prev: null, fade: 1 }; // the highlighted lane, and the one fading out
 
@@ -1202,7 +1205,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       }
       ctx.save();
       ctx.globalAlpha = 0.45 + 0.25 * Math.sin(time * 2.5);
-      text('ENTER — SKIP', CX, CY + 132, 10, '#e8c9a0', 'center', MONO);
+      text(prompt('skip'), CX, CY + 132, 10, '#e8c9a0', 'center', MONO);
       ctx.restore();
       return;
     }
@@ -1226,7 +1229,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
     text(HAVOC_REWARD[s.grade](s), CX, y0 + 114, 14, s.grade === 'modest' ? '#d8bfa0' : '#ffe9a0');
     text(havocQuip(s), CX, y0 + 142, 14, '#e8dcc0', 'center', 'Georgia,serif', 'italic ');
     ctx.globalAlpha = a * clamp((t - CHOC.outroMin) / 0.4, 0, 1) * (0.65 + 0.35 * Math.sin(time * 2.5));
-    text('ENTER — BACK TO THE TEA', CX, y0 + 176, 10, '#e8c9a0', 'center', MONO);
+    text(prompt('back'), CX, y0 + 176, 10, '#e8c9a0', 'center', MONO);
     ctx.restore();
   }
 
@@ -2087,6 +2090,7 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
   function drawOverlay(state, fx) {
     if (state.phase === PHASE.PLAYING) return;
     const copy = OVERLAY_TEXT[state.phase];
+    const hint = typeof copy?.hint === 'function' ? copy.hint(source()) : copy?.hint;
     // A broken cup is seen breaking before the news arrives (at once with reduced motion).
     const broken = state.phase === PHASE.GAME_OVER && fx.shatter && !fx.tea?.reduced
       ? clamp((fx.shatter.age - 0.9) / 0.4, 0, 1) : 1;
@@ -2131,20 +2135,20 @@ export function createRenderer(canvas, { quality = 'high' } = {}) {
       text(copy.heading, CX, CY - 60, 12.5, isOver ? '#923022' : '#7b551a', 'center', MONO, 'bold ');
       if (isOver) {
         fitted(copy.title.toUpperCase(), CX, CY - 18, 24, '#1b3529', 326, 'Georgia,serif', 'bold ');
-        fitted(copy.line(state), CX, CY + 14, 14, '#54422c', 320, 'Georgia,serif', 'italic ');
+        fitted(copy.line(state, source()), CX, CY + 14, 14, '#54422c', 320, 'Georgia,serif', 'italic ');
         text(copy.score(state), CX, CY + 45, 16, '#18372a', 'center', 'Georgia,serif', 'bold ');
         ctx.fillStyle = '#294c3b';
         cardPath(CX - 118, CY + 66, 236, 28, 14);
         ctx.fill();
-        text(copy.hint, CX, CY + 80, 11.5, '#f8eed5', 'center', MONO, 'bold ');
+        text(hint, CX, CY + 80, 11.5, '#f8eed5', 'center', MONO, 'bold ');
       } else {
         text(copy.title, CX, CY - 8, 30, '#18372a', 'center', 'Georgia,serif', 'bold ');
-        text(copy.line(state), CX, CY + 31, 15, '#4b4535', 'center', 'Georgia,serif', 'italic ');
-        if (copy.hint) {
+        text(copy.line(state, source()), CX, CY + 31, 15, '#4b4535', 'center', 'Georgia,serif', 'italic ');
+        if (hint) {
           ctx.fillStyle = '#294c3b';
           cardPath(CX - 126, CY + 55, 252, 30, 15);
           ctx.fill();
-          text(copy.hint, CX, CY + 70, 12, '#f8eed5', 'center', MONO, 'bold ');
+          text(hint, CX, CY + 70, 12, '#f8eed5', 'center', MONO, 'bold ');
         }
       }
       ctx.restore();

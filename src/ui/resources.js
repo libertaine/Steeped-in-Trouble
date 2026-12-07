@@ -70,16 +70,20 @@ export function resourceView(s, text) {
   const sugar = inventory('sugar', 'Sugar', s.sugarLeft, cap, s.sugarLeft > cap ? '+ bonus'
     : s.modifiers.sugarRegenInterval && s.sugarLeft < cap ? `Next ${seconds(s.sugarRegenTimer)}` : '');
   const normal = !g && !m && !c && !b;
+  // A boss attack the player must step away from right now (presentation emphasis only).
+  let alert = false;
   let items, progress = [s.kills, s.target], progressLabel = `Cup ${s.round} · Leaves`;
   let cue = [text.hudStatus, text.hudOmen, text.hudTea, text.hudAuto].filter(Boolean).join(' · ');
   if (g) {
     items = [milk, sugar, stat('Scalds', `${g.scalds}/${CONFIG.grind.scalds}`)];
     progress = [g.health, CONFIG.grind.health]; progressLabel = 'Machine health';
+    alert = g.stage === 'fight' && g.attack?.stage === 'warn';
     cue = `${text.hudStatus} · ${g.stage === 'fight' ? `${s.phase === PHASE.PAUSED ? `${seconds(g.left)} · ` : ''}${g.valve.stage === 'open' ? 'Valve open: shoot' : 'Wait for open valve'}${g.attack?.stage === 'warn' ? ' · Dodge glowing lanes' : ''}` : text.roundTitle}`;
   } else if (m) {
     items = [milk, sugar, stat('Scalds', `${m.scalds}/${CONFIG.grind.scalds}`)];
     progress = [m.health, CONFIG.manager.health]; progressLabel = 'Manager patience';
     const invited = m.meeting?.stage === 'warn' && m.meeting.lanes.length;
+    alert = m.stage === 'fight' && !!invited;
     cue = `${text.hudStatus} · ${m.stage === 'fight' ? invited ? 'Leave invited lanes' : 'Pop memos · cut roots' : text.roundTitle}`;
   } else if (b) {
     items = [milk, sugar, stat('Scalds', `${b.scalds}/${CONFIG.grind.scalds}`)];
@@ -89,6 +93,7 @@ export function resourceView(s, text) {
       const pausedLeft = s.phase === PHASE.PAUSED ? `${seconds(b.left)} · ` : '';
       if (b.id === 'kettle') {
         const chain = b.ledger.chain;
+        alert = b.whistle?.stage === 'count';
         cue = `${text.hudStatus} · ${pausedLeft}${b.whistle?.stage === 'count' ? 'Count-in: leave the wedge' : 'Play the glowing notes'}${chain >= 2 ? ` · run ${chain} (×${multiplier(chain)})` : ''}`;
       } else {
         const stage = b.trick.stage;
@@ -99,7 +104,7 @@ export function resourceView(s, text) {
     }
   } else if (c) {
     items = [stat('Perfect', c.tally.perfect), stat('Toasted', c.tally.toasted), stat('Time', seconds(c.left))];
-    progress = null; cue = `${text.hudStatus} · Space / hold cup: flames · Use short bursts; avoid burning`;
+    progress = null; cue = `${text.hudStatus} · ${text.flameHint ?? 'Space / hold cup: flames'} · Use short bursts; avoid burning`;
   } else {
     items = [milk, sugar, inventory('strainer', 'Leaf catches', s.strainerLeft, strainerCapacity(s.spoon),
       s.strainerLeft === 0 ? 'exhausted' : s.strainerLeft > strainerCapacity(s.spoon) ? '+ bonus' : '')];
@@ -108,7 +113,7 @@ export function resourceView(s, text) {
       progress = null; cue = text.hudStatus;
     }
   }
-  return { normal, title: g ? 'Espresso machine' : c ? 'Hot Chocolate Havoc' : text.roundTitle,
+  return { normal, alert, title: g ? 'Espresso machine' : c ? 'Hot Chocolate Havoc' : text.roundTitle,
     condition: cupCondition(s.lives), margin: s.lives === 1 ? 'Next spill breaks' : `${s.lives} spills to break`,
     items, progress, progressLabel, cue, tea: normal ? text.teaName : '', score: normal ? `Score ${s.score}` : '' };
 }
@@ -159,6 +164,7 @@ export function createResources(doc) {
       const v = resourceView(s, text);
       if (root.dataset.normal !== String(v.normal)) root.dataset.normal = String(v.normal);
       if (root.dataset.condition !== v.condition.id) root.dataset.condition = v.condition.id;
+      if (root.dataset.alert !== String(v.alert)) root.dataset.alert = String(v.alert);
       const hasSeams = !!s.porcelain?.fractures?.some((f) => f.kind === 'seam');
       write('resourceCupIcon', v.normal ? cupIconFor(v.condition.id, hasSeams) : '', true);
       write('resourceTitle', v.title);
@@ -173,6 +179,8 @@ export function createResources(doc) {
       v.items.forEach((item, i) => {
         write(`resource${i}`, `${item.kind ? illustration(item) : ''}<span><span class="resource-label">${escape(item.label)}</span><b>${escape(item.value)}</b>${item.note ? `<small>${escape(item.note)}</small>` : ''}</span>`, true);
         const el = doc.getElementById(`resource${i}`);
+        const kind = item.kind ?? 'stat';
+        if (el.dataset.kind !== kind) el.dataset.kind = kind;
         const label = item.kind ? `${item.label}: ${item.current} available, ${item.capacity} normal capacity${item.note ? `, ${item.note}` : ''}` : `${item.label}: ${item.value}`;
         if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label);
       });

@@ -96,9 +96,11 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
       body.dataset.active = String(game.touchGestures() !== null);
       // The modal can suspend a reading at any point without advancing its clock.
       menu.disabled = s.phase === 'shortage';
-      const label = ['playing', 'chocolate', 'grind', 'manager', 'boss'].includes(s.phase) ? 'Pause / Menu' : 'Tea Break';
-      const prompt = body.dataset.inputSource === 'gamepad' ? ' · Menu' : '';
-      if (menu.textContent !== label + prompt) menu.textContent = label + prompt;
+      const play = ['playing', 'chocolate', 'grind', 'manager', 'boss'].includes(s.phase);
+      // A controller names the button that does it; keyboard and touch keep the established label.
+      const label = body.dataset.inputSource === 'gamepad'
+        ? `${play ? 'Pause' : 'Tea Break'} (Menu)` : play ? 'Pause / Menu' : 'Tea Break';
+      if (menu.textContent !== label) menu.textContent = label;
     },
     dispose() {
       closeMenu();

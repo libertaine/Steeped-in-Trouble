@@ -91,20 +91,27 @@ emulation. Extended human playtesting and physical-device testing remain open.
 
 ## Controls
 
-| Action | Keyboard | Touch |
-| --- | --- | --- |
-| Move the silver spoon | <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> | hold **◀ TURN** / **TURN ▶** |
-| Fire steam (hold for continuous fire) | <kbd>Space</kbd> | hold **STEAM ↑** |
-| Milk: wash back and slow a wedge of the cup, and the whole cup briefly | <kbd>Q</kbd> or <kbd>↑</kbd> | **MILK** |
-| Sugar: seven-lane burst | <kbd>E</kbd>, <kbd>↓</kbd>, or <kbd>S</kbd> | **SUGAR** |
-| Buy +1 Milk / +1 Sugar at a reading (once the supply bar shows) | <kbd>B</kbd> (10 Cash) / <kbd>N</kbd> (25 Cash) | tap a supply button |
-| Chill Day: Fresh Brew / Keep the Kettle On | <kbd>1</kbd> / <kbd>2</kbd> | tap a choice |
-| Pause / resume | <kbd>P</kbd> | main button |
-| Mute / Unmute Audio | <kbd>M</kbd> | speaker button |
-| Start, next cup, new pot | <kbd>Enter</kbd> | main button |
-| Pick a spoon upgrade | <kbd>1</kbd> / <kbd>2</kbd> | tap a card |
-| Restart after game over | <kbd>R</kbd> | main button |
-| Tea Shortage: Buy / Skip | <kbd>1</kbd> / <kbd>3</kbd> | tap a choice |
+| Action | Keyboard | Controller | Touch |
+| --- | --- | --- | --- |
+| Move the silver spoon | <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> | left stick or D-pad | hold **◀ TURN** / **TURN ▶** |
+| Fire steam (hold for continuous fire) | <kbd>Space</kbd> | <kbd>R2</kbd> (hold or tap) | hold **STEAM ↑** |
+| Milk: wash back and slow a wedge of the cup, and the whole cup briefly | <kbd>Q</kbd> or <kbd>↑</kbd> | <kbd>L2</kbd> | **MILK** |
+| Sugar: seven-lane burst | <kbd>E</kbd>, <kbd>↓</kbd>, or <kbd>S</kbd> | <kbd>X</kbd> | **SUGAR** |
+| Buy +1 Milk / +1 Sugar at a reading (once the supply bar shows) | <kbd>B</kbd> (10 Cash) / <kbd>N</kbd> (25 Cash) | select a supply button, <kbd>A</kbd> | tap a supply button |
+| Chill Day: Fresh Brew / Keep the Kettle On | <kbd>1</kbd> / <kbd>2</kbd> | select a choice, <kbd>A</kbd> | tap a choice |
+| Pause / resume | <kbd>P</kbd> | <kbd>Menu</kbd> | main button |
+| Mute / Unmute Audio | <kbd>M</kbd> | <kbd>View</kbd> | speaker button |
+| Start, next cup, new pot | <kbd>Enter</kbd> | <kbd>A</kbd> | main button |
+| Pick a spoon upgrade | <kbd>1</kbd> / <kbd>2</kbd> | select a card, <kbd>A</kbd> | tap a card |
+| Restart after game over | <kbd>R</kbd> | <kbd>A</kbd> on the main button | main button |
+| Tea Shortage: Buy / Skip | <kbd>1</kbd> / <kbd>3</kbd> | select a choice, <kbd>A</kbd> | tap a choice |
+
+A controller uses the standard gamepad layout; on a Steam Deck, choose a
+gamepad layout in Steam Input. In menus, the D-pad or left stick moves the
+selection, <kbd>A</kbd> confirms, <kbd>B</kbd> goes back and the right stick
+scrolls long panels. On-screen prompts follow the input you last used: they
+name controller buttons while you play with a controller, and keys or taps
+again when you switch.
 
 Phones start with **Easy Touch**: hold the two
 steering pads, double-tap the cup for milk, and hold the cup for sugar.

@@ -34,6 +34,8 @@ import { createSoundToggle } from './ui/soundToggle.js';
 import { createDayPalette } from './ui/dayPalette.js';
 import { createControllerMenu } from './ui/controllerMenu.js';
 import { createControllerPrompts } from './ui/controllerPrompts.js';
+import { inputSource } from './ui/inputPrompts.js';
+import { createLayout } from './ui/layout.js';
 
 
 const INSTANCE_KEY = Symbol.for('steeped-in-trouble');
@@ -106,7 +108,7 @@ function boot() {
   // ?tea=<id> brews only one variety (see gameplay/teas.js); unknown ids are ignored.
   const mainPot = createGame({ seed: seedFromUrl(params), tea: params.get('tea') ?? undefined, mode: currentMode });
   const effects = createEffects();
-  const renderer = createRenderer(canvas, { quality: initialQuality(params) });
+  const renderer = createRenderer(canvas, { quality: initialQuality(params), source: () => inputSource(document) });
   const hud = createHud(document);
   // The page ground's quiet Day tint (decoration only; see ui/dayPalette.js).
   const dayPalette = createDayPalette(document);
@@ -195,7 +197,7 @@ function boot() {
     const autoAllowed = game.state.mode === 'chill';
     const autoOn = autoAllowed && settings.autoSteam;
     document.getElementById('activeControls').textContent = document.body.dataset.inputSource === 'gamepad'
-      ? `Left stick or D-pad to steer. R2 fires Steam. L2 pours Milk. ${multishot} fires Multishot. Menu opens Tea Break. A confirms and B goes back.${autoOn ? ' Auto Steam is on.' : ''}`
+      ? `Left stick or D-pad to steer. Hold or tap R2 for Steam. L2 pours Milk. ${multishot} fires a Sugar burst. Menu pauses and opens Tea Break. A confirms, B goes back and View mutes.${autoOn ? ' Auto Steam is on.' : ''}`
       : !onScreen.visible
       ? `On-screen gameplay buttons are hidden. Use a keyboard to steer and play adventures; Space fires steam, and milk and sugar shortcuts still work. ${autoOn ? 'Auto Steam is on. ' : ''}${settings.touch === 'easy' ? 'Easy Touch cup gestures still work: double-tap for milk, hold for sugar or hot-chocolate flames. ' : ''}Choose Show to restore the buttons on a touch-only device.`
       : settings.touch === 'easy'
@@ -373,6 +375,10 @@ function boot() {
     settings: () => ({ ...settings, multishot: controller?.active ? multishot : null }),
     visible: () => onScreen.visible, presentation, overlay, potUI });
 
+  // DECK-R1A presentation treatment (A, B or C); presentation only.
+  const layout = createLayout({ doc: document, params, storage, multishot, training: () => !!sessions.training,
+    getPhase: () => (game.state.phase === 'paused' ? game.state.pausedFrom : game.state.phase) });
+
   controllerMenu = createControllerMenu({ doc: document, game, title, overlay, presentation, potUI,
     trainingUI, training: () => sessions.training });
 
@@ -462,6 +468,7 @@ function boot() {
     potUI.update();
     syncModeUI();
     trainingUI.update();
+    layout.update();
     title.update(dt, renderer.quality);
     if (controller.active) controllerMenu.refresh();
     // After the HUD and panels, so this frame's layout is the one measured.
@@ -491,6 +498,7 @@ function boot() {
       presentation.dispose();
       potUI.dispose();
       trainingUI.dispose();
+      layout.dispose();
       overlay.dispose();
       title.dispose();
       sound.dispose();
@@ -524,6 +532,7 @@ function boot() {
         socialize: (kind) => ambient.socialize(kind), crumble: () => ambient.crumble(),
         sweeten: (options) => ambient.sweeten(options), stealText: () => ambient.stealText() },
       settings: () => ({ ...settings }),
+      layout: { get current() { return layout.layout; }, get corners() { return layout.corners; }, set: (next) => layout.set(next) },
       // Read only: whether sound is on, unlocked, and what the AudioContext and master volume are doing.
       audio: () => audio.snapshot(),
       overlay: {

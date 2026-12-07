@@ -9,7 +9,7 @@ const PATHS = new Set(['/Steeped-in-Trouble/', '/Steeped-in-Trouble/index.html']
 
 // Every URL parameter that sets up a test or replays a chosen game. Player
 // preferences (view, touch, autosteam, graphics, mode) are listed in the unit test.
-export const SCENARIO_PARAMS = Object.freeze(['debug', 'noOverlay', 'holdSplash', 'arcade', 'crossing', 'day', 'cup', 'multishot',
+export const SCENARIO_PARAMS = Object.freeze(['debug', 'noOverlay', 'holdSplash', 'arcade', 'crossing', 'day', 'cup', 'multishot', 'layout', 'compare',
   'fortune', 'boss', 'visit', 'progress', 'strange', 'ambientSeed', 'ambientAnts', 'seed', 'tea']);
 
 function doNotTrack({ navigator: nav, doNotTrack: fromWindow }) {
