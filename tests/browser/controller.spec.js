@@ -134,6 +134,13 @@ test('delayed discovery, input ownership, disconnect, focus loss and focus-prese
   await pad.set({});
   await pad.press(MENU);
   await phase(page, 'playing');
+  await pad.set({ buttons: { [R2]: 1 } });
+  await page.evaluate(() => { document.hasFocus = () => false; });
+  await phase(page, 'paused');
+  await pad.set({ buttons: { [R2]: 0 } });
+  await page.evaluate(() => { delete document.hasFocus; });
+  await pad.press(MENU);
+  await phase(page, 'playing');
   await page.evaluate(() => { window.__time = Date.now(); Date.now = () => window.__time + 5000; });
   await phase(page, 'paused');
   await pad.press(MENU);

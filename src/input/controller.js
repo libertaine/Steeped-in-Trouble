@@ -13,7 +13,7 @@ export function createController({ doc, multishot, getMenu, trainingNavigation, 
   let source = doc.body.dataset.inputSource;
   let held = NO_HOLDS, neutral = true;
   let powerHeld = {};
-  let suspended = false, previousFrame;
+  let suspended = false, wasAvailable = false, previousFrame;
   let repeat = '', repeatAt = 0;
 
   function listen(target, event, handler, capture = false) {
@@ -69,8 +69,10 @@ export function createController({ doc, multishot, getMenu, trainingNavigation, 
       const frame = [frameTime, wallTime];
       const gap = previousFrame?.some((last, index) => frame[index] - last >= FRAME_GAP_MS);
       previousFrame = frame;
-      if (gap) interrupt();
-      if (suspended || doc.hidden || !doc.hasFocus()) return;
+      const available = !suspended && !doc.hidden && doc.hasFocus();
+      if (gap || (wasAvailable && !available)) interrupt();
+      wasAvailable = available;
+      if (!available) return;
 
       const pad = reader.poll(readGamepads(win));
       neutral = pad.neutral;

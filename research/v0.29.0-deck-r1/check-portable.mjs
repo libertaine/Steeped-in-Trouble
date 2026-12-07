@@ -53,7 +53,6 @@ function instrument() {
 
 const cases = [
   ['chromium-default', chromium, {}],
-  ['chromium-gesture-required', chromium, { args: ['--autoplay-policy=user-gesture-required'] }],
   ['chromium-controller-audio', chromium, { args: ['--autoplay-policy=no-user-gesture-required'] }],
   ['firefox-default', firefox, {}],
 ];
@@ -96,7 +95,7 @@ for (const [name, engine, options] of cases) {
     assert.deepEqual(outside, []);
     assert.deepEqual(pageErrors, []);
     assert.ok(fullscreen.active && !fullscreen.clipped);
-    if (name === 'chromium-gesture-required') assert.equal(result.audio.context, 'suspended');
+    if (name === 'chromium-default') assert.equal(result.audio.context, 'suspended');
     if (name === 'chromium-controller-audio') {
       assert.equal(result.audio.context, 'running');
       assert.ok(result.musicNodes > 0 && result.totalOscillators > result.musicNodes);
