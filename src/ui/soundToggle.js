@@ -50,7 +50,8 @@ export function createSoundToggle({ doc = document, audio, storage = null }) {
     for (const speaker of speakers) {
       speaker.dataset.muted = String(!on);
       speaker.setAttribute('aria-label', on ? 'Mute audio' : 'Unmute audio');
-      speaker.title = on ? 'Mute audio (M)' : 'Unmute audio (M)';
+      const key = doc.body?.dataset.inputSource === 'gamepad' ? 'View' : 'M';
+      speaker.title = on ? `Mute audio (${key})` : `Unmute audio (${key})`;
     }
     if (text) text.textContent = `Sound: ${on ? 'on' : 'off'}`;
   }

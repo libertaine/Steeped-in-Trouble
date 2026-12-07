@@ -1,14 +1,15 @@
 const HEADINGS = ['FIRST, THE SPOON.', 'THE LEAVES WANT OUT.', 'MILK BUYS YOU TIME.',
   'SUGAR COVERS MORE GROUND.', 'RIGHT. NOW TRY A CUP.', 'TRAINING COMPLETE.'];
 
-export function trainingInstruction(stage, { touch, autoSteam, visible }) {
-  const steer = visible ? 'Hold ◀ / ▶ (or ← / →, A / D) to move around the rim in both directions.'
+export function trainingInstruction(stage, { touch, autoSteam, visible, multishot }) {
+  const steer = multishot ? 'Use the left stick or D-pad Left / Right to move around the rim in both directions.'
+    : visible ? 'Hold ◀ / ▶ (or ← / →, A / D) to move around the rim in both directions.'
     : 'Use ← and → (or A and D) to move around the rim in both directions.';
   return [steer,
     autoSteam ? 'Aim at the leaf. Steam fires automatically when aligned with a target. Start by steering.'
-      : `Aim at the leaf and fire steam with SPACE${visible ? ' or STEAM' : ''}.`,
-    `Aim at the leaf. ${touch === 'easy' ? 'Double-tap the cup (or press Q)' : visible ? 'Tap MILK (or press Q)' : 'Press Q'} to push leaves back and slow them down.`,
-    `Aim between the leaves. ${touch === 'easy' ? 'Hold the cup (or press E)' : visible ? 'Tap SUGAR (or press E)' : 'Press E'} to fire across seven lanes.`,
+      : `Aim at the leaf and fire steam with ${multishot ? 'R2' : `SPACE${visible ? ' or STEAM' : ''}`}.`,
+    `Aim at the leaf. ${multishot ? 'Pull L2' : touch === 'easy' ? 'Double-tap the cup (or press Q)' : visible ? 'Tap MILK (or press Q)' : 'Press Q'} to push leaves back and slow them down.`,
+    `Aim between the leaves. ${multishot ? `Press ${multishot}` : touch === 'easy' ? 'Hold the cup (or press E)' : visible ? 'Tap SUGAR (or press E)' : 'Press E'} to fire across seven lanes.`,
     'Stop the leaves before they reach the rim. Five ordinary leaves; mistakes cost no lives.',
     'The leaves have requested a different instructor. Normal cups lead to readings, fortunes and upgrades.',
   ][stage];
@@ -82,7 +83,7 @@ export function createTrainingUI({ doc, sessions, controls, settings, visible, p
       if (v.complete) el('trainingHeading').focus({ preventScroll: true });
     }
   }
-  return { launch, update, dispose() {
+  return { launch, leave, update, dispose() {
     doc.removeEventListener('keydown', escape, true);
     for (const cleanup of cleanups) cleanup();
   } };

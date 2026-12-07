@@ -9,9 +9,10 @@ export function createOnScreenControls({ doc = document, storage, resetInput, on
   let preference = initialOnScreenControls(storage);
   let visible;
   let pointer;
+  let controllerActive = false;
 
   function apply(notify = true) {
-    visible = preference === 'show' || (preference === 'auto' && hasPrimaryTouch(win));
+    visible = preference === 'show' || (preference === 'auto' && !controllerActive && hasPrimaryTouch(win));
     // Reset before hiding a captured button. Keyboard input still uses its
     // ordinary listeners, and Easy Touch gestures keep their existing scheme.
     resetInput();
@@ -41,6 +42,11 @@ export function createOnScreenControls({ doc = document, storage, resetInput, on
 
   return {
     get visible() { return visible; },
+    setControllerActive(active) {
+      if (active === controllerActive) return;
+      controllerActive = active;
+      if (preference === 'auto' && hasPrimaryTouch(win)) apply();
+    },
     dispose() {
       select.removeEventListener('change', change);
       pointer?.removeEventListener?.('change', capabilityChanged);

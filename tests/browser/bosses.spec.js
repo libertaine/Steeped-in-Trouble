@@ -1,5 +1,6 @@
 import { expect, gameState, openGame, test } from './fixtures.js';
 import legacy from '../fixtures/pot-0.27.1.json' with { type: 'json' };
+import { mockController } from './controller.js';
 
 // Permanent release browser coverage for the four-boss BOSS-R2 integration:
 // Maestro Kettleby, The Great Steepini, enhanced Daily Grind and Mycelium
@@ -8,8 +9,8 @@ import legacy from '../fixtures/pot-0.27.1.json' with { type: 'json' };
 // reduced motion, and Schema 7 -> Schema 8 localStorage save migration.
 
 /** Finish cup 1 cleanly and launch any boss at any rung through the real reading hand-off. */
-async function enterBoss(page, { boss, rung = 1, debut = rung === 1, round = 20 } = {}) {
-  await page.keyboard.press('Enter');
+async function enterBoss(page, { boss, rung = 1, debut = rung === 1, round = 20 } = {}, confirm = () => page.keyboard.press('Enter')) {
+  await confirm();
   await page.evaluate(() => {
     const { game } = window.__TEACUP__;
     const s = game.state;
@@ -38,7 +39,67 @@ async function enterBoss(page, { boss, rung = 1, debut = rung === 1, round = 20 
     });
   }, { boss, rung, debut, round });
   await expect(page.locator('#mainBtn')).toBeEnabled();
-  await page.keyboard.press('Enter');
+  await confirm();
+}
+
+for (const boss of ['grind', 'manager', 'kettle', 'magician']) {
+  test(`controller A transitions and R2 counterattack against ${boss}`, async ({ page, problems }, info) => {
+    const pad = await mockController(page);
+    await openGame(page, '&seed=1001&mode=arcade');
+    await enterBoss(page, { boss, rung: 2 }, () => pad.press(0));
+    const stage = () => page.evaluate((boss) => {
+      const s = window.__TEACUP__.game.state;
+      return (s[boss] ?? s.boss)?.stage;
+    }, boss);
+    await expect.poll(stage).toBe('intro');
+    await info.attach('boss-intro', { body: await page.screenshot(), contentType: 'image/png' });
+    await pad.press(0);
+    await expect.poll(stage).toBe('fight');
+    const hp = await page.evaluate((boss) => {
+      const { game } = window.__TEACUP__;
+      const s = game.state;
+      const actor = s[boss] ?? s.boss;
+      const { update } = game;
+      game.update = () => {};
+      window.__stepDeckBoss = (count) => { for (let i = 0; i < count; i++) update(1 / 60); };
+      const angle = -Math.PI / 2;
+      Object.assign(s, { shotCooldown: 0, angle });
+      const target = { id: 999, angle, radius: 190, home: 90, speed: 0, backwash: 0, alpha: 1, shifted: true, spin: 0 };
+      if (boss === 'grind') {
+        actor.attackTimer = 1e6;
+        actor.valve = { lane: 8, from: 8, stage: 'turning', time: 0, length: 1e6 };
+        actor.beans = [{ ...target, gold: true }];
+      } else if (boss === 'manager') {
+        Object.assign(actor, { rootTimer: 1e6, memoTimer: 1e6, meetingTimer: 0 });
+        update(1 / 60);
+        s.angle = angle + actor.plus.envelope.lane * Math.PI / 8;
+      } else if (boss === 'kettle') {
+        actor.whistle = { bar: 3, lanes: [15, 0, 1, 2, 3], spout: 0, open: true, corked: false,
+          stage: 'count', reach: 84, struck: false, time: 1 };
+      } else {
+        for (let i = 0; i < 200 && actor.trick.stage !== 'shuffle'; i++) update(1 / 60);
+        actor.projectiles.push({ ...target, kind: 'marked', wait: 0 });
+      }
+      return actor.health;
+    }, boss);
+    await pad.press(7);
+    const result = await page.evaluate(({ boss, hp }) => {
+      window.__stepDeckBoss(45);
+      const s = window.__TEACUP__.game.state;
+      const actor = s[boss] ?? s.boss;
+      const tally = boss === 'grind' ? actor.plus.tally.returned : boss === 'manager' ? actor.plus.tally.cancelled
+        : boss === 'kettle' ? actor.tally.corks : actor.tally.peeks;
+      const damage = hp - actor.health;
+      actor.left = 0.001;
+      window.__stepDeckBoss(120);
+      return { tally, damage };
+    }, { boss, hp });
+    expect(result).toEqual({ tally: 1, damage: { grind: 4, manager: 6, kettle: 8, magician: 5 }[boss] });
+    await expect.poll(stage).toBe('outro');
+    await pad.press(0);
+    await expect(page.locator('#roundNum')).toHaveText('21');
+    expect(problems).toEqual([]);
+  });
 }
 
 test('Maestro Kettleby plays through intro, note and Cork counter, pause/resume and escalating victory', { tag: '@smoke' }, async ({ page, problems }) => {

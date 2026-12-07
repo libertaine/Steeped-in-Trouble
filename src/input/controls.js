@@ -49,6 +49,7 @@ export function createControls({
   doc = document, commands, gestureMode = () => null, scheme = () => 'classic', onGesture = () => {},
   now = () => performance.now(), gestures = createGestures(),
   enabled = () => true,
+  acceptGameplay = () => true,
 }) {
   const win = doc.defaultView;
   const held = { left: false, right: false, fire: false };
@@ -117,7 +118,7 @@ export function createControls({
 
   listen(win, 'keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts alone
-    if (!enabled()) return;
+    if (!enabled() || !acceptGameplay()) return;
     const target = e.target;
     if (target?.closest?.('input, select, textarea, [contenteditable="true"]')) return;
     const code = e.code;
@@ -189,7 +190,7 @@ export function createControls({
   for (const button of doc.querySelectorAll('[data-hold]')) {
     const hold = button.dataset.hold;
     listen(button, 'pointerdown', (e) => {
-      if (!enabled()) return;
+      if (!enabled() || !acceptGameplay()) return;
       e.preventDefault();
       held[hold] = true;
       if (hold === 'fire') commands.fire();
@@ -206,8 +207,8 @@ export function createControls({
 
   const milkButton = doc.querySelector('#milkBtn');
   const sugarButton = doc.querySelector('#sugarBtn');
-  if (milkButton) listen(milkButton, 'click', () => { if (enabled()) commands.milk(); });
-  if (sugarButton) listen(sugarButton, 'click', () => { if (enabled()) commands.sugar(); });
+  if (milkButton) listen(milkButton, 'click', () => { if (enabled() && acceptGameplay()) commands.milk(); });
+  if (sugarButton) listen(sugarButton, 'click', () => { if (enabled() && acceptGameplay()) commands.sugar(); });
   for (const card of doc.querySelectorAll('[data-choice]')) {
     listen(card, 'click', () => { if (enabled()) commands.choose(Number(card.dataset.choice)); });
   }
@@ -225,7 +226,7 @@ export function createControls({
   const area = doc.querySelector('[data-gestures]');
   if (area) {
     listen(area, 'pointerdown', (e) => {
-      if (!enabled()) return;
+      if (!enabled() || !acceptGameplay()) return;
       const gesture = currentMode();
       if (!gesture) return;
       e.preventDefault(); // no text selection, callouts, or zoom

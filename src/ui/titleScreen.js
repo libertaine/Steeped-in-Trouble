@@ -1,5 +1,5 @@
 // Title -> instructions -> cup. Only an explicit, fresh activation leaves title.
-export function createTitleScreen({ doc = document, onContinue, onGraphics, onTraining = () => {}, sound = null }) {
+export function createTitleScreen({ doc = document, onContinue, onInstructions = onContinue, onGraphics, onTraining = () => {}, sound = null }) {
   const dialog = doc.getElementById('arcadeSplash');
   const button = doc.getElementById('titleContinueBtn');
   const status = dialog.querySelector('[role="status"]');
@@ -30,6 +30,19 @@ export function createTitleScreen({ doc = document, onContinue, onGraphics, onTr
     hide();
     onContinue();
   }
+  function show() {
+    if (open || !ready) return;
+    open = true;
+    dialog.hidden = false;
+    dialog.classList.remove('dismissed');
+    dialog.showModal();
+    button.focus({ preventScroll: true });
+  }
+  function showInstructions() {
+    if (!open || !ready) return;
+    hide();
+    onInstructions();
+  }
   function keydown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const wasHeld = held.has(e.code);
@@ -40,7 +53,7 @@ export function createTitleScreen({ doc = document, onContinue, onGraphics, onTr
       e.preventDefault();
       e.stopImmediatePropagation();
       if (open && ready && !wasHeld && !e.repeat) {
-        if ([graphics, training, sound].filter(Boolean).includes(doc.activeElement)) doc.activeElement.click();
+        if ([instructions, graphics, training, sound].filter(Boolean).includes(doc.activeElement)) doc.activeElement.click();
         else proceed();
       }
     } else if (open && e.code === 'Space') {
@@ -67,17 +80,18 @@ export function createTitleScreen({ doc = document, onContinue, onGraphics, onTr
   win.addEventListener('keyup', keyup, true);
   dialog.addEventListener('cancel', cancel);
   button.addEventListener('click', proceed);
-  instructions.addEventListener('click', proceed);
+  instructions.addEventListener('click', showInstructions);
   training?.addEventListener('click', train);
   graphics.addEventListener('click', onGraphics);
   return {
     get blocked() { return open; },
+    show,
     ready({ bypass = false } = {}) {
-      if (bypass) { hide(); return; }
       ready = true;
       status.hidden = true;
       actions.hidden = false;
       button.disabled = false;
+      if (bypass) { hide(); return; }
       button.focus({ preventScroll: true });
     },
     // Cosmetic steam only; driven by the game's existing loop. No game state/RNG.
@@ -101,7 +115,7 @@ export function createTitleScreen({ doc = document, onContinue, onGraphics, onTr
       win.removeEventListener('keyup', keyup, true);
       dialog.removeEventListener('cancel', cancel);
       button.removeEventListener('click', proceed);
-      instructions.removeEventListener('click', proceed);
+      instructions.removeEventListener('click', showInstructions);
       training?.removeEventListener('click', train);
       graphics.removeEventListener('click', onGraphics);
       if (open) hide();

@@ -27,7 +27,7 @@ export function createLoop(step, {
     const dt = frameDelta(time, last, maxSeconds);
     last = time;
     handle = requestFrame(frame);
-    step(dt);
+    step(dt, time);
   }
 
   return {

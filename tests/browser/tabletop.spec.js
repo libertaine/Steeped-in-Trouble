@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openTable, readTable } from '../qualification/tabletop-browser.js';
+import { mockController } from './controller.js';
 
 async function directHits(page, count) {
   await page.evaluate((count) => {
@@ -35,6 +36,34 @@ async function manualHit(page, fire, twin = false) {
 
 const steps = ({ events }) => events.filter(({ type }) => type === 'precisionHit').map(({ streak }) => streak);
 const labels = ({ badges }) => [...new Set(badges.map(({ text }) => text))];
+
+test('R2 taps build Precision and trigger Saucer Carom through the production simulation', async ({ page }) => {
+  const pad = await mockController(page);
+  await openTable(page, { isMobile: false });
+  const fire = () => pad.press(7);
+  await manualHit(page, fire);
+  await manualHit(page, fire);
+  const precision = await readTable(page);
+  expect(steps(precision)).toEqual([1, 2]);
+  expect(labels(precision)).toEqual(['Single · 2']);
+  await page.evaluate(() => {
+    const s = window.__TEACUP__.game.state;
+    const { step } = window.__tabletopTest;
+    step(230);
+    s.spawnTimer = 0;
+    step(30);
+    const [partner, lead] = s.enemies.slice(-2);
+    s.enemies = [partner, lead];
+    Object.assign(partner, { radius: 180, speed: 0 });
+    Object.assign(lead, { radius: 180, speed: 0 });
+    Object.assign(s, { angle: lead.angle, shotCooldown: 0, spawnTimer: 1000 });
+  });
+  await fire();
+  await page.evaluate(() => window.__tabletopTest.step(22));
+  const carom = await readTable(page);
+  expect(carom.events.filter((event) => event.type === 'saucerCarom')).toHaveLength(1);
+  expect(steps(carom)).toEqual([1, 2, 3]);
+});
 
 test('Precision Streaks advances tiers, pulses, breaks on a miss and starts over', async ({ page, isMobile }) => {
   const { fire, errors } = await openTable(page, { isMobile });

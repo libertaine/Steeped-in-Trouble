@@ -53,6 +53,7 @@ export function createInstructionOverlay({
   const primaryBtn = doc.getElementById('overlayPrimaryBtn');
   const newPotBtn = doc.getElementById('overlayNewPotBtn');
   const trainingBtn = doc.getElementById('overlayTrainingBtn');
+  const modePicker = doc.getElementById('overlayModes');
   const train = () => { closeOverlay(); onTraining(); };
   const touchBox = doc.getElementById('overlayTouchSummary');
   const touchLabel = doc.getElementById('overlayTouchScheme');
@@ -63,6 +64,7 @@ export function createInstructionOverlay({
   let open = false;
   let fromTeaBreakMode = false;
   let hasSavedPotMode = false;
+  let fromTitle = false;
   let teaBreakCallback = null;
   let lastFocused = null;
   let nudgeTimer = null;
@@ -75,6 +77,16 @@ export function createInstructionOverlay({
     const { label, text } = touchSummary(layout);
     if (touchLabel) touchLabel.textContent = label;
     if (touchText) touchText.textContent = text;
+  }
+  function describe() {
+    const controller = doc.body?.dataset.inputSource === 'gamepad';
+    describeTouch();
+    if (modePicker) modePicker.hidden = !controller || fromTitle || fromTeaBreakMode || hasSavedPotMode;
+    if (!primaryBtn) return;
+    if (fromTeaBreakMode) primaryBtn.textContent = controller ? 'BACK TO TEA BREAK (A)' : 'BACK TO TEA BREAK (ENTER)';
+    else if (fromTitle) primaryBtn.textContent = controller ? 'BACK TO TITLE (A)' : 'BACK TO TITLE (ENTER)';
+    else if (hasSavedPotMode) primaryBtn.textContent = controller ? 'CONTINUE YOUR POT (A)' : 'CONTINUE YOUR POT (ENTER)';
+    else primaryBtn.textContent = controller ? 'PRESS A TO START' : 'PRESS ENTER OR CLICK TO START';
   }
   describeTouch();
 
@@ -125,7 +137,7 @@ export function createInstructionOverlay({
     const cb = teaBreakCallback;
     teaBreakCallback = null;
     closeOverlay();
-    if (wasFromTeaBreak) {
+    if (wasFromTeaBreak || fromTitle) {
       cb?.();
       onClose({ fromTeaBreak: true });
     } else {
@@ -152,7 +164,7 @@ export function createInstructionOverlay({
 
   function escape() {
     if (!open) return;
-    if (!fromTeaBreakMode) {
+    if (!fromTeaBreakMode && !fromTitle) {
       nudge();
       return;
     }
@@ -170,6 +182,7 @@ export function createInstructionOverlay({
       e.stopPropagation();
       if (e.repeat) return;
       if (trainingBtn && doc.activeElement === trainingBtn) { train(); return; }
+      if (modePicker?.contains(doc.activeElement)) { doc.activeElement.click(); return; }
       if (doc.activeElement === newPotBtn) dismissNewPot();
       else dismissPrimary();
       return;
@@ -200,7 +213,7 @@ export function createInstructionOverlay({
   // cancelled), treat it as Escape: the first screen comes straight back.
   function onBrowserClose() {
     if (!open || dialog.open) return;
-    if (fromTeaBreakMode) {
+    if (fromTeaBreakMode || fromTitle) {
       escape();
       return;
     }
@@ -232,20 +245,15 @@ export function createInstructionOverlay({
   listen(trainingBtn, 'click', train);
 
   return {
-    show({ fromTeaBreak = false, hasSavedPot = false, onReturn = null } = {}) {
+    show({ fromTeaBreak = false, fromTitle: returnToTitle = false, hasSavedPot = false, onReturn = null } = {}) {
       open = true;
       fromTeaBreakMode = fromTeaBreak;
+      fromTitle = returnToTitle;
       hasSavedPotMode = hasSavedPot;
       teaBreakCallback = onReturn;
       lastFocused = doc.activeElement;
-      describeTouch();
-
-      if (primaryBtn) {
-        if (fromTeaBreak) primaryBtn.textContent = 'BACK TO TEA BREAK (ENTER)';
-        else if (hasSavedPot) primaryBtn.textContent = 'CONTINUE YOUR POT (ENTER)';
-        else primaryBtn.textContent = 'PRESS ENTER OR CLICK TO START';
-      }
-      if (newPotBtn) newPotBtn.hidden = fromTeaBreak || !hasSavedPot;
+      describe();
+      if (newPotBtn) newPotBtn.hidden = fromTeaBreak || fromTitle || !hasSavedPot;
 
       const win = doc.defaultView;
       const prevX = win ? win.scrollX : 0;
@@ -265,6 +273,8 @@ export function createInstructionOverlay({
     },
 
     dismissPrimary,
+    describe,
+    get hasReturn() { return fromTeaBreakMode || fromTitle; },
 
     close() {
       closeOverlay();

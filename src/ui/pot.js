@@ -44,7 +44,7 @@ export function createPotUI({ doc, sessions, progress, settleInput, getMode = ()
         ask(() => { sessions.newPot(true, getMode()); onActivate(); }); return true;
       }
       if (sessions.game.state.phase === 'ready' && progress.pot) {
-        settleInput(); sessions.continuePot(); onActivate();
+        settleInput(); sessions.continuePot(); onActivate({ resumed: true });
         el('game').focus({ preventScroll: true }); return true;
       }
       return false;

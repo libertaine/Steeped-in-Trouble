@@ -1,9 +1,10 @@
 // Reuse the existing panels and choices: one set of buttons, one phase authority.
-export function createPresentation({ doc = document, game, resetInput, onShowControls, onOpenMenu = () => {} }) {
+export function createPresentation({ doc = document, game, resetInput, onShowControls, onOpenMenu = () => {}, onTitle = () => {} }) {
   const win = doc.defaultView;
   const body = doc.body;
   const dialog = doc.getElementById('teaBreak');
   const close = doc.getElementById('closeBreak');
+  const titleButton = doc.getElementById('breakTitleBtn');
   const breakControls = doc.getElementById('breakControlsBtn');
   const menu = doc.getElementById('menuBtn');
   const aside = doc.querySelector('aside');
@@ -18,6 +19,7 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
   sections[0].querySelector('.panel').append(doc.querySelector('.save-controls'));
   let resumeOnClose = false;
   let resumeAfterControls = false;
+  let opener = null;
 
   function closeMenu() {
     if (!dialog.open) return;
@@ -26,12 +28,14 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
     resetInput();
     if (resumeOnClose && doc.visibilityState !== 'hidden') game.resume();
     resumeOnClose = false;
-    doc.getElementById('game').focus({ preventScroll: true });
+    (body.dataset.inputSource === 'gamepad' && !game.touchGestures() && opener?.isConnected
+      ? opener : doc.getElementById('game')).focus({ preventScroll: true });
   }
 
   function openMenu() {
     if (dialog.open || menu.disabled) return;
     onOpenMenu();
+    opener = doc.activeElement;
     const before = game.state.phase;
     game.pause();
     resumeOnClose = before !== 'paused' && game.state.phase === 'paused';
@@ -63,12 +67,14 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
       resumeAfterControls = false;
       close.textContent = resumeOnClose ? 'Resume game' : 'Back to cup';
       sections[3].open = true;
-      breakControls?.focus({ preventScroll: true });
+      breakControls?.focus({ preventScroll: body.dataset.inputSource !== 'gamepad' });
     });
   }
 
   menu.addEventListener('click', openMenu);
   close.addEventListener('click', closeMenu);
+  const returnToTitle = () => { backgrounded(); closeMenu(); onTitle(); };
+  titleButton.addEventListener('click', returnToTitle);
   breakControls?.addEventListener('click', handleBreakControls);
   dialog.addEventListener('cancel', cancel);
   win.addEventListener('blur', backgrounded);
@@ -90,12 +96,15 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
       body.dataset.active = String(game.touchGestures() !== null);
       // The modal can suspend a reading at any point without advancing its clock.
       menu.disabled = s.phase === 'shortage';
-      menu.textContent = ['playing', 'chocolate', 'grind', 'manager', 'boss'].includes(s.phase) ? 'Pause / Menu' : 'Tea Break';
+      const label = ['playing', 'chocolate', 'grind', 'manager', 'boss'].includes(s.phase) ? 'Pause / Menu' : 'Tea Break';
+      const prompt = body.dataset.inputSource === 'gamepad' ? ' · Menu' : '';
+      if (menu.textContent !== label + prompt) menu.textContent = label + prompt;
     },
     dispose() {
       closeMenu();
       menu.removeEventListener('click', openMenu);
       close.removeEventListener('click', closeMenu);
+      titleButton.removeEventListener('click', returnToTitle);
       breakControls?.removeEventListener('click', handleBreakControls);
       dialog.removeEventListener('cancel', cancel);
       win.removeEventListener('blur', backgrounded);

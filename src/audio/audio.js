@@ -192,6 +192,7 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
   let voices = null; // the effects' own bus into master, replaced on mute so nothing already scheduled comes back
   let enabled = !!startEnabled;
   let unlocked = false; // a user gesture has happened since the page loaded
+  let resumePending = null;
   const music = createMusic();
 
   /** Create (or wake) the context. Only ever called once unlocked, so autoplay rules are respected. */
@@ -206,7 +207,11 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
         master.gain.value = level;
         master.connect(context.destination);
       }
-      if (context.state === 'suspended') context.resume()?.catch?.(() => {});
+      if (context.state === 'suspended' && (!resumePending || win.navigator?.userActivation?.isActive)) {
+        const request = context.resume();
+        resumePending = request;
+        request?.catch(() => {}).finally(() => { if (resumePending === request) resumePending = null; });
+      }
       return context;
     } catch {
       return null;
@@ -216,7 +221,8 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
   /** The shared AudioContext; null while muted, before a gesture, or if unsupported. */
   function audioContext() {
     if (!enabled || !unlocked) return null;
-    return wake();
+    const available = wake();
+    return available?.state === 'running' ? available : null;
   }
 
   /** Where sound effects connect. */

@@ -11,7 +11,9 @@ import { createLoop } from './core/timing.js';
 import { ERRANDS } from './gameplay/shortage.js';
 import { FORTUNES } from './gameplay/fortunes.js';
 import { createControls } from './input/controls.js';
-import { initialMode, initialSettings, initialSound, isTouchDevice, normalize, saveMode, saveSettings } from './input/settings.js';
+import { createController } from './input/controller.js';
+import { readGamepads, standardPad } from './input/gamepad.js';
+import { hasControlPreference, hasPrimaryTouch, initialMode, initialSettings, initialSound, normalize, saveMode, saveSettings } from './input/settings.js';
 import { createAudio } from './audio/audio.js';
 import { attachCanvasScaling } from './rendering/canvas.js';
 import { createAmbient } from './ui/ambient.js';
@@ -30,6 +32,8 @@ import { createInstructionOverlay } from './ui/instructionOverlay.js';
 import { createTitleScreen } from './ui/titleScreen.js';
 import { createSoundToggle } from './ui/soundToggle.js';
 import { createDayPalette } from './ui/dayPalette.js';
+import { createControllerMenu } from './ui/controllerMenu.js';
+import { createControllerPrompts } from './ui/controllerPrompts.js';
 
 
 const INSTANCE_KEY = Symbol.for('steeped-in-trouble');
@@ -62,7 +66,7 @@ function boot() {
   // Optional: privacy extensions may block the analytics module itself. A blocked
   // import must never prevent gameplay from initializing.
   let analytics = null;
-  let analyticsPending = import.meta.env.PROD;
+  let analyticsPending = import.meta.env.PROD && location.protocol !== 'file:';
   let analyticsDisposed = false;
   const pendingAnalytics = [];
   function recordAnalytics(method, ...args) {
@@ -92,7 +96,13 @@ function boot() {
   } catch {
     // Storage may be unavailable; the defaults will do.
   }
-  let currentMode = initialMode({ params, storage, touchDevice: isTouchDevice(window) });
+  const primaryTouch = hasPrimaryTouch(window);
+  const initialTouch = primaryTouch && !readGamepads(window).some(standardPad);
+  document.body.dataset.inputSource = initialTouch ? 'touch' : 'keyboard';
+  const multishot = params.get('multishot') === 'r1' ? 'R1' : 'X';
+  const prompts = createControllerPrompts(document, multishot);
+  let currentMode = initialMode({ params, storage, touchDevice: initialTouch });
+  let modeChosen = false, settingsChosen = false;
   // ?tea=<id> brews only one variety (see gameplay/teas.js); unknown ids are ignored.
   const mainPot = createGame({ seed: seedFromUrl(params), tea: params.get('tea') ?? undefined, mode: currentMode });
   const effects = createEffects();
@@ -114,10 +124,10 @@ function boot() {
   // brings one in the next Mushroom Tea cup, ?strange=often one every cup, and ?strange=off none.
   const strange = createStrangeHappenings({ reduced: () => effects.fx.tea.reduced, seed: () => game.seed,
     mode: params.has('debug') ? params.get('strange') : null });
-  let settings = initialSettings({ params, storage, touchDevice: isTouchDevice(window) });
-  let controls;
+  let settings = initialSettings({ params, storage, touchDevice: initialTouch });
+  let controls, controller;
   const onScreen = createOnScreenControls({ doc: document, storage,
-    resetInput: () => controls?.settle(true), onChange: describeControls });
+    resetInput: () => controls?.settle(), onChange: describeControls });
   const touchButton = document.getElementById('touchBtn');
   const autoButton = document.getElementById('autoSteamBtn');
   const modeButton = document.getElementById('modeBtn');
@@ -161,7 +171,7 @@ function boot() {
   function selectMode(nextMode, { save = true } = {}) {
     if (nextMode !== 'chill' && nextMode !== 'arcade') return false;
     currentMode = nextMode;
-    if (save) saveMode(storage, currentMode);
+    if (save) { modeChosen = true; saveMode(storage, currentMode); }
     if (!sessions.training && (game.state.phase === 'ready' || game.state.phase === 'gameover')) {
       game.setMode(currentMode);
       game.setAutoSteam(settings.autoSteam);
@@ -178,13 +188,15 @@ function boot() {
     if (touchButton) touchButton.textContent = `Touch: ${settings.touch}`;
     lastModeSyncKey = '';
     syncModeUI();
-    if (save) saveSettings(storage, settings);
+    if (save) { settingsChosen = true; saveSettings(storage, settings); }
     describeControls();
   }
   function describeControls() {
     const autoAllowed = game.state.mode === 'chill';
     const autoOn = autoAllowed && settings.autoSteam;
-    document.getElementById('activeControls').textContent = !onScreen.visible
+    document.getElementById('activeControls').textContent = document.body.dataset.inputSource === 'gamepad'
+      ? `Left stick or D-pad to steer. R2 fires Steam. L2 pours Milk. ${multishot} fires Multishot. Menu opens Tea Break. A confirms and B goes back.${autoOn ? ' Auto Steam is on.' : ''}`
+      : !onScreen.visible
       ? `On-screen gameplay buttons are hidden. Use a keyboard to steer and play adventures; Space fires steam, and milk and sugar shortcuts still work. ${autoOn ? 'Auto Steam is on. ' : ''}${settings.touch === 'easy' ? 'Easy Touch cup gestures still work: double-tap for milk, hold for sugar or hot-chocolate flames. ' : ''}Choose Show to restore the buttons on a touch-only device.`
       : settings.touch === 'easy'
       ? `Easy Touch: hold ◀ / ▶ to steer; ${autoAllowed ? 'Auto Steam fires at targets; ' : 'hold Steam to fire; '}double-tap the cup for milk; hold the cup for sugar. In hot chocolate, hold the cup for flames. Keyboard controls work too.`
@@ -229,13 +241,54 @@ function boot() {
   }
 
   let presentation, potUI, overlay, title, trainingUI;
+  function settleInput() {
+    controls.settle();
+    controller?.settle();
+  }
+  // Mixed Steam Input layouts can emit a keyboard shortcut alongside a pad edge.
+  // Ignore a second source's matching edge; the existing inventory remains authoritative.
+  const lastPower = new Map();
+  function power(name, perform) {
+    if (strange.holding) return;
+    const source = document.body.dataset.inputSource === 'gamepad' ? 'gamepad' : 'dom';
+    const time = performance.now();
+    const last = lastPower.get(name);
+    if (last && last.source !== source && (time - last.time < 120
+      || (last.source === 'gamepad' && controller.powerHeld(name)))) return;
+    if (perform()) lastPower.set(name, { source, time });
+  }
+  const actions = {
+    fire: () => !strange.holding && game.fireSteam(),
+    milk: () => power('milk', game.pourMilk),
+    sugar: () => power('sugar', game.sugarBurst),
+  };
+  let controllerMenu;
+  controller = createController({ doc: document, multishot: multishot.toLowerCase(),
+    getMenu: () => controllerMenu,
+    trainingNavigation: () => !!sessions.training,
+    commands: { ...actions, mute: sound.toggle },
+    onActivity: () => audio.unlock(),
+    onInterrupt: () => { controls.settle(); game.pause(); },
+    onSource(next, before) {
+      const pad = next === 'gamepad';
+      if (pad || before === 'gamepad') controls.settle();
+      onScreen.setControllerActive(pad);
+      if ((pad || before === 'gamepad' || next === 'touch') && game.state.phase === 'ready' && !sessions.training && !progress.pot) {
+        const options = { params, storage, touchDevice: !pad && primaryTouch };
+        if (!modeChosen && !settingsChosen) selectMode(initialMode(options));
+        if (!settingsChosen) applySettings(initialSettings(options));
+      }
+      prompts.update(pad);
+      if (overlay.isOpen) overlay.describe();
+      describeControls();
+    },
+  });
+
   controls = createControls({
     doc: document,
     commands: {
       // While a rewind holds time still, the spoon's actions wait too (pausing still works, and ends it).
-      fire: () => !strange.holding && game.fireSteam(),
-      milk: () => !strange.holding && game.pourMilk(),
-      sugar: () => !strange.holding && game.sugarBurst(),
+      ...actions,
       confirm: () => potUI?.primary() || game.confirm(),
       togglePause: game.togglePause,
       restart: () => game.state.phase === 'gameover' && (potUI?.primary() || game.restart()),
@@ -250,19 +303,34 @@ function boot() {
     gestureMode: game.touchGestures,
     scheme: () => settings.touch,
     onGesture: showRing,
+    acceptGameplay: () => !controller?.active,
     enabled: () => !title?.blocked && !presentation?.blocked && !potUI?.blocked && !overlay?.blocked && document.visibilityState !== 'hidden',
   });
-  title = createTitleScreen({ doc: document, onTraining: () => trainingUI.launch(), onGraphics: toggleGraphics, sound: document.getElementById('titleSoundBtn'), onContinue: () => {
-    controls.settle();
-    overlay.show({ hasSavedPot: !!progress.pot });
-  } });
+  const continueTitle = () => {
+    settleInput();
+    if (game.state.phase === 'ready') overlay.show({ hasSavedPot: !!progress.pot });
+    else {
+      game.resume();
+      canvas.focus({ preventScroll: true });
+    }
+  };
+  title = createTitleScreen({ doc: document, onTraining: () => trainingUI.launch(), onGraphics: toggleGraphics,
+    sound: document.getElementById('titleSoundBtn'), onContinue: continueTitle,
+    onInstructions: () => {
+      if (game.state.phase === 'ready') { continueTitle(); return; }
+      overlay.show({ fromTitle: true, onReturn: () => {
+        title.show();
+        document.getElementById('titleInstructionsBtn').focus();
+      } });
+    },
+  });
   overlay = createInstructionOverlay({
     doc: document,
     version: __APP_VERSION__,
     onTraining: () => trainingUI.launch(),
     touch: () => ({ scheme: settings.touch, autoSteam: game.state.autoSteam, visible: onScreen.visible }),
     onStart: ({ fromTeaBreak, isNewPot }) => {
-      controls.settle();
+      settleInput();
       if (fromTeaBreak) return;
       if (isNewPot) {
         potUI.askNewPot();
@@ -271,24 +339,28 @@ function boot() {
       if (!potUI.primary()) game.confirm();
       document.getElementById('game')?.focus({ preventScroll: true });
     },
-    onClose: () => controls.settle(),
+    onClose: settleInput,
   });
   presentation = createPresentation({
     doc: document,
     game,
-    resetInput: () => controls.settle(),
+    resetInput: settleInput,
     onShowControls: (returnToMenu) => overlay.show({ fromTeaBreak: true, onReturn: returnToMenu }),
     onOpenMenu: () => { if (!overlay.fromTeaBreak) overlay.close(); },
+    onTitle: title.show,
   });
   potUI = createPotUI({
     doc: document,
     sessions,
     progress,
-    settleInput: () => controls.settle(),
+    settleInput,
     getMode: () => currentMode,
-    onActivate: () => {
+    onActivate: ({ resumed = false } = {}) => {
       currentMode = game.state.mode;
-      game.setAutoSteam(settings.autoSteam);
+      if (resumed && (controller.active || primaryTouch !== initialTouch) && currentMode === 'chill'
+        && !settingsChosen && !hasControlPreference({ params, storage })) {
+        applySettings({ touch: 'classic', autoSteam: game.state.autoSteam });
+      } else game.setAutoSteam(settings.autoSteam);
       lastModeSyncKey = '';
       syncModeUI();
       // Continuing a saved pot raises no game event, so it is reported here.
@@ -296,8 +368,13 @@ function boot() {
     },
     onOpen: () => overlay.close(),
   });
-  trainingUI = createTrainingUI({ doc: document, sessions, controls, settings: () => settings,
+  trainingUI = createTrainingUI({ doc: document, sessions, controls: { settle: settleInput,
+    get released() { return controller?.active ? controller.released : controls.released; } },
+    settings: () => ({ ...settings, multishot: controller?.active ? multishot : null }),
     visible: () => onScreen.visible, presentation, overlay, potUI });
+
+  controllerMenu = createControllerMenu({ doc: document, game, title, overlay, presentation, potUI,
+    trainingUI, training: () => sessions.training });
 
   document.getElementById('mainBtn').addEventListener('click', () => {
     if (game.state.phase === 'reading') { game.confirm(); return; }
@@ -347,7 +424,7 @@ function boot() {
       recordAnalytics('handle', event, sessions.ordinary);
       sessions.handle(event);
       strange.handle(event);
-      if (RESETS.has(event.type)) controls.reset();
+      if (RESETS.has(event.type)) { controls.reset(); controller.settle(); }
       effects.handle(event);
       audio.handle(event);
       hud.handle(event);
@@ -355,16 +432,18 @@ function boot() {
     }
   }
 
-  const loop = createLoop((dt) => {
+  const loop = createLoop((dt, frameTime) => {
     // A rewind holds time still: the simulation and its particles wait for it.
     if (!strange.holding) effects.update(dt, game.state);
-    controls.update();
+    if (!controller.active) controls.update();
     handleEvents();
-    if (overlay.isOpen && !overlay.fromTeaBreak && game.state.phase !== 'ready') {
+    if (overlay.isOpen && !overlay.hasReturn && game.state.phase !== 'ready') {
       overlay.close();
     }
+    controller.update(frameTime, Date.now());
+    handleEvents();
     const blocked = title.blocked || presentation.blocked || potUI.blocked || overlay.blocked;
-    if (!blocked && !strange.holding) game.update(dt, controls.held);
+    if (!blocked && !strange.holding) game.update(dt, controller.active ? controller.held : controls.held);
     handleEvents();
     analytics?.frame(game.state.phase, !blocked && sessions.ordinary);
     strange.update(dt, game.state, { blocked });
@@ -384,6 +463,7 @@ function boot() {
     syncModeUI();
     trainingUI.update();
     title.update(dt, renderer.quality);
+    if (controller.active) controllerMenu.refresh();
     // After the HUD and panels, so this frame's layout is the one measured.
     const s = game.state;
     ambient?.update(dt, { phase: s.phase, pausedFrom: s.pausedFrom, offer: !!s.offer, holding: strange.holding,
@@ -405,6 +485,7 @@ function boot() {
     game,
     stop() {
       loop.stop();
+      controller.dispose();
       controls.dispose();
       onScreen.dispose();
       presentation.dispose();

@@ -70,6 +70,12 @@ function stored(storage) {
   }
 }
 
+export function hasControlPreference({ params, storage }) {
+  const saved = stored(storage);
+  return ['easy', 'classic'].includes(params.get('touch')) || ['on', 'off'].includes(params.get('autosteam'))
+    || ['easy', 'classic'].includes(saved.touch) || typeof saved.autoSteam === 'boolean';
+}
+
 /**
  * The settings to start with.
  * @param {{ params?: URLSearchParams, storage?: Storage, touchDevice?: boolean }} options
