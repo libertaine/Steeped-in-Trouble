@@ -10,6 +10,10 @@ export function createControllerPrompts(doc, multishot) {
     ...tokens(':is([data-day], [data-errand], [data-choice], [data-supply]) kbd', []),
   ];
   const speakers = doc.querySelectorAll('[data-sound-toggle]');
+  const captions = [
+    ...tokens('.splash-hint', ['D-pad to choose · A to confirm · View for sound']),
+    ...tokens('.overlay-footer', ['A confirms · B goes back · Right stick scrolls']),
+  ];
   let active = false;
   return {
     update(next) {
@@ -23,6 +27,10 @@ export function createControllerPrompts(doc, multishot) {
             key.textContent = label;
             node.replaceChildren(key);
           }
+        }
+        for (const { node, original, label } of captions) {
+          if (active) node.textContent = label;
+          else node.replaceChildren(...original);
         }
       }
       for (const node of speakers) node.title = `${node.getAttribute('aria-label')} (${active ? 'View' : 'M'})`;

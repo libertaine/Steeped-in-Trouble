@@ -891,7 +891,6 @@ kbd {
 button:focus-visible { outline: 3px solid #d89b38; outline-offset: 2px; }
 
 body:not([data-input-source="gamepad"]) .controller-only,
-body[data-input-source="gamepad"] .keyboard-prompt,
 body[data-input-source="gamepad"] #overlayTouchSummary { display: none; }
 
 body[data-input-source="gamepad"] :is(button, summary, select, .reading-copy):focus {
