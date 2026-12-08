@@ -65,7 +65,12 @@ async function run(win, errors) {
   assert.equal(wc.getURL(), 'steeped://game/Steeped-in-Trouble/');
   const preferences = wc.getLastWebPreferences();
   for (const key of ['sandbox', 'contextIsolation', 'webSecurity']) assert.equal(preferences[key], true, key);
-  for (const key of ['nodeIntegration', 'spellcheck', 'devTools', 'webviewTag']) assert.equal(preferences[key], false, key);
+  assert.equal(preferences.nodeIntegration, false);
+  assert.notEqual(preferences.webviewTag, true);
+  assert.equal(wc.session.isSpellCheckerEnabled(), false);
+  wc.openDevTools({ mode: 'detach' });
+  assert.equal(wc.isDevToolsOpened(), false);
+  report.preferences = preferences;
   await evaluate(() => {
     Object.defineProperty(navigator, 'getGamepads', { value: () => {
       const { buttons = [], moving = false, external = false, connected = true } = window.testPad ?? {};
@@ -101,11 +106,11 @@ async function run(win, errors) {
       isolation: typeof window.process,
       analytics: !!document.querySelector('script[src*="umami"],link[href*="tracker-"]'),
       analyticsHidden: document.getElementById('analyticsNotice').hidden,
-      titleArt: document.querySelector('.splash-screen img').naturalWidth,
+      titleArtLoaded: document.querySelector('.splash-screen img').naturalWidth > 0,
     }));
     assert.deepEqual(security, {
       origin: 'steeped://game', secure: true, node: 'undefined', isolation: 'undefined',
-      analytics: false, analyticsHidden: true, titleArt: 520,
+      analytics: false, analyticsHidden: true, titleArtLoaded: true,
     });
     report.security = security;
     const blocked = await evaluate(async () => {
@@ -171,21 +176,23 @@ async function run(win, errors) {
 
     wc.debugger.attach('1.3');
     report.viewports = [];
-    for (const [width, height, deviceScaleFactor] of [
-      [1280, 800, 1], [1024, 640, 1.25], [960, 600, 1.333], [1280, 720, 1], [1920, 1080, 1],
+    for (const [width, height, deviceScaleFactor, corners] of [
+      [1280, 800, 1, 'on'], [1024, 640, 1.25, 'on'], [960, 600, 1.333, 'on'],
+      [1280, 720, 1, 'on'], [1920, 1080, 1, 'on'], [1024, 768, 1, 'off'],
     ]) {
       await wc.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
       await pause(150);
       const result = await evaluate(() => {
         const canvas = document.getElementById('game').getBoundingClientRect();
+        const scale = canvas.height * 1.16 * window.devicePixelRatio / 790;
         return {
           width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio,
-          corners: document.body.dataset.corners, cupPixels: canvas.height * (614 * 1.16 / 790) * window.devicePixelRatio,
+          corners: document.body.dataset.corners, rimPixels: 546 * scale, porcelainPixels: 614 * scale,
         };
       });
       assert.equal(result.width, width);
       assert.equal(result.height, height);
-      assert.equal(result.corners, 'on');
+      assert.equal(result.corners, corners);
       report.viewports.push(result);
       const picture = await wc.capturePage();
       fs.writeFileSync(path.join(output, `viewport-${width}-${height}.png`), picture.toPNG());
@@ -221,7 +228,8 @@ async function run(win, errors) {
     await poll(() => document.getElementById('instructionOverlay').open, true, 'relaunch Field Guide');
     await focus('overlayPrimaryBtn');
     await press(A);
-    await poll(phase, 'playing', 'resume saved pot');
+    const saved = JSON.parse(first.saves['steeped-in-trouble:pot-save']);
+    await poll(phase, saved.state.phase, 'resume the saved checkpoint phase');
     await press(MENU);
     await poll(() => document.getElementById('teaBreak').open, true, 'relaunch Tea Break');
   }
@@ -231,6 +239,10 @@ async function run(win, errors) {
   await focus(exit, breaking ? DOWN : UP);
   const unexpected = errors.filter((error) => !error.includes('https://example.invalid/steeped-offline-probe'));
   assert.deepEqual(unexpected, []);
+  report.resources = await evaluate(() =>
+    [...document.querySelectorAll('img[src], script[src], link[href]')].map((node) => node.src || node.href));
+  assert.ok(report.resources.some((url) => url.endsWith('/title-hero.svg')));
+  assert.ok(report.resources.every((url) => url.startsWith('steeped://game/') && !url.includes('/tracker-')));
   report.exitButton = exit;
   fs.writeFileSync(path.join(output, `renderer-${mode}.json`), JSON.stringify(report, null, 2) + '\n');
   // Do not await a second renderer frame after closing the window.

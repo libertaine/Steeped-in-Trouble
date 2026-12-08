@@ -44,7 +44,7 @@ for attempt in range(80):
             continue
         try:
             with open(f"/proc/{pid}/cmdline", "rb") as handle:
-                argv = handle.read().split(b"\0")
+                argv = handle.read().replace(b"\0", b" ").split()
         except OSError:
             continue
         if b"--type=renderer" in argv:
