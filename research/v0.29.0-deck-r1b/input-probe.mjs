@@ -28,6 +28,8 @@ const ENGINES = (args.engines ?? 'chromium,firefox').split(',');
 const SEGMENTS = Number(args.segments ?? 300);
 const DESKTOP = {
   deck: { width: 1280, height: 800 },
+  'deck-125': { width: 1024, height: 640 },
+  'deck-133': { width: 960, height: 600 },
   hd: { width: 1280, height: 720 },
   wxga: { width: 1440, height: 900 },
   fhd: { width: 1920, height: 1080 },
@@ -38,7 +40,7 @@ const DESKTOP = {
   svga: { width: 800, height: 600 },
 };
 const TOUCH = { phone: devices['Pixel 7'], 'phone-land': devices['Pixel 7 landscape'] };
-const FIREFOX_VIEWS = new Set(['deck', 'fhd', 'xga']);
+const FIREFOX_VIEWS = new Set(['deck', 'deck-125', 'fhd', 'xga']);
 const GEOMETRY = { H: 790, CX: 451, CY: 400, RIM: 273, CAMERA: 1.16 };
 const QUERY = '?debug&noOverlay&seed=1001&tea=house&mode=arcade&touch=classic&autosteam=off&analytics=off&ambientSeed=7';
 const sha = (value) => createHash('sha256').update(value).digest('hex').slice(0, 16);

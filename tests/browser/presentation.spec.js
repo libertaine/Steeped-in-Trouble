@@ -160,25 +160,33 @@ test('narrow and 3:2/4:3 viewports fall back cleanly to the compact tray without
   expect(problems).toEqual([]);
 });
 
-test('Immersive Tabletop scales across widescreen handheld and desktop resolutions without cup overlap', async ({ page, problems }) => {
+test('Immersive Tabletop scales across native, scaled 16:10 handheld, and desktop resolutions without cup overlap', async ({ page, problems }) => {
+  const pad = await mockController(page);
   await openGame(page, '&seed=7');
-  await page.keyboard.press('Enter');
+  await pad.press(A);
   await phase(page, 'playing');
   await page.evaluate(() => { window.__TEACUP__.game.state.spawnTimer = Infinity; });
-  for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080], [2560, 1440]]) {
+  for (const [width, height] of [[1024, 640], [960, 600], [1280, 720], [1440, 900], [1920, 1080], [2560, 1440]]) {
     await page.setViewportSize({ width, height });
     await corners(page, 'on');
+    await expect(page.locator('#resource1 .resource-label')).toHaveText('Multishot');
+    expect(await glyph(page, '#resource0'), `${width}x${height} L2 glyph`).toBe('"L2"');
+    expect(await glyph(page, '#resource1'), `${width}x${height} X glyph`).toBe('"X"');
     const box = await canvasBox(page);
     expect(box.height, `${width}x${height} full height`).toBeGreaterThan(height - 12);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     const header = await page.locator('header').boundingBox();
+    const tl = await page.locator('[data-slot="tl"]').boundingBox();
     const tr = await page.locator('[data-slot="tr"]').boundingBox();
+    const bl = await page.locator('[data-slot="bl"]').boundingBox();
+    const br = await page.locator('[data-slot="br"]').boundingBox();
     expect(overlaps(header, tr), `${width}x${height} header clear of TR`).toBe(false);
-    for (const selector of ['[data-slot="tl"]', '[data-slot="tr"]', '[data-slot="bl"]', '[data-slot="br"]']) {
-      const card = await page.locator(selector).boundingBox();
+    expect(overlaps(tl, bl), `${width}x${height} TL clear of BL`).toBe(false);
+    expect(overlaps(tr, br), `${width}x${height} TR clear of BR`).toBe(false);
+    for (const [name, card] of [['tl', tl], ['tr', tr], ['bl', bl], ['br', br]]) {
       const cx = box.x + (451 / 790) * box.height, cy = box.y + (400 / 790) * box.height, rim = (273 * 1.16 / 790) * box.height;
       const dx = Math.max(card.x - cx, 0, cx - (card.x + card.width)), dy = Math.max(card.y - cy, 0, cy - (card.y + card.height));
-      expect(Math.hypot(dx, dy), `${width}x${height} ${selector} clears rim`).toBeGreaterThan(rim);
+      expect(Math.hypot(dx, dy), `${width}x${height} ${name} clears rim`).toBeGreaterThan(rim);
     }
   }
   expect(problems).toEqual([]);

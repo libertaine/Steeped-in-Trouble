@@ -24,6 +24,8 @@ const OUT = resolve(args.out ?? 'tmp/deck-r1b-evidence/captures');
 const ENGINES = (args.engines ?? 'chromium,firefox').split(',');
 const VIEWS = {
   deck: { width: 1280, height: 800 },
+  'deck-125': { width: 1024, height: 640, dpr: 1.25 },
+  'deck-133': { width: 960, height: 600, dpr: 1.333 },
   hd: { width: 1280, height: 720 },
   wxga: { width: 1440, height: 900 },
   fhd: { width: 1920, height: 1080 },
@@ -37,7 +39,7 @@ const VIEWS = {
   'phone-land': { ...devices['Pixel 7 landscape'], mobile: true },
 };
 const VIEW_NAMES = (args.views ?? Object.keys(VIEWS).join(',')).split(',');
-const FIREFOX_VIEWS = new Set(['deck', 'fhd', 'xga']);
+const FIREFOX_VIEWS = new Set(['deck', 'deck-125', 'fhd', 'xga']);
 const INPUT = args.input ?? 'pad';
 const SCENARIOS = (args.scenarios ?? 'title,guide,ready,ordinary,dense,precision,powerups,havoc,boss-intro,boss-fight,boss-warning,steepini-saw,paused,tea-break,settling,reading,gameover').split(',');
 
@@ -352,7 +354,7 @@ for (const engineName of ENGINES) {
         const pad = !mobile && INPUT === 'pad';
         const options = mobile
           ? { viewport: view.viewport, deviceScaleFactor: view.deviceScaleFactor, isMobile: true, hasTouch: true, userAgent: view.userAgent }
-          : { viewport: { width: view.width, height: view.height } };
+          : { viewport: { width: view.width, height: view.height }, ...(view.dpr ? { deviceScaleFactor: view.dpr } : {}) };
         const context = await browser.newContext({ ...options, reducedMotion: 'no-preference' });
         const page = await context.newPage();
         const errors = [];

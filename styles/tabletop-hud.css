@@ -128,6 +128,21 @@ body[data-input-source="gamepad"][data-pad-sugar="R1"] [data-kind="sugar"] { --h
 body[data-input-source="keyboard"] [data-kind="milk"] { --hud-glyph: "Q"; }
 body[data-input-source="keyboard"] [data-kind="sugar"] { --hud-glyph: "E"; }
 
+body.game-ui[data-corners="on"] :is(#resource0, #resource1)::after {
+  content: var(--hud-glyph);
+  margin-left: auto;
+  flex: none;
+  min-width: 24px;
+  padding: 2px 5px;
+  border: 1.5px solid #e9d5a2;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: #fbf3de;
+  color: #183026;
+  font: 800 12.5px/1.2 ui-monospace, monospace;
+  text-align: center;
+}
+
 @media (min-width: 1000px) {
   body.game-ui :is(#resource0, #resource1)::after {
     content: var(--hud-glyph);
@@ -304,3 +319,45 @@ body:not([data-input-source="gamepad"]) .tabletop-steam .pad-only,
 body[data-input-source="gamepad"] .tabletop-steam .key-only,
 body[data-input-source="touch"] .tabletop-steam,
 body[data-scene-phase="reading"] .tabletop-steam { display: none; }
+
+/* Scaled handheld viewports (e.g. Steam Deck 1024 × 640 at 1.25× DPR, 960 × 600 at 1.33×):
+   scale CSS card width and type proportionally so physical size on the display matches 1280 × 800
+   while staying strictly outside the canvas and clearing Precision Streak and boss SCALDS badges. */
+@media (max-width: 1180px), (max-height: 700px) {
+  body.game-ui[data-corners="on"] .tabletop-corners {
+    --card-w: clamp(112px, calc((100vw - 100dvh * 920 / 790) / 2 - 10px), 240px);
+    --u: clamp(10.5px, 1.65vh, 14px);
+  }
+  body.game-ui[data-corners="on"] header {
+    top: calc(env(safe-area-inset-top) + 6px);
+    right: calc(env(safe-area-inset-right) + 6px);
+  }
+  body.game-ui[data-corners="on"] .header-actions :is(button, #menuBtn) {
+    min-height: 36px;
+    padding: 4px 9px;
+    font-size: clamp(11px, 1.7vh, 14px);
+  }
+  body.game-ui[data-corners="on"] .header-actions .sound-toggle { width: 36px; height: 36px; padding: 0; }
+  body.game-ui[data-corners="on"] .tabletop-corner { gap: 5px; }
+  body.game-ui[data-corners="on"] .tabletop-corner[data-corner="tl"] { top: 6px; left: 6px; }
+  body.game-ui[data-corners="on"] .tabletop-corner[data-corner="tr"] { top: max(48px, calc(env(safe-area-inset-top) + 48px)); right: 6px; }
+  body.game-ui[data-corners="on"] .tabletop-corner[data-corner="bl"] { bottom: 6px; left: 6px; }
+  body.game-ui[data-corners="on"] .tabletop-corner[data-corner="br"] { bottom: 6px; right: 6px; }
+  body.game-ui[data-corners="on"] .tabletop-card { padding: 6px 7px; gap: 4px; border-radius: 7px; }
+  body.game-ui[data-corners="on"] .tabletop-card .resource-condition { gap: 6px; }
+  body.game-ui[data-corners="on"] .tabletop-card .resource-condition svg { width: calc(var(--u) * 1.9); height: calc(var(--u) * 2.15); }
+  body.game-ui[data-corners="on"] .tabletop-card .resource-item { gap: 5px; }
+  body.game-ui[data-corners="on"] .tabletop-card .resource-item svg { width: calc(var(--u) * 1.9); height: calc(var(--u) * 2.15); }
+  body.game-ui[data-corners="on"] .tabletop-card .resource-item .resource-cubes { gap: 1px; }
+  body.game-ui[data-corners="on"] .tabletop-card .resource-item .resource-cubes svg { width: calc(var(--u) * 1.15); height: calc(var(--u) * 1.15); }
+  body.game-ui[data-corners="on"] .tabletop-card .resource-item .resource-strainer svg { height: calc(var(--u) * 1.6); }
+  body.game-ui[data-corners="on"] .tabletop-card .hud-mode { font-size: max(10px, calc(var(--u) * .9)); }
+  body.game-ui[data-corners="on"] .tabletop-card #hudAuto { font-size: max(10px, calc(var(--u) * .85)); padding: 1px 6px; }
+  body.game-ui[data-corners="on"] .tabletop-card :is(#resource0, #resource1)::after {
+    min-width: 19px;
+    padding: 1px 4px;
+    font-size: calc(var(--u) * 1.05);
+  }
+  body.game-ui[data-corners="on"] .tabletop-dock #mainBtn { min-height: 36px; padding: 6px 8px; }
+  body.game-ui[data-corners="on"] .tabletop-steam { padding: 3px 8px; }
+}

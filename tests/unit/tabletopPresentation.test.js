@@ -2,7 +2,7 @@
 // provisional Multishot terminology and boss warning cues.
 import { describe, expect, it } from 'vitest';
 import { buttonLabel, canvasPrompt, flameHint, inputSource } from '../../src/ui/inputPrompts.js';
-import { ARENA_ASPECT, MIN_CORNER_GUTTER, MIN_CORNER_HEIGHT, cornersEligible } from '../../src/ui/layout.js';
+import { ARENA_ASPECT, MIN_CORNER_GUTTER, MIN_CORNER_GUTTER_RATIO, MIN_CORNER_HEIGHT, cornersEligible } from '../../src/ui/layout.js';
 import { hudText, restockView } from '../../src/ui/hud.js';
 import { resourceView } from '../../src/ui/resources.js';
 import { trainingHeading, trainingInstruction } from '../../src/ui/training.js';
@@ -107,20 +107,25 @@ describe('button labels and controller-first Multishot terminology', () => {
 });
 
 describe('space-based responsive tabletop breakpoints', () => {
-  it('enables Immersive Tabletop corners on widescreen handheld and desktop viewports', () => {
+  it('enables Immersive Tabletop corners on widescreen handheld, scaled 16:10, and desktop viewports', () => {
     expect(MIN_CORNER_HEIGHT).toBe(560);
-    expect(MIN_CORNER_GUTTER).toBe(164);
+    expect(MIN_CORNER_GUTTER).toBe(124);
+    expect(MIN_CORNER_GUTTER_RATIO).toBe(0.19);
     expect(ARENA_ASPECT).toBeCloseTo(920 / 790, 5);
-    for (const [width, height] of [[1280, 800], [1280, 720], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]]) {
+    for (const [width, height] of [
+      [1280, 800], [1164, 727], [1024, 640], [960, 600],
+      [1280, 720], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440],
+    ]) {
       expect(cornersEligible({ width, height }), `${width}x${height}`).toBe(true);
     }
   });
 
-  it('falls back to the compact tray where gutters are narrow, short, portrait or touch-rail active', () => {
-    for (const [width, height] of [[1200, 800], [1024, 768], [960, 540], [900, 600], [800, 600], [610, 600], [844, 390], [412, 839], [375, 667]]) {
+  it('falls back to the compact tray where gutters are narrow, tight 3:2/4:3, short, portrait or touch-rail active', () => {
+    for (const [width, height] of [[1200, 800], [1080, 720], [1024, 768], [960, 540], [900, 600], [853, 533], [800, 600], [610, 600], [844, 390], [412, 839], [375, 667]]) {
       expect(cornersEligible({ width, height }), `${width}x${height}`).toBe(false);
     }
     expect(cornersEligible({ width: 1280, height: 800, onScreenControls: true })).toBe(false);
+    expect(cornersEligible({ width: 1024, height: 640, onScreenControls: true })).toBe(false);
     expect(cornersEligible({ width: 1920, height: 1080, onScreenControls: true })).toBe(false);
   });
 });

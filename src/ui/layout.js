@@ -10,7 +10,8 @@
 //   tray above the cup. Breakpoints are decided purely from available space.
 
 export const MIN_CORNER_HEIGHT = 560;
-export const MIN_CORNER_GUTTER = 164; // 150 px min corner card + 10 px inset + 4 px clearance
+export const MIN_CORNER_GUTTER = 124; // 112 px compact card + 8 px inset + 4 px clearance
+export const MIN_CORNER_GUTTER_RATIO = 0.19; // scale-invariant: admits 16:10 (0.218) & 16:9 (0.307), excludes 3:2 (0.168) & 4:3 (0.084)
 export const ARENA_ASPECT = 920 / 790;
 
 const ACTIVE = new Set(['playing', 'chocolate', 'grind', 'manager', 'boss']);
@@ -25,11 +26,15 @@ const SLOTS = {
 /**
  * Whether the current presentation space leaves wide enough side gutters beside
  * the 920 × 790 arena for the four tabletop corner cards without touching the
- * cup or its corner badges. Determined from space alone, never device identity.
+ * cup or its corner badges. Uses both a minimum CSS gutter and a scale-invariant
+ * gutter-to-height ratio so scaled 16:10/16:9 displays (e.g. 1024 × 640 at 1.25×
+ * DPR) keep Immersive Tabletop while tight 3:2/4:3 displays fall back cleanly.
+ * Determined from space alone, never device identity.
  */
 export function cornersEligible({ width, height, onScreenControls = false }) {
   if (onScreenControls || width <= height || height < MIN_CORNER_HEIGHT) return false;
-  return (width - height * ARENA_ASPECT) / 2 >= MIN_CORNER_GUTTER;
+  const gutter = (width - height * ARENA_ASPECT) / 2;
+  return gutter >= MIN_CORNER_GUTTER && gutter / height >= MIN_CORNER_GUTTER_RATIO;
 }
 
 /**
