@@ -1,0 +1,7 @@
+{
+  "name": "steeped-in-trouble",
+  "productName": "Steeped in Trouble",
+  "version": "0.28.0",
+  "private": true,
+  "main": "main.cjs"
+}

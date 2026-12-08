@@ -1,5 +1,5 @@
 // Title -> instructions -> cup. Only an explicit, fresh activation leaves title.
-export function createTitleScreen({ doc = document, onContinue, onInstructions = onContinue, onGraphics, onTraining = () => {}, sound = null }) {
+export function createTitleScreen({ doc = document, onContinue, onInstructions = onContinue, onGraphics, onTraining = () => {}, sound = null, exit = null }) {
   const dialog = doc.getElementById('arcadeSplash');
   const button = doc.getElementById('titleContinueBtn');
   const status = dialog.querySelector('[role="status"]');
@@ -53,7 +53,7 @@ export function createTitleScreen({ doc = document, onContinue, onInstructions =
       e.preventDefault();
       e.stopImmediatePropagation();
       if (open && ready && !wasHeld && !e.repeat) {
-        if ([instructions, graphics, training, sound].filter(Boolean).includes(doc.activeElement)) doc.activeElement.click();
+        if ([instructions, graphics, training, sound, exit].filter(Boolean).includes(doc.activeElement)) doc.activeElement.click();
         else proceed();
       }
     } else if (open && e.code === 'Space') {
@@ -64,11 +64,11 @@ export function createTitleScreen({ doc = document, onContinue, onInstructions =
         return;
       }
       // Space is steam, never a shortcut past title. On the speaker it is that button's own activation.
-      if (!sound || doc.activeElement !== sound) e.preventDefault();
+      if (doc.activeElement !== sound && doc.activeElement !== exit) e.preventDefault();
     } else if (open && e.code === 'Tab') {
       e.preventDefault();
       if (ready) {
-        const buttons = [button, instructions, training, graphics, sound].filter(Boolean);
+        const buttons = [button, instructions, training, graphics, sound, exit].filter(Boolean);
         const index = buttons.indexOf(doc.activeElement);
         buttons[(index + (e.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus({ preventScroll: true });
       }

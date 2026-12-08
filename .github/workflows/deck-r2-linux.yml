@@ -1,0 +1,92 @@
+name: DECK-R2 Linux qualification
+
+on:
+  push:
+    branches: [feature/v0.29.0-deck-r2]
+    paths: [desktop/**, src/**, index.html, .github/workflows/deck-r2-linux.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    if: github.ref == 'refs/heads/feature/v0.29.0-deck-r2' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - name: Build exact candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p tmp/pilot tmp/qualification
+          { git rev-parse HEAD; node --version; uname -a; cat /etc/os-release; } > tmp/qualification/runner.txt
+          npm ci
+          npm run lint
+          npm run test:unit:release
+          npm run build
+          url="$(node -p "require('./desktop/electron-runtime.json').url")"
+          curl --fail --location --silent --show-error "$url" --output tmp/electron.zip
+          python3 desktop/scripts/build-linux.py --runtime-zip tmp/electron.zip --output tmp/pilot
+      - name: Qualify archive and user-local installation
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth apparmor libasound2t64 libgtk-3-0t64 libnss3 desktop-file-utils
+          python3 desktop/qualification/package.py tmp/pilot/*.tar.gz dist "$RUNNER_TEMP/steeped-package" | tee tmp/qualification/package.log
+      - name: Qualify the sandboxed runtime on connected and disconnected Linux
+        run: |
+          set -euo pipefail
+          base=/opt/steeped-deck-r2-ci
+          src="$RUNNER_TEMP/steeped-package/steeped-in-trouble-v0.29.0-deck-r2-linux-x64"
+          probe="$RUNNER_TEMP/steeped-test-copy"
+          cp -a "$src" "$probe"
+          python3 desktop/qualification/prepare-probe.py "$probe"
+          sudo install -d -m 0755 "$base"
+          sudo cp -a "$src" "$base/exact"
+          sudo cp -a "$probe" "$base/probe"
+          sudo chown -R root:root "$base"
+          {
+            sysctl kernel.apparmor_restrict_unprivileged_userns || true
+            stat -c '%n %U:%G %a' "$base/"{exact,probe}/steeped-in-trouble-bin "$base/exact/chrome-sandbox"
+            ldd "$base/exact/steeped-in-trouble-bin"
+          } | tee tmp/qualification/linux-host.txt
+          if [[ "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || true)" == 1 ]]; then
+            for lane in exact probe; do
+              printf 'abi <abi/4.0>,\ninclude <tunables/global>\nprofile steeped-ci-%s %s/%s/steeped-in-trouble-bin flags=(unconfined) {\n  userns,\n}\n' \
+                "$lane" "$base" "$lane" > "$RUNNER_TEMP/steeped-apparmor-$lane"
+              sudo apparmor_parser -r "$RUNNER_TEMP/steeped-apparmor-$lane"
+            done
+          fi
+          script="$GITHUB_WORKSPACE/desktop/qualification/runtime.sh"
+          logs="$GITHUB_WORKSPACE/tmp/qualification"
+          xvfb-run -a bash "$script" "$base/exact" "$base/probe" "$logs/connected" connected
+          sudo unshare --net -- runuser -u "$(id -un)" -- xvfb-run -a bash "$script" "$base/exact" "$base/probe" "$logs/offline" offline
+      - name: Save qualification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: deck-r2-linux-evidence
+          path: |
+            tmp/qualification/**/*.log
+            tmp/qualification/**/*.json
+            tmp/qualification/**/*.txt
+            tmp/qualification/**/viewport-*.png
+            !tmp/qualification/**/profile/**
+            !tmp/qualification/**/probe-profile/**
+            !tmp/qualification/**/cache/**
+            !tmp/qualification/**/data/**
+            coverage/release-unit.json
+          if-no-files-found: error
+      - name: Save qualified pilot bytes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: deck-r2-linux-x64
+          path: tmp/pilot/
+          if-no-files-found: error

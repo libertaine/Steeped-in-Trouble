@@ -1,0 +1,32 @@
+#!/usr/bin/env sh
+# Adapted from Mini Drifters DECK-R3D (d127e2d). See LICENSE.mini-drifters.
+set -eu
+
+app_dir="$(dirname -- "$(readlink -f -- "$0")")"
+binary="$app_dir/steeped-in-trouble-bin"
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h)
+      printf 'Steeped in Trouble offline edition\nUsage: %s [--windowed] [--multishot=r1] [--app-version]\n' "$0"
+      exit 0
+      ;;
+    --windowed|--multishot=r1|--app-version|--log-net-log=/*) ;;
+    *)
+      printf 'Unsupported launch option: %s\n' "$arg" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [ ! -x "$binary" ] || [ -L "$binary" ]; then
+  printf 'Bundled runtime is missing or invalid: %s\n' "$binary" >&2
+  exit 1
+fi
+
+unset ELECTRON_RUN_AS_NODE ELECTRON_NO_ASAR ELECTRON_NO_ATTACH_CONSOLE ELECTRON_ENABLE_LOGGING \
+  ELECTRON_LOG_FILE ELECTRON_EXTRA_LAUNCH_ARGS ELECTRON_FORCE_IS_PACKAGED NODE_OPTIONS \
+  NODE_EXTRA_CA_CERTS NODE_PATH NODE_REDIRECT_WARNINGS CHROME_DEVEL_SANDBOX \
+  GOOGLE_API_KEY GOOGLE_DEFAULT_CLIENT_ID GOOGLE_DEFAULT_CLIENT_SECRET \
+  HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy
+
+exec "$binary" --class=steeped-in-trouble "$@"

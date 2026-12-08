@@ -19,6 +19,12 @@ export default [
     },
   },
   {
+    files: ['desktop/**/*.{cjs,mjs}'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
     rules: {
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }],
     },

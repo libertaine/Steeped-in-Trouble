@@ -36,6 +36,7 @@ import { createControllerMenu } from './ui/controllerMenu.js';
 import { createControllerPrompts } from './ui/controllerPrompts.js';
 import { inputSource } from './ui/inputPrompts.js';
 import { createLayout } from './ui/layout.js';
+import { attachStandaloneUI, isStandalone } from './ui/standalone.js';
 
 
 const INSTANCE_KEY = Symbol.for('steeped-in-trouble');
@@ -68,7 +69,8 @@ function boot() {
   // Optional: privacy extensions may block the analytics module itself. A blocked
   // import must never prevent gameplay from initializing.
   let analytics = null;
-  let analyticsPending = import.meta.env.PROD && location.protocol !== 'file:';
+  const standalone = isStandalone(window.location);
+  let analyticsPending = import.meta.env.PROD && !standalone && location.protocol !== 'file:';
   let analyticsDisposed = false;
   const pendingAnalytics = [];
   function recordAnalytics(method, ...args) {
@@ -115,6 +117,8 @@ function boot() {
 
   // A remembered "on" still waits for the player's first gesture (see audio/audio.js).
   const audio = createAudio({ enabled: initialSound(storage) });
+  const exit = standalone ? attachStandaloneUI(document) : null;
+  if (standalone) audio.unlock();
   // Before the title screen, so its Enter (which it keeps to itself) can still unlock audio.
   const sound = createSoundToggle({ doc: document, audio, storage });
   // Migration preview uses a disposable store; the browser's real pot stays intact.
@@ -317,7 +321,7 @@ function boot() {
     }
   };
   title = createTitleScreen({ doc: document, onTraining: () => trainingUI.launch(), onGraphics: toggleGraphics,
-    sound: document.getElementById('titleSoundBtn'), onContinue: continueTitle,
+    sound: document.getElementById('titleSoundBtn'), exit, onContinue: continueTitle,
     onInstructions: () => {
       if (game.state.phase === 'ready') { continueTitle(); return; }
       overlay.show({ fromTitle: true, onReturn: () => {

@@ -1,0 +1,239 @@
+/* global window, document, AudioContext, requestAnimationFrame */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { app, powerMonitor } = require('electron');
+
+const mode = process.env.STEEPED_PROBE_MODE;
+const output = process.env.STEEPED_PROBE_OUTPUT;
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const A = 0, X = 2, L2 = 6, R2 = 7, VIEW = 8, MENU = 9, DOWN = 13, UP = 12;
+
+// This file is installed only into a disposable test copy. It runs the
+// production entry point and drives it through the standard Gamepad API.
+app.once('browser-window-created', (_event, win) => {
+  const wc = win.webContents;
+  const errors = [];
+  wc.on('console-message', ({ level, message }) => {
+    if (level === 'error') errors.push(message);
+  });
+  wc.once('did-finish-load', () => run(win, errors).catch((error) => {
+    console.error(error);
+    app.exit(1);
+  }));
+});
+require('./main.cjs');
+
+async function run(win, errors) {
+  const wc = win.webContents;
+  const evaluate = (callback, value) => wc.executeJavaScript(
+    `(${callback.toString()})(${JSON.stringify(value) ?? 'undefined'})`,
+  );
+  const report = { mode, runtime: process.versions };
+  async function poll(callback, expected, label) {
+    for (let i = 0; i < 120; i++) {
+      const value = await evaluate(callback);
+      if (value === expected) return;
+      await pause(50);
+    }
+    assert.fail(`${label}: expected ${expected}, saw ${await evaluate(callback)}`);
+  }
+  function pad({ buttons = [], moving = false, external = false, connected = true } = {}) {
+    return evaluate((state) => {
+      window.testPad = state;
+      return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, { buttons, moving, external, connected });
+  }
+  async function press(button) {
+    await pad({ buttons: [button] });
+    await pad();
+  }
+  async function focus(id, direction = DOWN) {
+    for (let i = 0; i < 22; i++) {
+      if (await evaluate(() => document.activeElement.id) === id) return;
+      await press(direction);
+    }
+    assert.fail(`Controller could not reach ${id}`);
+  }
+  const phase = () => document.body.dataset.phase;
+  const stats = () => {
+    const { state } = window[Symbol.for('steeped-in-trouble')].game;
+    return { angle: state.angle, fire: state.roundStats.volleys, milk: state.roundStats.milkUses, sugar: state.roundStats.sugarUses };
+  };
+
+  await poll(() => !document.querySelector('.splash-actions').hidden && document.hasFocus(), true, 'title and focus');
+  assert.equal(wc.getURL(), 'steeped://game/Steeped-in-Trouble/');
+  const preferences = wc.getLastWebPreferences();
+  for (const key of ['sandbox', 'contextIsolation', 'webSecurity']) assert.equal(preferences[key], true, key);
+  for (const key of ['nodeIntegration', 'spellcheck', 'devTools', 'webviewTag']) assert.equal(preferences[key], false, key);
+  await evaluate(() => {
+    Object.defineProperty(navigator, 'getGamepads', { value: () => {
+      const { buttons = [], moving = false, external = false, connected = true } = window.testPad ?? {};
+      return connected ? [{
+        id: external ? 'External standard test pad' : 'Primary standard test pad',
+        index: Number(external), connected, mapping: 'standard',
+        axes: [moving ? 0.8 : 0, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, (_, i) => ({
+          value: Number(buttons.includes(i)), pressed: buttons.includes(i),
+        })),
+      }] : [];
+    } });
+    const NativeAudioContext = AudioContext;
+    window.AudioContext = class extends NativeAudioContext {
+      constructor() {
+        super();
+        window.testAudio = this;
+      }
+      createOscillator() {
+        window.testNotes = (window.testNotes ?? 0) + 1;
+        return super.createOscillator();
+      }
+    };
+  });
+  await pad();
+  assert.equal(await evaluate(() => navigator.getGamepads()[0].mapping), 'standard');
+
+  if (mode === 'first') {
+    const security = await evaluate(() => ({
+      origin: window.location.origin,
+      secure: window.isSecureContext,
+      node: typeof window.require,
+      isolation: typeof window.process,
+      analytics: !!document.querySelector('script[src*="umami"],link[href*="tracker-"]'),
+      analyticsHidden: document.getElementById('analyticsNotice').hidden,
+      titleArt: document.querySelector('.splash-screen img').naturalWidth,
+    }));
+    assert.deepEqual(security, {
+      origin: 'steeped://game', secure: true, node: 'undefined', isolation: 'undefined',
+      analytics: false, analyticsHidden: true, titleArt: 520,
+    });
+    report.security = security;
+    const blocked = await evaluate(async () => {
+      try { await fetch('https://example.invalid/steeped-offline-probe'); return false; }
+      catch { return true; }
+    });
+    assert.equal(blocked, true);
+    assert.equal(await evaluate(() => window.open('about:blank') === null), true);
+    await press(VIEW);
+    await poll(() => window.testAudio?.state, 'running', 'untrusted Gamepad API audio initialization');
+    await poll(() => window.testNotes > 0, true, 'title synth');
+    assert.equal(await evaluate(() => navigator.userActivation.hasBeenActive), false);
+    await press(VIEW);
+    assert.equal(await evaluate(() => document.getElementById('titleSoundBtn').dataset.muted), 'true');
+    await press(VIEW);
+    await press(A);
+    await poll(() => document.getElementById('instructionOverlay').open, true, 'controller Field Guide');
+    await focus('overlayPrimaryBtn');
+    await press(A);
+    await poll(phase, 'playing', 'controller gameplay');
+    await evaluate(() => Object.assign(window[Symbol.for('steeped-in-trouble')].game.state, {
+      spawnTimer: 1000, milkLeft: 3, sugarLeft: 2,
+    }));
+    const before = await evaluate(stats);
+    await pad({ moving: true, buttons: [R2, L2, X] });
+    await pause(250);
+    await pad();
+    const after = await evaluate(stats);
+    assert.notEqual(after.angle, before.angle);
+    assert.ok(after.fire > before.fire);
+    assert.equal(after.milk, before.milk + 1);
+    assert.equal(after.sugar, before.sugar + 1);
+    await pad({ connected: false });
+    await poll(phase, 'paused', 'controller disconnection');
+    await pad({ external: true, moving: true, buttons: [R2, L2, X, MENU] });
+    await pause(200);
+    assert.deepEqual(await evaluate(stats), after);
+    assert.equal(await evaluate(phase), 'paused');
+    await pad({ external: true });
+    await pad({ external: true, buttons: [MENU] });
+    await poll(phase, 'playing', 'external pad deliberate resume');
+    await pad();
+    await poll(phase, 'paused', 'transition to primary pad');
+    await pad();
+    await press(MENU);
+    await poll(phase, 'playing', 'primary pad deliberate resume');
+
+    for (let i = 0; i < 3; i++) {
+      powerMonitor.emit('suspend');
+      await poll(phase, 'paused', 'focus-preserving host suspend');
+      const pausedStats = await evaluate(stats);
+      await pad({ moving: true, buttons: [R2, L2, X, MENU] });
+      powerMonitor.emit('resume');
+      await pause(200);
+      assert.equal(await evaluate(phase), 'paused');
+      assert.deepEqual(await evaluate(stats), pausedStats);
+      await pad();
+      await press(MENU);
+      await poll(phase, 'playing', 'resume after neutral input');
+      await poll(() => window.testAudio?.state, 'running', 'audio following simulated resume');
+    }
+    report.controlledPowerCycles = 3;
+
+    wc.debugger.attach('1.3');
+    report.viewports = [];
+    for (const [width, height, deviceScaleFactor] of [
+      [1280, 800, 1], [1024, 640, 1.25], [960, 600, 1.333], [1280, 720, 1], [1920, 1080, 1],
+    ]) {
+      await wc.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
+      await pause(150);
+      const result = await evaluate(() => {
+        const canvas = document.getElementById('game').getBoundingClientRect();
+        return {
+          width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio,
+          corners: document.body.dataset.corners, cupPixels: canvas.height * (614 * 1.16 / 790) * window.devicePixelRatio,
+        };
+      });
+      assert.equal(result.width, width);
+      assert.equal(result.height, height);
+      assert.equal(result.corners, 'on');
+      report.viewports.push(result);
+      const picture = await wc.capturePage();
+      fs.writeFileSync(path.join(output, `viewport-${width}-${height}.png`), picture.toPNG());
+    }
+    await wc.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
+    wc.debugger.detach();
+
+    // Complete a cup through the existing simulation and checkpoint event.
+    await evaluate(() => {
+      const game = window[Symbol.for('steeped-in-trouble')].game, s = game.state;
+      s.current = null; s.modifiers.laneDrift = false; s.kills = s.target - 1;
+      s.enemies = [{ angle: s.angle, radius: 180, speed: 0, wiggle: 0, shifted: false, size: 10, alpha: 1 }];
+      s.shots = [{ angle: s.angle, radius: 180, speed: 0, sugar: false, veer: 0, golden: false }];
+      game.update(1 / 120);
+    });
+    await poll(() => !!localStorage.getItem('steeped-in-trouble:pot-save'), true, 'game-written checkpoint');
+    report.saves = await evaluate(() => Object.fromEntries(
+      Object.entries(localStorage).filter(([key]) => key.startsWith('steeped-in-trouble:')),
+    ));
+    assert.equal(JSON.parse(report.saves['steeped-in-trouble:pot-save']).schemaVersion, 8);
+    await press(MENU);
+    await poll(() => document.getElementById('teaBreak').open, true, 'Tea Break');
+    await focus('breakTitleBtn');
+    await press(A);
+    await poll(() => document.getElementById('arcadeSplash').open, true, 'Return to Title');
+  } else {
+    const first = JSON.parse(fs.readFileSync(path.join(output, 'renderer-first.json'), 'utf8'));
+    report.saves = await evaluate(() => Object.fromEntries(
+      Object.entries(localStorage).filter(([key]) => key.startsWith('steeped-in-trouble:')),
+    ));
+    assert.deepEqual(report.saves, first.saves);
+    await press(A);
+    await poll(() => document.getElementById('instructionOverlay').open, true, 'relaunch Field Guide');
+    await focus('overlayPrimaryBtn');
+    await press(A);
+    await poll(phase, 'playing', 'resume saved pot');
+    await press(MENU);
+    await poll(() => document.getElementById('teaBreak').open, true, 'relaunch Tea Break');
+  }
+
+  const breaking = mode !== 'first';
+  const exit = breaking ? 'breakExitBtn' : 'titleExitBtn';
+  await focus(exit, breaking ? DOWN : UP);
+  const unexpected = errors.filter((error) => !error.includes('https://example.invalid/steeped-offline-probe'));
+  assert.deepEqual(unexpected, []);
+  report.exitButton = exit;
+  fs.writeFileSync(path.join(output, `renderer-${mode}.json`), JSON.stringify(report, null, 2) + '\n');
+  // Do not await a second renderer frame after closing the window.
+  await evaluate((confirm) => { window.testPad = { buttons: [confirm], connected: true }; }, A);
+  setTimeout(() => { console.error('Gamepad exit did not close Electron'); app.exit(1); }, 4000);
+}

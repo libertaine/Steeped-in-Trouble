@@ -78,6 +78,7 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
   breakControls?.addEventListener('click', handleBreakControls);
   dialog.addEventListener('cancel', cancel);
   win.addEventListener('blur', backgrounded);
+  win.addEventListener('steeped:runtime-suspend', backgrounded);
   doc.addEventListener('visibilitychange', visibility);
   // One layout: offers stay beside the cup and reference panels live in Tea Break.
   dock.prepend(primary);
@@ -110,6 +111,7 @@ export function createPresentation({ doc = document, game, resetInput, onShowCon
       breakControls?.removeEventListener('click', handleBreakControls);
       dialog.removeEventListener('cancel', cancel);
       win.removeEventListener('blur', backgrounded);
+      win.removeEventListener('steeped:runtime-suspend', backgrounded);
       doc.removeEventListener('visibilitychange', visibility);
     },
   };
