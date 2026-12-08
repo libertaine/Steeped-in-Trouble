@@ -9,6 +9,7 @@ import { managerInProgress } from '../gameplay/mycelium.js';
 import { bossInProgress } from '../gameplay/bosses.js';
 import { multiplier } from '../gameplay/kettle.js';
 import { havocInProgress } from '../gameplay/chocolate.js';
+import { inputSource } from './inputPrompts.js';
 
 const escape = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const svg = (body) => `<svg viewBox="0 0 48 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -61,13 +62,14 @@ const stat = (label, value) => ({ label, value: String(value) });
 const inventory = (kind, label, current, capacity, note = '') => ({ kind, label, current, capacity, note, value: `${current}/${capacity}` });
 
 /** A fresh projection, never a second inventory. Existing helpers include pause. */
-export function resourceView(s, text) {
+export function resourceView(s, text, source = 'keyboard') {
   const g = grindInProgress(s), c = havocInProgress(s), m = managerInProgress(s), b = bossInProgress(s);
   const phase = s.phase === PHASE.PAUSED ? s.pausedFrom : s.phase;
   const milkCap = milkCapacity(s);
   const milk = inventory('milk', 'Milk', s.milkLeft, milkCap, s.milkLeft > milkCap ? '+ bonus' : '');
   const cap = sugarCapacity(s);
-  const sugar = inventory('sugar', 'Sugar', s.sugarLeft, cap, s.sugarLeft > cap ? '+ bonus'
+  const sugarLabel = source === 'gamepad' ? 'Multishot' : 'Sugar';
+  const sugar = inventory('sugar', sugarLabel, s.sugarLeft, cap, s.sugarLeft > cap ? '+ bonus'
     : s.modifiers.sugarRegenInterval && s.sugarLeft < cap ? `Next ${seconds(s.sugarRegenTimer)}` : '');
   const normal = !g && !m && !c && !b;
   // A boss attack the player must step away from right now (presentation emphasis only).
@@ -97,7 +99,9 @@ export function resourceView(s, text) {
         cue = `${text.hudStatus} · ${pausedLeft}${b.whistle?.stage === 'count' ? 'Count-in: leave the wedge' : 'Play the glowing notes'}${chain >= 2 ? ` · run ${chain} (×${multiplier(chain)})` : ''}`;
       } else {
         const stage = b.trick.stage;
-        cue = `${text.hudStatus} · ${pausedLeft}${stage === 'guess' ? 'Choose a cup' : stage === 'bow' ? 'He is bowing: steam him' : stage === 'shuffle' ? 'Follow Gerald' : 'Watch the cups'}`;
+        const sawWarn = !!(b.trick.saw && b.trick.saw.at <= 0 && b.trick.saw.stage === 'warn');
+        alert = sawWarn;
+        cue = `${text.hudStatus} · ${pausedLeft}${stage === 'guess' ? 'Choose a cup' : stage === 'bow' ? 'He is bowing: steam him' : stage === 'shuffle' ? 'Follow Gerald' : 'Watch the cups'}${sawWarn ? ' · Sidestep the saw' : ''}`;
       }
     } else {
       cue = text.roundTitle;
@@ -160,8 +164,8 @@ export function createResources(doc) {
     el[html ? 'innerHTML' : 'textContent'] = value;
   };
   return {
-    update(s, text) {
-      const v = resourceView(s, text);
+    update(s, text, source = inputSource(doc)) {
+      const v = resourceView(s, text, source);
       if (root.dataset.normal !== String(v.normal)) root.dataset.normal = String(v.normal);
       if (root.dataset.condition !== v.condition.id) root.dataset.condition = v.condition.id;
       if (root.dataset.alert !== String(v.alert)) root.dataset.alert = String(v.alert);
@@ -184,15 +188,17 @@ export function createResources(doc) {
         const label = item.kind ? `${item.label}: ${item.current} available, ${item.capacity} normal capacity${item.note ? `, ${item.note}` : ''}` : `${item.label}: ${item.value}`;
         if (el.getAttribute('aria-label') !== label) el.setAttribute('aria-label', label);
       });
-      write('resourceGuidance', v.normal ? '' : v.cue.replace(`${text.hudStatus} · `, '').replace(text.hudStatus, ''));
+      const guidance = v.normal ? '' : v.cue.replace(`${text.hudStatus} · `, '').replace(text.hudStatus, '');
+      write('resourceGuidance', guidance === v.title ? '' : guidance);
       write('resourceScore', v.score);
     },
     handle(event) {
+      const sugarName = inputSource(doc) === 'gamepad' ? 'Multishot' : 'Sugar';
       const feedback = {
         milk: [0, 'Milk used'],
-        sugar: [1, 'Sugar used'],
+        sugar: [1, `${sugarName} used`],
         strain: [2, 'Leaf caught'],
-        supplyBought: [event.kind === 'sugar' ? 1 : 0, `${event.kind === 'sugar' ? 'Sugar' : 'Milk'} restocked`],
+        supplyBought: [event.kind === 'sugar' ? 1 : 0, `${event.kind === 'sugar' ? sugarName : 'Milk'} restocked`],
       }[event.type];
       if (!feedback) return;
       const el = doc.getElementById(`resource${feedback[0]}`);

@@ -19,7 +19,7 @@ import {
 const MAX_PIXEL_RATIO = 2;
 const SETTLE_SECONDS = 0.12; // wait for a layout change to finish before measuring
 const FRAME_TOLERANCE = 2; // CSS px: the playfield's border sits between its box and the stage
-const BODY_KEYS = ['view', 'phase', 'readingReady', 'onscreenControls', 'mode', 'touch'];
+const BODY_KEYS = ['view', 'phase', 'readingReady', 'onscreenControls', 'mode', 'touch', 'corners'];
 
 /** Intersection of two rectangles, or null. */
 function overlap(a, b) {
@@ -78,11 +78,25 @@ export function createAmbient({ canvas, quality = () => 'high', seed, ants } = {
   const clip = host.closest('.playfield') ?? host;
   const ctx = canvas.getContext('2d');
   // Everything on the stage or in the playfield that could cover it, except
-  // decorative (aria-hidden) layers such as this one and the touch ring.
-  // Collected again at each measurement: a view switch moves panels between them.
-  const collect = () => [...new Set([...host.children, ...(clip === host ? [] : clip.children),
-    doc.getElementById('upgradeOffer'), doc.getElementById('restockOffer')].filter(Boolean))]
-    .filter((element) => element !== host && element.getAttribute('aria-hidden') !== 'true');
+  // decorative (aria-hidden) layers and the full-stage corner positioning shell
+  // (its individual visible corner cards, dock and steam chip are guarded instead).
+  // Collected again at each measurement: a view or corner switch moves panels.
+  const collect = () => {
+    const corners = doc.getElementById?.('tabletopCorners');
+    const cornerItems = corners && !corners.hidden && corners.querySelectorAll
+      ? [...corners.querySelectorAll('.tabletop-card, .tabletop-dock, .tabletop-steam')]
+      : [];
+    const items = [...new Set([
+      ...host.children,
+      ...(clip === host ? [] : [...clip.children].filter((element) => element !== corners)),
+      ...cornerItems,
+      doc.querySelector?.('header'),
+      doc.getElementById?.('upgradeOffer'),
+      doc.getElementById?.('restockOffer'),
+    ].filter(Boolean))];
+    return items.filter((element) => element !== host
+      && (element.classList?.contains('tabletop-steam') || element.getAttribute?.('aria-hidden') !== 'true'));
+  };
   let candidates = collect();
   let hiddenKey = candidates.map((element) => element.hidden);
   let childCount = -1;

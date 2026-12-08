@@ -1,0 +1,306 @@
+/* Immersive Tabletop responsive presentation (DECK-R1B).
+ * On wide landscape displays with enough side gutter beside the 920 × 790 cup
+ * (and no on-screen touch rail), active cups, encounters and the brief leaf-
+ * settling ceremony move the existing HUD nodes into four tabletop corner
+ * cards (src/ui/layout.js). Between cups and on narrower landscape screens,
+ * the brand bar folds into a compact HUD tray with legible handheld type.
+ * Presentation only: logical coordinates, hitboxes, input and saves never change. */
+
+:root { --tabletop-gold: #b5914a; --tabletop-cream: #f4ebd4; }
+
+.tabletop-corners[hidden] { display: none !important; }
+
+/* Training: tell controller players how to reach the training buttons. */
+.training-pad-hint { margin: 6px 0 0; font: 700 12px/1.35 ui-monospace, monospace; color: var(--parlor-ink-soft, #465e50); text-align: center; }
+body[data-input-source="gamepad"] .touch-note { display: none; }
+
+/* ---------- Compact landscape HUD tray (between cups, and fallback where gutters are narrow) ---------- */
+@media (orientation: landscape) and (min-width: 800px) {
+  body.game-ui { position: relative; }
+  body.game-ui header {
+    position: absolute;
+    z-index: 6;
+    top: calc(env(safe-area-inset-top) + 10px);
+    right: calc(env(safe-area-inset-right) + 12px);
+    min-height: 0;
+    padding: 0;
+    border-bottom-width: 0;
+    background: none;
+  }
+  body.game-ui header > div:first-child,
+  body.game-ui #controllerHudGuide { display: none; }
+  body.game-ui .header-actions #menuBtn { white-space: nowrap; }
+  body.game-ui main { padding: 4px; max-width: none; }
+  body.game-ui .hud-top { padding: 4px 218px 4px 8px; gap: 3px; min-height: 56px; }
+  body.game-ui[data-onscreen-controls="shown"] .hud-top { padding-right: 62px; }
+  body.game-ui .resource-strip {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1.15fr) repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 3px 8px;
+  }
+  body.game-ui .resource-strip .resource-condition > div,
+  body.game-ui .resource-strip .resource-progress { overflow: hidden; }
+  body.game-ui .resource-strip #resourceProgressLabel {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.game-ui .resource-strip .resource-item b { white-space: nowrap; }
+  body.game-ui .restock-btn kbd { min-width: 22px; padding: 2px 5px; font-size: 12px; }
+}
+
+@media (orientation: landscape) and (min-width: 800px) and (max-height: 600px) {
+  body.game-ui header { top: calc(env(safe-area-inset-top) + 6px); }
+  body.game-ui .hud-top { padding: 3px 218px 3px 8px; gap: 2px; min-height: 52px; }
+  body.game-ui[data-onscreen-controls="shown"] .hud-top { padding-right: 62px; }
+  body.game-ui .resource-strip {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.1fr) repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding: 2px 6px;
+  }
+}
+
+/* Desktop, XGA fallback and handheld widths: two-line stacked cells with handheld-legible type. */
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 561px) {
+  body.game-ui .resource-strip {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 3px 10px;
+    height: 46px;
+  }
+  body.game-ui .resource-strip .resource-item { gap: 6px; }
+  body.game-ui .resource-strip svg { width: 26px; height: 28px; }
+  body.game-ui .resource-strip .resource-cubes { width: auto; flex-wrap: nowrap; }
+  body.game-ui .resource-strip .resource-cubes svg { width: 17px; height: 17px; }
+  body.game-ui .resource-strip .resource-strainer svg { height: 22px; }
+  body.game-ui .resource-strip .resource-condition > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    overflow: hidden;
+  }
+  body.game-ui .resource-strip .resource-condition .hudlabel,
+  body.game-ui .resource-strip .resource-condition small,
+  body.game-ui .resource-strip #resourceTitle {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.game-ui .resource-strip .resource-condition .hudlabel,
+  body.game-ui .resource-strip .resource-condition small { font-size: 13px; line-height: 1.2; }
+  body.game-ui .resource-strip #resourceTitle { font-size: 14px; line-height: 1.2; }
+  body.game-ui #resourceStrip[data-normal="false"] #spillMargin { display: none; }
+  body.game-ui .resource-strip .resource-progress { font-size: 12.5px; }
+  body.game-ui .resource-strip .resource-progress progress { height: 8px; margin-top: 4px; }
+  body.game-ui .resource-strip .resource-item > span:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 5px;
+    min-width: 0;
+  }
+  body.game-ui .resource-strip .resource-label {
+    flex-basis: 100%;
+    font-size: 12.5px;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.game-ui .resource-strip .resource-item b { font-size: 16px; line-height: 1.15; }
+  body.game-ui .resource-strip .resource-item small { font-size: 11.5px; line-height: 1.15; }
+  body.game-ui .resource-secondary { font-size: 13px; gap: 10px; }
+  body.game-ui .resource-secondary #hudStatus { font-size: 13px; }
+  body.game-ui .hud-mode { font-size: 13px; }
+  body.game-ui .header-actions :is(button, #menuBtn) { font-size: 13px; }
+  body.game-ui #resourceScore { font-size: 15px; }
+  body.game-ui .resource-secondary #resourceGuidance { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* In the tray the keycap leads its own cell, so it cannot read as the next item's. */
+  body.game-ui .resource-strip :is(#resource0, #resource1)::after { order: -1; margin-left: 0; }
+}
+
+/* Button glyphs on power-up indicators: show the button for the active input. */
+body[data-input-source="gamepad"] [data-kind="milk"] { --hud-glyph: "L2"; }
+body[data-input-source="gamepad"] [data-kind="sugar"] { --hud-glyph: "X"; }
+body[data-input-source="gamepad"][data-pad-sugar="R1"] [data-kind="sugar"] { --hud-glyph: "R1"; }
+body[data-input-source="keyboard"] [data-kind="milk"] { --hud-glyph: "Q"; }
+body[data-input-source="keyboard"] [data-kind="sugar"] { --hud-glyph: "E"; }
+
+@media (min-width: 1000px) {
+  body.game-ui :is(#resource0, #resource1)::after {
+    content: var(--hud-glyph);
+    margin-left: auto;
+    flex: none;
+    min-width: 24px;
+    padding: 2px 5px;
+    border: 1.5px solid #e9d5a2;
+    border-bottom-width: 3px;
+    border-radius: 6px;
+    background: #fbf3de;
+    color: #183026;
+    font: 800 12.5px/1.2 ui-monospace, monospace;
+    text-align: center;
+  }
+}
+
+/* Boss attacks to step away from: emphasize the active cue in both tray and corner modes. */
+body.game-ui :is(#resourceStrip[data-alert="true"] ~ .resource-secondary, .tabletop-corners[data-alert="true"]) #resourceGuidance:not(:empty) {
+  color: #2b1205;
+  background: #ffcf73;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-weight: 700;
+  animation: tabletop-alert 0.9s ease-in-out infinite;
+}
+@keyframes tabletop-alert { 50% { background: #ffe7b0; } }
+@media (prefers-reduced-motion: reduce) {
+  body.game-ui :is(#resourceStrip[data-alert="true"] ~ .resource-secondary, .tabletop-corners[data-alert="true"]) #resourceGuidance:not(:empty) { animation: none; }
+}
+
+/* ---------- Immersive Tabletop (active play, encounters and leaf-settling ceremony) ---------- */
+body.game-ui[data-corners="on"] main { padding: 0; max-width: none; }
+body.game-ui[data-corners="on"] .playfield {
+  border-width: 0;
+  border-radius: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+/* Crisp tabletop brass/mood perimeter frame without altering .playfield's own box-shadow. */
+body.game-ui[data-corners="on"] .playfield::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  border: 3px solid transparent;
+  border-color: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 251 238 / .45);
+}
+body.game-ui[data-corners="on"] .stage { grid-row: 1; grid-column: 1; }
+body.game-ui[data-corners="on"] .stage::before { inset: 8px; }
+body.game-ui[data-corners="on"] :is(#phaseChoices, .controls-mobile, .pot-actions, #potNotice) { display: none; }
+body.game-ui[data-corners="on"][data-scene-phase="reading"] .tabletop-dock { display: none; }
+/* The emptied tray stays in the accessibility tree for its live announcements. */
+body.game-ui[data-corners="on"] .hud-top {
+  position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%);
+}
+body.game-ui[data-corners="on"] header { top: calc(env(safe-area-inset-top) + 10px); right: calc(env(safe-area-inset-right) + 10px); }
+/* Docked to a television the menu button stays legible from the sofa. */
+body.game-ui[data-corners="on"] .header-actions #menuBtn { font-size: clamp(13px, 1.6vh, 18px); white-space: nowrap; }
+
+body[data-corners="on"] .tabletop-corners {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  /* Each card fills its side of the table beside the cup. */
+  --card-w: clamp(150px, calc((100vw - 100dvh * 920 / 790) / 2 - 18px), 300px);
+  --u: clamp(13px, 1.65vh, 20px);
+  font-size: var(--u);
+  color: var(--tabletop-cream);
+}
+.tabletop-corner { position: absolute; display: flex; flex-direction: column; gap: 8px; width: var(--card-w); }
+.tabletop-corner[data-corner="tl"] { top: 10px; left: 10px; }
+.tabletop-corner[data-corner="tr"] { top: max(64px, calc(env(safe-area-inset-top) + 64px)); right: 10px; }
+.tabletop-corner[data-corner="bl"] { bottom: 10px; left: 10px; }
+.tabletop-corner[data-corner="br"] { bottom: 10px; right: 10px; }
+.tabletop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1.5px solid var(--tabletop-gold);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #1d382e 0%, #13261f 100%);
+  box-shadow: 0 6px 16px rgb(28 20 10 / .3), inset 0 1px 0 rgb(255 243 210 / .1);
+}
+.tabletop-card:empty { display: none; }
+body[data-game-mode="chill"] .tabletop-card { background: linear-gradient(180deg, #244537 0%, #1c382c 100%); border-color: #b7c48d; }
+body:is([data-phase="grind"], [data-scene-phase="grind"]) .tabletop-card { background: linear-gradient(180deg, #2d1810 0%, #1e100a 100%); border-color: #d68e4a; }
+body:is([data-phase="manager"], [data-scene-phase="manager"]) .tabletop-card { background: linear-gradient(180deg, #1b2c25 0%, #13201b 100%); border-color: #84c8aa; }
+body:is([data-phase="chocolate"], [data-scene-phase="chocolate"]) .tabletop-card { background: linear-gradient(180deg, #331c12 0%, #23120b 100%); border-color: #dda066; }
+
+/* Re-parented HUD nodes inside the tabletop corner cards. */
+.tabletop-card > span:empty, .tabletop-card #resourceGuidance:empty { display: none; }
+.tabletop-card .resource-condition { display: flex; align-items: center; gap: 9px; }
+.tabletop-card .resource-condition svg { width: calc(var(--u) * 2.3); height: calc(var(--u) * 2.6); flex: none; }
+.tabletop-card .resource-condition .hudlabel { display: block; font-size: var(--u); line-height: 1.2; letter-spacing: .04em; }
+.tabletop-card .resource-condition small { display: block; font-size: var(--u); line-height: 1.25; color: #d6ceb8; }
+.tabletop-card #resourceTitle { display: none; font: 700 calc(var(--u) * 1.1)/1.2 Georgia, serif; color: #f6e7c6; }
+.tabletop-corners[data-normal="false"] #resourceTitle { display: block; }
+.tabletop-corners[data-normal="false"] #hudLives,
+.tabletop-corners[data-normal="false"] #spillMargin { display: none; }
+.tabletop-corners[data-condition="critical"] #spillMargin { color: #ffca78; font-weight: bold; }
+body.game-ui .tabletop-card #resourceScore {
+  margin: 0;
+  padding: 2px 0 0;
+  border: 0;
+  border-top: 1px solid rgb(206 172 98 / .4);
+  border-radius: 0;
+  background: none;
+  font: 700 calc(var(--u) * 1.5)/1.2 Georgia, serif;
+  color: #f8de9c;
+}
+body.game-ui .tabletop-card .hud-mode { align-self: flex-start; font-size: max(13px, calc(var(--u) * .9)); }
+body.game-ui .tabletop-card :is(#hudTea, #hudOmen) { display: block; white-space: normal; font-size: var(--u); line-height: 1.3; color: #e6ddc4; }
+body.game-ui .tabletop-card #hudAuto {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px solid #9ad0b2;
+  border-radius: 3px;
+  background: #1f4c3a;
+  color: #dff7e9;
+  font: 700 max(12px, calc(var(--u) * .85))/1.3 ui-monospace, monospace;
+  letter-spacing: .08em;
+}
+body.game-ui .tabletop-card :is(#hudTea, #hudOmen, #hudAuto):empty { display: none; }
+.tabletop-card .resource-progress { font: 700 var(--u)/1.3 ui-monospace, monospace; color: #efe3c8; }
+.tabletop-card .resource-progress progress { height: calc(var(--u) * .7); margin-top: 5px; }
+.tabletop-card #hudStatus { display: block; font: 700 var(--u)/1.3 ui-monospace, monospace; letter-spacing: .05em; color: #f3dfb0; text-wrap: balance; }
+.tabletop-card #hudStatus[data-quiet="true"] { display: none; }
+.tabletop-card #resourceGuidance { display: block; font-size: var(--u); line-height: 1.3; color: #f6e0ae; }
+.tabletop-card .resource-item { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.tabletop-card .resource-item > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.tabletop-card .resource-item svg { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.7); flex: none; }
+.tabletop-card .resource-item .resource-cubes { width: auto; flex-wrap: nowrap; }
+.tabletop-card .resource-item .resource-cubes svg { width: calc(var(--u) * 1.4); height: calc(var(--u) * 1.4); }
+.tabletop-card .resource-item .resource-strainer svg { height: calc(var(--u) * 2); }
+.tabletop-card .resource-label { display: block; font-size: var(--u); line-height: 1.2; color: #d6ceb8; }
+.tabletop-card .resource-item b { display: block; white-space: nowrap; font: 700 calc(var(--u) * 1.55)/1.1 ui-monospace, monospace; color: #fbf3de; }
+.tabletop-card .resource-item small { display: block; font-size: var(--u); color: #f6d58e; }
+body[data-corners="on"] .tabletop-card :is(#resource0, #resource1)::after { font-size: calc(var(--u) * 1.1); padding: 3px 8px; }
+
+/* Bottom-right: primary action (skip, resume, back to the tea) above Multishot/Sugar and Steam. */
+.tabletop-dock .action-dock { display: flex; flex-direction: column; gap: 6px; padding: 0; pointer-events: auto; }
+.tabletop-dock #mainBtn { width: 100%; min-height: 48px; white-space: normal; font-size: var(--u); }
+.tabletop-dock:empty { display: none; }
+.tabletop-steam {
+  align-self: flex-end;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(206 172 98 / .6);
+  background: rgb(19 38 31 / .88);
+  font: 700 var(--u)/1.2 ui-monospace, monospace;
+  color: var(--tabletop-cream);
+}
+.tabletop-steam kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  margin-right: 4px;
+  border: 1.5px solid #e9d5a2;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: #fbf3de;
+  color: #183026;
+  font: 800 calc(var(--u) * .95)/1.2 ui-monospace, monospace;
+}
+.tabletop-steam .flame-action { display: none; }
+body[data-scene-phase="chocolate"] .tabletop-steam .steam-action { display: none; }
+body[data-scene-phase="chocolate"] .tabletop-steam .flame-action { display: inline; }
+body:not([data-input-source="gamepad"]) .tabletop-steam .pad-only,
+body[data-input-source="gamepad"] .tabletop-steam .key-only,
+body[data-input-source="touch"] .tabletop-steam,
+body[data-scene-phase="reading"] .tabletop-steam { display: none; }

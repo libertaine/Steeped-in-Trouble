@@ -11,6 +11,12 @@ async function start(page, query = '') {
 async function visibleStrip(page) {
   await expect.poll(() => page.evaluate(() => {
     const canvas = document.querySelector('#game').getBoundingClientRect();
+    if (document.body.dataset.corners === 'on') {
+      const cards = [...document.querySelectorAll('.tabletop-card')].map((e) => e.getBoundingClientRect());
+      return cards.length === 4
+        && cards.every((c) => c.width > 0 && c.height > 0 && c.left >= 0 && c.right <= innerWidth + 1 && c.top >= 0 && c.bottom <= innerHeight + 1)
+        && document.documentElement.scrollWidth <= innerWidth;
+    }
     const strip = document.querySelector('#resourceStrip').getBoundingClientRect();
     const boxes = [...document.querySelectorAll('.resource-item, .resource-condition, .resource-progress')]
       .map((e) => e.getBoundingClientRect());

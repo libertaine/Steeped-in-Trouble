@@ -7,7 +7,7 @@ export const ambientState = (page) => page.evaluate(() => window.__TEACUP__.ambi
 export async function advanceAmbientUntil(page, predicate, { maxMs = 60_000, stepMs = 100 } = {}) {
   for (let elapsed = 0; elapsed <= maxMs; elapsed += stepMs) {
     const state = await ambientState(page);
-    if (predicate(state)) return state;
+    if (await predicate(state)) return state;
     await page.clock.runFor(stepMs);
   }
   throw new Error(`Ambient condition not reached within ${maxMs} simulated ms`);
@@ -68,7 +68,7 @@ export function protectedOverlaps(page, { samples = 30, interval = 100 } = {}) {
   return page.evaluate(async ({ samples, interval }) => {
     const ambient = window.__TEACUP__.ambient;
     const stage = document.querySelector('.stage');
-    const guarded = [...document.querySelectorAll('#game, .hud-top, #readingPresentation, .upgrade-offer, #restockOffer, button, select, #upgradeAcknowledgment')];
+    const guarded = [...document.querySelectorAll('#game, .hud-top, .tabletop-card, .tabletop-dock, .tabletop-steam, header, #readingPresentation, .upgrade-offer, #restockOffer, button, select, #upgradeAcknowledgment')];
     const hits = [];
     let seen = 0, most = 0, nearest = Infinity, cubes = 0;
     const crumbs = { lying: 0, carried: 0 };

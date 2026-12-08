@@ -284,7 +284,7 @@ export function errandView(state) {
  * Between-round Tea Cash supply restock view (Milk: 10 Tea Cash, Sugar: 25 Tea Cash),
  * or null outside a ready reading (the engine's restockOpen rule).
  */
-export function restockView(state) {
+export function restockView(state, source = 'keyboard') {
   if (!restockOpen(state)) return null;
   const milkPrice = CONFIG.teaCash.milkPrice;
   const sugarPrice = CONFIG.teaCash.sugarPrice;
@@ -292,6 +292,7 @@ export function restockView(state) {
   const sugarCap = sugarCapacity(state);
   const milkFull = state.milkLeft >= milkCap;
   const sugarFull = state.sugarLeft >= sugarCap;
+  const sugarName = source === 'gamepad' ? 'Multishot' : 'Sugar';
   return {
     cash: state.teaCash,
     milk: {
@@ -300,7 +301,8 @@ export function restockView(state) {
     },
     sugar: {
       enabled: !sugarFull && state.teaCash >= sugarPrice,
-      label: sugarFull ? `Sugar full (${state.sugarLeft}/${sugarCap})` : `+Sugar · ${sugarPrice} Cash`,
+      label: sugarFull ? `${sugarName} full (${state.sugarLeft}/${sugarCap})` : `+${sugarName} · ${sugarPrice} Cash`,
+      ariaLabel: `Buy 1 ${sugarName.toLowerCase()} charge for ${sugarPrice} Tea Cash`,
     },
   };
 }
@@ -525,9 +527,9 @@ export function createHud(doc = document) {
   let shownRestock = null;
 
   /** Show, fill, or hide the between-round Tea Cash supply restock bar. */
-  function updateRestock(state) {
-    const view = doc.body?.dataset.training === 'true' ? null : restockView(state);
-    const key = view ? JSON.stringify(view) : null;
+  function updateRestock(state, source) {
+    const view = doc.body?.dataset.training === 'true' ? null : restockView(state, source);
+    const key = view ? `${view.cash}:${view.milk.enabled}:${view.milk.label}:${view.sugar.enabled}:${view.sugar.label}` : null;
     if (!restock || key === shownRestock) return;
     shownRestock = key;
     restock.hidden = !view;
@@ -537,6 +539,7 @@ export function createHud(doc = document) {
       const item = view[button.dataset.supply];
       if (!item) continue;
       button.disabled = !item.enabled;
+      if (item.ariaLabel) button.setAttribute('aria-label', item.ariaLabel);
       const span = button.querySelector('span');
       if (span) span.textContent = item.label;
     }
@@ -554,21 +557,23 @@ export function createHud(doc = document) {
       acknowledgmentTimer = doc.defaultView.setTimeout(() => { acknowledgment.hidden = true; }, 2400);
     },
     update(state) {
+      const source = inputSource(doc);
       updateOffer(state);
       updateErrand(state);
-      updateRestock(state);
+      updateRestock(state, source);
       if (day) day.hidden = state.phase !== PHASE.DAY || state.mode === 'arcade';
       const mode = pageMode(state);
       if (doc.body && doc.body.dataset.mode !== mode) doc.body.dataset.mode = mode;
       if (doc.body && doc.body.dataset.gameMode !== state.mode) doc.body.dataset.gameMode = state.mode;
-      const values = hudText(state, inputSource(doc));
+      const values = hudText(state, source);
       const ready = state.phase === PHASE.READING && state.readingTime >= readingReadyAt(state);
       const presentation = doc.getElementById('readingPresentation');
       if (presentation) presentation.hidden = !ready;
       if (doc.body) doc.body.dataset.readingReady = String(ready);
       const primary = doc.getElementById('mainBtn');
       if (primary) primary.disabled = state.phase === PHASE.READING && (!ready || !!state.offer);
-      const key = JSON.stringify(state.spoon);
+      const { spoon } = state;
+      const key = `${spoon.polished}:${spoon.quickStir}:${spoon.sugarScoop}:${spoon.strainer}`;
       const inventory = doc.getElementById('spoonInventory');
       if (inventory && inventoryKey !== key) {
         inventoryKey = key;
@@ -578,12 +583,13 @@ export function createHud(doc = document) {
           return item;
         }));
       }
-      resources.update(state, values);
+      resources.update(state, values, source);
       const reference = doc.getElementById('referenceResources');
       if (reference) {
         const special = havocInProgress(state);
+        const sugarWord = source === 'gamepad' ? 'multishot' : 'sugar';
         const label = special ? 'Normal pot resources suspended.' : grindInProgress(state) || managerInProgress(state) || bossInProgress(state)
-          ? 'Boss milk and sugar are active; normal pot protection is suspended.' : 'Active cup resources.';
+          ? `Boss milk and ${sugarWord} are active; normal pot protection is suspended.` : 'Active cup resources.';
         if (reference.textContent !== label) reference.textContent = label;
       }
       // The omen pill takes its fortune's tone (good, trouble, odd) for colour.

@@ -82,7 +82,17 @@ test('a crumb is found, looked over and carried out of sight, clear of the game 
   const lying = await protectedOverlaps(page, { samples: 1, interval: 0 });
   expect(lying.crumbs.lying).toBe(1);
   expect(lying.hits).toEqual([]);
-  const carried = await advanceAmbientUntil(page, (s) => s.crumb?.state === 'carried');
+  const carried = await advanceAmbientUntil(page, async (s) => {
+    if (s.crumb?.state === 'carried') return true;
+    if (!s.crumb) {
+      await page.evaluate(() => {
+        const a = window.__TEACUP__.ambient;
+        if (a.snapshot().count < 4) a.summon(6);
+        a.crumble();
+      });
+    }
+    return false;
+  });
   const carrier = carried.ants.find((a) => a.slot === carried.crumb.claim);
   expect(carrier.cargo).toBe(true);
   expect(carried.ants.filter((a) => a.cargo)).toHaveLength(1);
@@ -181,7 +191,15 @@ test('the ants never take input: the page beneath them answers clicks and keys',
   expect(under.focusable).toBe(false);
   await page.locator('#mainBtn').click();
   await expect(page.locator('#hudStatus')).toHaveText('DEFEND THE RIM');
-  await summonAnts(page, 4, { settled: true });
+  await expect.poll(() => page.evaluate(() => {
+    const s = window.__TEACUP__.ambient.snapshot();
+    const game = document.getElementById('game').getBoundingClientRect();
+    const host = document.querySelector('.stage').getBoundingClientRect();
+    return s.room >= 2 && s.exclusions.some((e) => Math.abs(e.w - game.width) < 1 && Math.abs(e.h - game.height) < 1
+      && Math.abs(e.x - (game.left - host.left)) < 1 && Math.abs(e.y - (game.top - host.top)) < 1);
+  })).toBe(true);
+  const playingRoom = (await ambientState(page)).room;
+  await summonAnts(page, playingRoom, { settled: true });
   await page.keyboard.press('KeyP');
   await expect.poll(async () => page.evaluate(() => window.__TEACUP__.game.state.phase)).toBe('paused');
   // Pausing reflows the stage (the cup shrinks to make room below it), so wait

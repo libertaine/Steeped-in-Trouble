@@ -315,7 +315,9 @@ for (const [width, height] of [[1280, 800], [1280, 720], [1440, 900], [1920, 108
     await phase(page, 'playing');
     const bounds = await page.locator('#game').boundingBox();
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(height);
-    await expect(page.locator('#controllerHudGuide')).toBeInViewport();
+    await expect(page.locator('body')).toHaveAttribute('data-corners', 'on');
+    await expect(page.locator('#resource1 .resource-label')).toHaveText('Multishot');
+    await expect(page.locator('.tabletop-steam .pad-only')).toBeVisible();
     await testInfo.attach('playing', { body: await page.screenshot(), contentType: 'image/png' });
     await pad.press(MENU);
     await focusWithPad(page, pad, '#teaBreak details:nth-of-type(4) summary');

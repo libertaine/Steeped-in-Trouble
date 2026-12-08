@@ -1,22 +1,19 @@
-// DECK-R1A presentation treatments: A (current), B (expanded cup) and C
-// (immersive tabletop). Presentation only: the simulation, its logical
-// 920 × 790 coordinates, input handling and saves never see the treatment.
+// Responsive Immersive Tabletop presentation (DECK-R1B).
+// Presentation only: the simulation, its logical 920 × 790 coordinates, input
+// handling and saves never see the layout mode.
 //
-// - body[data-layout] selects the stylesheet rules (styles/deck-r1a.css).
-// - C moves the existing HUD nodes into four tabletop corner cards while an
-//   active cup or encounter is on screen, and puts them back between cups.
-//   The nodes keep their ids, so the HUD keeps writing to the same elements.
-// - Comparison controls (title button, Tea Break select) appear only in the
-//   evaluation build: ?compare or ?layout=a|b|c. The choice is remembered.
+// - When the viewport leaves wide enough side gutters beside the 920 × 790 cup
+//   and no on-screen touch buttons are shown, active play, encounters and the
+//   brief leaf-settling ceremony park the existing HUD nodes into four tabletop
+//   corner cards, keeping their ids so the HUD keeps writing to the same nodes.
+// - Between cups and on narrower screens, the nodes return to the compact HUD
+//   tray above the cup. Breakpoints are decided purely from available space.
 
-const KEY = 'steeped-in-trouble:r1a-layout';
-export const LAYOUTS = Object.freeze({ a: 'A · Current', b: 'B · Expanded cup', c: 'C · Immersive tabletop' });
-const ORDER = Object.keys(LAYOUTS);
+export const MIN_CORNER_HEIGHT = 560;
+export const MIN_CORNER_GUTTER = 164; // 150 px min corner card + 10 px inset + 4 px clearance
+export const ARENA_ASPECT = 920 / 790;
+
 const ACTIVE = new Set(['playing', 'chocolate', 'grind', 'manager', 'boss']);
-// Landscape at 3:2 or wider leaves room for the cards beside or over the empty
-// canvas corners. Narrower (4:3, 5:4) the top-left card would sit over the
-// Precision badge, so those screens keep B's compact tray.
-const CORNER_QUERY = '(orientation: landscape) and (min-height: 560px) and (min-aspect-ratio: 3/2)';
 const SLOTS = {
   tl: ['.resource-condition', '#resourceScore', '#hudMode', '#hudTea', '#hudOmen', '#hudAuto'],
   tr: ['.resource-progress', '#resource2', '#hudStatus', '#resourceGuidance'],
@@ -25,49 +22,31 @@ const SLOTS = {
   dock: ['#actionDock'],
 };
 
-const valid = (value) => (Object.hasOwn(LAYOUTS, value) ? value : null);
-
-/** The treatment for this visit: ?layout, else the remembered comparison choice, else A. */
-export function initialLayout({ params, storage }) {
-  const fromUrl = valid(params.get('layout'));
-  if (fromUrl) return fromUrl;
-  if (!params.has('compare')) return 'a';
-  try {
-    return valid(storage?.getItem(KEY)) ?? 'a';
-  } catch {
-    return 'a';
-  }
+/**
+ * Whether the current presentation space leaves wide enough side gutters beside
+ * the 920 × 790 arena for the four tabletop corner cards without touching the
+ * cup or its corner badges. Determined from space alone, never device identity.
+ */
+export function cornersEligible({ width, height, onScreenControls = false }) {
+  if (onScreenControls || width <= height || height < MIN_CORNER_HEIGHT) return false;
+  return (width - height * ARENA_ASPECT) / 2 >= MIN_CORNER_GUTTER;
 }
 
 /**
  * @param {object} options
  * @param {() => string} options.getPhase the phase on screen; a paused cup reports the phase it paused from
  */
-export function createLayout({ doc = document, params, storage, multishot = 'X', training = () => false, getPhase }) {
+export function createLayout({ doc = document, multishot = 'X', training = () => false, getPhase }) {
   const win = doc.defaultView;
   const body = doc.body;
-  const compare = params.has('compare') || params.has('layout');
-  const select = doc.getElementById('layoutSelect');
-  const titleButton = doc.getElementById('titleLayoutBtn');
-  const corners = doc.getElementById('r1aCorners');
+  const corners = doc.getElementById('tabletopCorners');
   const strip = doc.getElementById('resourceStrip');
   const status = doc.getElementById('hudStatus');
-  const cornerMedia = win.matchMedia?.(CORNER_QUERY);
-  let layout = initialLayout({ params, storage });
   let parked = [];
   let cornersOn = false;
 
   body.dataset.padSugar = multishot;
-  if (select) {
-    select.closest('.control-visibility').hidden = !compare;
-    select.value = layout;
-  }
-  if (titleButton) titleButton.hidden = !compare;
-
-  function label() {
-    if (titleButton) titleButton.textContent = `Layout: ${LAYOUTS[layout]}`;
-    if (select && select.value !== layout) select.value = layout;
-  }
+  body.dataset.corners = 'off';
 
   function park() {
     for (const [slot, selectors] of Object.entries(SLOTS)) {
@@ -98,26 +77,21 @@ export function createLayout({ doc = document, params, storage, multishot = 'X',
     body.dataset.corners = on ? 'on' : 'off';
   }
 
-  function apply(next, { save = false } = {}) {
-    layout = valid(next) ?? 'a';
-    body.dataset.layout = layout;
-    label();
-    if (save && compare) {
-      try {
-        storage?.setItem(KEY, layout);
-      } catch {
-        // The choice still applies to this visit.
-      }
-    }
-    update();
-  }
-
   function update() {
-    // A paused cup keeps its scene: the Tea Break and pause card sit over the same table.
-    const scene = ACTIVE.has(getPhase()) && !training() ? 'play' : 'between';
+    // A paused cup keeps its scene so Tea Break and the pause card sit over the
+    // same table; the 3.3 s leaf-settling ceremony keeps the table steady until
+    // the reading card actually opens.
+    const phase = getPhase();
+    const settlingReading = phase === 'reading' && body.dataset.readingReady !== 'true';
+    const scene = (ACTIVE.has(phase) || settlingReading) && !training() ? 'play' : 'between';
     if (body.dataset.scene !== scene) body.dataset.scene = scene;
-    setCorners(layout === 'c' && scene === 'play' && body.dataset.onscreenControls !== 'shown'
-      && !!cornerMedia?.matches);
+    if (body.dataset.scenePhase !== phase) body.dataset.scenePhase = phase;
+    const eligible = cornersEligible({
+      width: win.innerWidth,
+      height: win.innerHeight,
+      onScreenControls: body.dataset.onscreenControls === 'shown',
+    });
+    setCorners(scene === 'play' && eligible);
     if (cornersOn) {
       // The resource strip's state attributes style its children wherever they sit.
       for (const key of ['normal', 'condition', 'alert']) {
@@ -128,24 +102,18 @@ export function createLayout({ doc = document, params, storage, multishot = 'X',
     if (status && status.dataset.quiet !== quiet) status.dataset.quiet = quiet;
   }
 
-  const change = () => apply(select.value, { save: true });
-  const cycle = () => apply(ORDER[(ORDER.indexOf(layout) + 1) % ORDER.length], { save: true });
-  select?.addEventListener('change', change);
-  titleButton?.addEventListener('click', cycle);
-  const media = () => update();
-  cornerMedia?.addEventListener?.('change', media);
-  apply(layout);
+  const onResize = () => update();
+  win.addEventListener?.('resize', onResize);
+  win.visualViewport?.addEventListener?.('resize', onResize);
+  update();
 
   return {
-    get layout() { return layout; },
     get corners() { return cornersOn; },
-    set: (next) => apply(next, { save: true }),
     update,
     dispose() {
       setCorners(false);
-      select?.removeEventListener('change', change);
-      titleButton?.removeEventListener('click', cycle);
-      cornerMedia?.removeEventListener?.('change', media);
+      win.removeEventListener?.('resize', onResize);
+      win.visualViewport?.removeEventListener?.('resize', onResize);
     },
   };
 }

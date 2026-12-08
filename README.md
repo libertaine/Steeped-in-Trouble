@@ -96,8 +96,8 @@ emulation. Extended human playtesting and physical-device testing remain open.
 | Move the silver spoon | <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> | left stick or D-pad | hold **◀ TURN** / **TURN ▶** |
 | Fire steam (hold for continuous fire) | <kbd>Space</kbd> | <kbd>R2</kbd> (hold or tap) | hold **STEAM ↑** |
 | Milk: wash back and slow a wedge of the cup, and the whole cup briefly | <kbd>Q</kbd> or <kbd>↑</kbd> | <kbd>L2</kbd> | **MILK** |
-| Sugar: seven-lane burst | <kbd>E</kbd>, <kbd>↓</kbd>, or <kbd>S</kbd> | <kbd>X</kbd> | **SUGAR** |
-| Buy +1 Milk / +1 Sugar at a reading (once the supply bar shows) | <kbd>B</kbd> (10 Cash) / <kbd>N</kbd> (25 Cash) | select a supply button, <kbd>A</kbd> | tap a supply button |
+| Sugar / Multishot: seven-lane burst | <kbd>E</kbd>, <kbd>↓</kbd>, or <kbd>S</kbd> | <kbd>X</kbd> | **SUGAR** |
+| Buy +1 Milk / +1 Sugar (Multishot) at a reading (once the supply bar shows) | <kbd>B</kbd> (10 Cash) / <kbd>N</kbd> (25 Cash) | select a supply button, <kbd>A</kbd> | tap a supply button |
 | Chill Day: Fresh Brew / Keep the Kettle On | <kbd>1</kbd> / <kbd>2</kbd> | select a choice, <kbd>A</kbd> | tap a choice |
 | Pause / resume | <kbd>P</kbd> | <kbd>Menu</kbd> | main button |
 | Mute / Unmute Audio | <kbd>M</kbd> | <kbd>View</kbd> | speaker button |
@@ -107,11 +107,13 @@ emulation. Extended human playtesting and physical-device testing remain open.
 | Tea Shortage: Buy / Skip | <kbd>1</kbd> / <kbd>3</kbd> | select a choice, <kbd>A</kbd> | tap a choice |
 
 A controller uses the standard gamepad layout; on a Steam Deck, choose a
-gamepad layout in Steam Input. In menus, the D-pad or left stick moves the
-selection, <kbd>A</kbd> confirms, <kbd>B</kbd> goes back and the right stick
-scrolls long panels. On-screen prompts follow the input you last used: they
-name controller buttons while you play with a controller, and keys or taps
-again when you switch.
+standard gamepad layout (such as **Gamepad with Joystick Trackpad**) in Steam
+Input. In menus, the D-pad or left stick moves the selection, <kbd>A</kbd>
+confirms, <kbd>B</kbd> goes back and the right stick scrolls long panels.
+On-screen prompts follow the input you last used: while a controller is active,
+guidance names controller buttons (<kbd>R2</kbd> Steam, <kbd>L2</kbd> Milk,
+<kbd>X</kbd> Multishot, <kbd>Menu</kbd> Pause / Tea Break, <kbd>View</kbd>
+Mute) and switches back to keyboard or touch prompts when you use those inputs.
 
 Phones start with **Easy Touch**: hold the two
 steering pads, double-tap the cup for milk, and hold the cup for sugar.
@@ -123,14 +125,20 @@ For the complete rules and rewards, see [Game design](docs/GAME_DESIGN.md).
 
 ## Options
 
-- **One responsive layout** puts the HUD above the cup, with reachable
-  thumb controls and a **Pause / Menu** button. **The Tea Break**
-  holds pot details, tea and fortune explanations, settings, and controls.
-  Required upgrade and Buy / Skip choices stay beside the game. The
-  leaf reading reveals before details become available. Short landscape
-  windows use a control rail beside the cup. The former Compact layout is
-  now permanent; saved view preferences and `?view=compact|full` are ignored.
-  The game cannot override Chrome's Desktop Site setting.
+- **Responsive tabletop presentation** automatically adapts to the available
+  screen space. On widescreen displays without on-screen touch buttons (such as
+  1280 × 800, 1280 × 720, 1440 × 900, 1920 × 1080 and 2560 × 1440), active cups,
+  boss encounters and the leaf-settling ceremony use an **Immersive Tabletop**
+  layout that moves the HUD into four corner cards so the teacup fills the full
+  screen height. Between cups and on narrower displays or touch-button screens,
+  the HUD returns to a compact tray above the cup with reachable thumb controls
+  and a **Pause / Menu** button. **The Tea Break** holds pot details, tea and
+  fortune explanations, settings, and controls. Required upgrade and Buy / Skip
+  choices stay beside the game. The leaf reading reveals before details become
+  available. Short landscape windows use a control rail beside the cup. The
+  former Compact layout is now permanent; saved view preferences and
+  `?view=compact|full` are ignored. The game cannot override Chrome's Desktop
+  Site setting.
 - **Mode** selects Chill or Arcade before starting a pot; it locks during play.
   Continue Your Pot uses the saved mode. `?mode=chill|arcade` overrides the preference.
 - **Touch** chooses Easy or Classic Touch; in Chill, **Auto Steam** can be enabled

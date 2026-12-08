@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/styles/main.css" />
   <link rel="stylesheet" href="/styles/title.css" />
-  <link rel="stylesheet" href="/styles/deck-r1a.css" />
+  <link rel="stylesheet" href="/styles/tabletop-hud.css" />
 </head>
 <body class="game-ui">
 <dialog open id="arcadeSplash" class="arcade-splash" aria-labelledby="splashTitle" aria-describedby="splashSubtitle">
@@ -32,7 +32,6 @@
         <button id="titleInstructionsBtn" class="splash-secondary">How to play</button>
         <button id="titleTrainingBtn" class="splash-secondary">TRAINING CUP</button>
         <button id="titleGraphicsBtn" class="splash-secondary">Graphics: high</button>
-        <button id="titleLayoutBtn" class="splash-secondary" hidden>Layout: A · Current</button>
         <button id="titleSoundBtn" class="splash-sound sound-toggle" data-sound-toggle="title" data-muted="true" aria-label="Unmute audio" title="Unmute audio (M)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="sound-waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="sound-cross" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
       <p class="splash-hint">Enter, tap or controller A to continue · Controls before the first cup</p>
@@ -45,7 +44,7 @@
     <div class="kicker">An experimental vector arcade game</div>
     <div class="brand">Steeped <em>in</em> Trouble</div>
   </div>
-  <div id="controllerHudGuide" class="controller-only"><kbd>R2</kbd> Steam · <kbd>L2</kbd> Milk · <kbd id="controllerMultishot">X</kbd> Sugar</div>
+  <div id="controllerHudGuide" class="controller-only"><kbd>R2</kbd> Steam · <kbd>L2</kbd> Milk · <kbd id="controllerMultishot">X</kbd> Multishot</div>
   <div class="header-actions">
     <button id="headerSoundBtn" class="sound-toggle" data-sound-toggle="header" data-muted="true" aria-label="Unmute audio" title="Unmute audio (M)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="sound-waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="sound-cross" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <div class="version" id="version">VERSION</div>
@@ -123,11 +122,11 @@
       <div class="resource-secondary"><span id="hudMode" class="hud-mode">ARCADE</span><span id="hudTea"></span><span id="hudStatus">READY TO BREW</span><span id="resourceGuidance"></span><span id="hudOmen"></span><span id="hudAuto"></span><span id="resourceScore"></span></div>
       <span class="sr-only" id="resourceAnnouncement" role="status" aria-live="polite"></span>
     </div>
-    <div id="r1aCorners" class="r1a-corners" hidden>
-      <div class="r1a-corner" data-corner="tl"><div class="r1a-card" data-slot="tl"></div></div>
-      <div class="r1a-corner" data-corner="tr"><div class="r1a-card" data-slot="tr"></div></div>
-      <div class="r1a-corner" data-corner="bl"><div class="r1a-card" data-slot="bl"></div></div>
-      <div class="r1a-corner" data-corner="br"><div class="r1a-dock" data-slot="dock"></div><div class="r1a-card" data-slot="br"></div><p class="r1a-steam" aria-hidden="true"><kbd class="pad-only">R2</kbd><kbd class="key-only">Space</kbd> Steam</p></div>
+    <div id="tabletopCorners" class="tabletop-corners" hidden>
+      <div class="tabletop-corner" data-corner="tl"><div class="tabletop-card" data-slot="tl"></div></div>
+      <div class="tabletop-corner" data-corner="tr"><div class="tabletop-card" data-slot="tr"></div></div>
+      <div class="tabletop-corner" data-corner="bl"><div class="tabletop-card" data-slot="bl"></div></div>
+      <div class="tabletop-corner" data-corner="br"><div class="tabletop-dock" data-slot="dock"></div><div class="tabletop-card" data-slot="br"></div><p class="tabletop-steam" aria-hidden="true"><kbd class="pad-only">R2</kbd><kbd class="key-only">Space</kbd> <span class="steam-action">Steam</span><span class="flame-action">Flames</span></p></div>
     </div>
     <p id="cupStatus" class="sr-only" role="status">Cup condition: Cup stable.</p>
     <div id="phaseChoices">
@@ -239,10 +238,10 @@
       <div class="keyrow"><span>Pause / next cup</span><span><kbd>P</kbd> / <kbd>Enter</kbd></span></div>
       <div class="keyrow"><span>Mute / Unmute Audio</span><span><kbd>M</kbd></span></div>
       <div class="keyrow"><span>Pick a spoon upgrade</span><span><kbd>1</kbd> / <kbd>2</kbd></span></div>
-      <p class="note">Hold STEAM to fire continuously, or turn on Auto Steam in Chill Mode to fire at whatever lines up with the spoon. Milk washes the leaves in its wedge back into the cup and slows them; sugar shoots seven strong crystalline darts across a wide arc. The tea strainer catches the first leaf to escape each cup.</p>
-      <p class="note"><b>Precision Streaks</b> add harmony as consecutive manual Steam volleys land. For a <b>Saucer Carom</b>, aim Steam down the marked rim lane to clear both linked leaves.</p>
-      <p class="note"><b>Boss bouts</b> arrive between cups and never cost a cup on escape: steam <b>The Daily Grind</b>’s open valve (and return gold-diamond beans in rematches); cut roots, pop memos, and return Reply All envelopes against <b>The Mycelium Manager</b>; play glowing notes on the beat and cork the spout against <b>Maestro Kettleby</b>; track Gerald under the shuffling cups and return marked cards against <b>The Great Steepini</b>.</p>
-      <p class="note">Milk and Sugar carry between cups. Chill restores 1 Milk after each normal cup; Arcade after every 2. At a reading, once the supply bar appears, buy +1 Milk for 10 Tea Cash or +1 Sugar for 25, before choosing an upgrade. Sugar has no automatic per-cup refill.</p>
+      <p class="note" data-controls-note="weapons">Hold STEAM to fire continuously, or turn on Auto Steam in Chill Mode to fire at whatever lines up with the spoon. Milk washes the leaves in its wedge back into the cup and slows them; sugar shoots seven strong crystalline darts across a wide arc. The tea strainer catches the first leaf to escape each cup.</p>
+      <p class="note" data-controls-note="precision"><b>Precision Streaks</b> add harmony as consecutive manual Steam volleys land. For a <b>Saucer Carom</b>, aim Steam down the marked rim lane to clear both linked leaves.</p>
+      <p class="note" data-controls-note="bosses"><b>Boss bouts</b> arrive between cups and never cost a cup on escape: steam <b>The Daily Grind</b>’s open valve (and return gold-diamond beans in rematches); cut roots, pop memos, and return Reply All envelopes against <b>The Mycelium Manager</b>; play glowing notes on the beat and cork the spout against <b>Maestro Kettleby</b>; track Gerald under the shuffling cups and return marked cards against <b>The Great Steepini</b>.</p>
+      <p class="note" data-controls-note="resources">Milk and Sugar carry between cups. Chill restores 1 Milk after each normal cup; Arcade after every 2. At a reading, once the supply bar appears, buy +1 Milk for 10 Tea Cash or +1 Sugar for 25, before choosing an upgrade. Sugar has no automatic per-cup refill.</p>
       <p class="note"><b>Chill</b> offers Fresh Brew or Keep the Kettle On each Day; <b>Arcade</b> always keeps the kettle on and carries Heat automatically. Chapters and encounters keep their own progress.</p>
       <p class="note touch-note">On a touch screen, <b>Easy Touch</b> gives you two big steering pads: double-tap the cup to pour milk, and hold a finger on it to fire sugar. Auto Steam is available in Chill; Arcade uses the STEAM button. <b>Classic Touch</b> keeps a button for everything.</p>
       <div class="settings">
@@ -258,13 +257,6 @@
         <button id="autoSteamBtn" class="toggle" aria-label="Toggle Auto Steam">Auto Steam: off</button>
         <button id="soundBtn" class="toggle" aria-label="Toggle sound">Sound: off</button>
         <button id="graphicsBtn" class="toggle" aria-label="Toggle graphics quality">Graphics: high</button>
-        <div class="control-visibility" hidden><label for="layoutSelect">Presentation</label>
-          <select id="layoutSelect">
-            <option value="a">A · Current</option>
-            <option value="b">B · Expanded cup</option>
-            <option value="c">C · Immersive tabletop</option>
-          </select>
-        </div>
       </div>
       <p class="note" id="onScreenControlsHelp">Auto shows gameplay buttons when the primary pointer is touch. Hide removes the buttons; steering and adventure actions then need a keyboard or controller. Easy Touch cup gestures remain available. Touch and Auto Steam keep their own settings.</p>
     </section>

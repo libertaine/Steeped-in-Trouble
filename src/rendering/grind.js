@@ -679,7 +679,7 @@ export function createGrindPainter(ctx, { circle, text, laneBeam, highQuality, p
       }
       ctx.save();
       ctx.globalAlpha = 0.45 + 0.25 * Math.sin(time * 2.5);
-      text(prompt('skip'), CX, CY + 200, 10, '#e8c9a0', 'center', MONO);
+      text(prompt('skip'), CX, CY + 200, 12, '#e8c9a0', 'center', MONO);
       ctx.restore();
       return;
     }
@@ -717,7 +717,7 @@ export function createGrindPainter(ctx, { circle, text, laneBeam, highQuality, p
         : 'Your cups, your spoon, and the next fortune are safe.', CX, y0 + 134, 14, '#e8dcc0', 'center', 'Georgia,serif', 'italic ');
     }
     ctx.globalAlpha = a * clamp((t - G.outroMin) / 0.4, 0, 1) * (0.65 + 0.35 * Math.sin(time * 2.5));
-    text(prompt('back'), CX, y0 + h - 22, 10, '#e8c9a0', 'center', MONO);
+    text(prompt('back'), CX, y0 + h - 22, 12, '#e8c9a0', 'center', MONO);
     ctx.restore();
   }
 

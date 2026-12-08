@@ -897,13 +897,22 @@ export function createTeaPainter(main) {
   const ORIGIN_X = CX - BOX / 2;
   const ORIGIN_Y = CY - BOX / 2;
   let resolution = 0;
+  let highRes = 0;
   let soft = null; // buffer context for the soft layers
   let glowLayer = null; // light currents, composited sharp and blurred (high only)
+  let bloomLayer = null; // blurred light currents (single blur pass, composited twice)
   let ctx = main; // whichever surface the draw helpers currently paint on
   let detail = QUALITY.high;
   const xs = new Float64Array(MAX_POINTS);
   const ys = new Float64Array(MAX_POINTS);
   const ws = new Float64Array(MAX_POINTS);
+  const MAX_RIPPLES = 64;
+  const rpX = new Float64Array(MAX_RIPPLES);
+  const rpY = new Float64Array(MAX_RIPPLES);
+  const rpR = new Float64Array(MAX_RIPPLES);
+  const rpP = new Float64Array(MAX_RIPPLES);
+  let rpCount = 0;
+  const meniscusLevels = Array.from({ length: 8 }, () => []);
   let breathGlow = 0; // while the cup breathes, the meniscus brightens with each breath
 
   function layer(res) {
@@ -915,11 +924,16 @@ export function createTeaPainter(main) {
     return g;
   }
 
-  function prepare(res) {
-    if (res === resolution) return;
-    resolution = res;
-    soft = layer(res);
+  function prepare(res, fullResolution) {
+    // Quantize to 0.25x steps and retain the peak high-quality buffer across
+    // cup/reading size changes so OffscreenCanvases are not churned every cup.
+    const target = fullResolution ? Math.max(highRes, Math.round(res * 4) / 4) : 1;
+    if (fullResolution && target > highRes) highRes = target;
+    if (target === resolution) return;
+    resolution = target;
+    soft = layer(target);
     glowLayer = null;
+    bloomLayer = null;
   }
   let cached = null;
   const sprites = new Map();
@@ -956,17 +970,28 @@ export function createTeaPainter(main) {
     return { bases, shadow, cocoa, brew };
   }
 
-  /** Nudge a point outward from any ripple ring passing over it. */
-  function displace(liquid, i) {
-    for (const rp of liquid.ripples) {
+  function prepareRipples(ripples) {
+    rpCount = Math.min(ripples.length, MAX_RIPPLES);
+    for (let j = 0; j < rpCount; j++) {
+      const rp = ripples[j];
       const u = rp.age / rp.life;
-      const radius = rp.size * (1 - (1 - u) ** 2);
-      const dx = xs[i] - rp.x;
-      const dy = ys[i] - rp.y;
+      rpX[j] = rp.x;
+      rpY[j] = rp.y;
+      rpR[j] = rp.size * (1 - (1 - u) ** 2);
+      rpP[j] = (1 - u) * rp.strength * 4;
+    }
+  }
+
+  /** Nudge a point outward from any ripple ring passing over it. */
+  function displace(i) {
+    if (!rpCount) return;
+    for (let j = 0; j < rpCount; j++) {
+      const dx = xs[i] - rpX[j];
+      const dy = ys[i] - rpY[j];
       const d = Math.hypot(dx, dy);
-      const off = Math.abs(d - radius);
+      const off = Math.abs(d - rpR[j]);
       if (off > 14 || d < 0.01) continue;
-      const push = (1 - off / 14) * (1 - u) * rp.strength * 4;
+      const push = (1 - off / 14) * rpP[j];
       xs[i] += (dx / d) * push;
       ys[i] += (dy / d) * push;
     }
@@ -1025,7 +1050,7 @@ export function createTeaPainter(main) {
         xs[i] = CX + r * Math.cos(a);
         ys[i] = CY + r * Math.sin(a);
         ws[i] = thick * s.width * Math.sin(Math.PI * u) ** 0.7 * (0.65 + 0.35 * Math.sin(u * 4 + t * 0.6 + s.seed));
-        displace(liquid, i);
+        displace(i);
       }
       ctx.globalAlpha = s.alpha * swell(s.age, s.life) * (0.75 + 0.45 * agitation)
         * (light ? detail.glow * (1 - 0.25 * choco) : 1);
@@ -1052,7 +1077,7 @@ export function createTeaPainter(main) {
         xs[i] = CX + r * Math.cos(a);
         ys[i] = CY + r * Math.sin(a);
         ws[i] = (7 + 10 * Math.sin(Math.PI * u)) * (0.8 + 0.2 * Math.sin(t * 0.5 + k + u * 3));
-        displace(liquid, i);
+        displace(i);
       }
       ctx.globalAlpha = 0.11 * amount;
       ribbon(POINTS, 1.6);
@@ -1081,7 +1106,7 @@ export function createTeaPainter(main) {
         xs[i] = CX + r * Math.cos(a);
         ys[i] = CY + r * Math.sin(a);
         ws[i] = w.width * (0.6 + live * 0.35) * Math.sin(Math.PI * (0.12 + 0.88 * u)) ** 0.6;
-        displace(liquid, i);
+        displace(i);
       }
       const alpha = 0.2 * fadeIn * fadeOut;
       ctx.globalAlpha = alpha * 0.35;
@@ -1506,23 +1531,23 @@ export function createTeaPainter(main) {
     const stirGlow = Math.min(0.45, Math.abs(spoon.speed) * 0.12);
     const SEG = 72;
     const STEPS = 8; // segments are batched into a few brightness levels
-    const levels = Array.from({ length: STEPS }, () => []);
+    for (let level = 0; level < STEPS; level++) meniscusLevels[level].length = 0;
     for (let i = 0; i < SEG; i++) {
       const a = (i / SEG) * TAU;
       const n = 0.5 + 0.5 * Math.sin(a * 3 + t * 0.5 + Math.sin(a * 2 - t * 0.3)) * Math.sin(a * 5 - t * 0.8);
       const lit = Math.max(0, Math.cos(a + 2.25));
       const near = angleDifference(a, spoon.angle);
       const alpha = (0.05 + 0.16 * n * n + 0.12 * lit + stirGlow * Math.exp(-(near * near) / 0.03)) * (1 + breathGlow);
-      levels[Math.min(STEPS - 1, Math.floor(alpha * STEPS * 1.6))].push(a);
+      meniscusLevels[Math.min(STEPS - 1, Math.floor(alpha * STEPS * 1.6))].push(a);
     }
     ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = '#f8dca0';
     ctx.lineWidth = 2.2;
     for (let level = 0; level < STEPS; level++) {
-      if (!levels[level].length) continue;
+      if (!meniscusLevels[level].length) continue;
       ctx.globalAlpha = (level + 0.5) / (STEPS * 1.6);
       ctx.beginPath();
-      for (const a of levels[level]) {
+      for (const a of meniscusLevels[level]) {
         ctx.moveTo(CX + (RIM - 2) * Math.cos(a), CY + (RIM - 2) * Math.sin(a));
         ctx.arc(CX, CY, RIM - 2, a, a + TAU / SEG + 0.003);
       }
@@ -1574,7 +1599,8 @@ export function createTeaPainter(main) {
      */
     paint(liquid, state, { quality = 'high', scale = 1, breathing = null } = {}) {
       detail = QUALITY[quality] ?? QUALITY.high;
-      prepare(detail.fullResolution ? Math.max(1, Math.min(2, scale)) : 1);
+      prepare(Math.max(1, Math.min(2, scale)), detail.fullResolution);
+      prepareRipples(liquid.ripples);
       ctx = soft;
       cached ??= gradients();
       // The tea's own colour, cross-fading when a new variety is brewed.
@@ -1603,8 +1629,8 @@ export function createTeaPainter(main) {
       drawCupBottomMedallion(liquid);
       drawStrands(liquid, false);
       if (detail.bloom) {
-        // Paint the light currents on their own layer, then add it back twice:
-        // once crisp and once blurred, for a soft vector-screen glow.
+        // Paint the light currents on their own layer, blur once into a cached
+        // bloom buffer, and composite crisp + double-bloom onto soft.
         glowLayer ??= layer(resolution);
         glowLayer.save();
         glowLayer.setTransform(1, 0, 0, 1, 0, 0);
@@ -1612,15 +1638,20 @@ export function createTeaPainter(main) {
         glowLayer.restore();
         ctx = glowLayer;
         drawStrands(liquid, true);
+        bloomLayer ??= offscreen(Math.ceil(BOX * resolution)).getContext('2d');
+        bloomLayer.setTransform(1, 0, 0, 1, 0, 0);
+        bloomLayer.clearRect(0, 0, bloomLayer.canvas.width, bloomLayer.canvas.height);
+        bloomLayer.filter = `blur(${(8 * resolution).toFixed(1)}px)`;
+        bloomLayer.drawImage(glowLayer.canvas, 0, 0);
+        bloomLayer.filter = 'none';
         ctx = soft;
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(glowLayer.canvas, 0, 0);
-        ctx.filter = `blur(${(8 * resolution).toFixed(1)}px)`;
         ctx.globalAlpha = 1;
         ctx.drawImage(glowLayer.canvas, 0, 0);
-        ctx.drawImage(glowLayer.canvas, 0, 0);
+        ctx.drawImage(bloomLayer.canvas, 0, 0);
+        ctx.drawImage(bloomLayer.canvas, 0, 0);
         ctx.restore();
       } else {
         drawStrands(liquid, true);

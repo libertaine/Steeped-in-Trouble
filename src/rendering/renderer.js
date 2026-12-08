@@ -149,7 +149,11 @@ export function createRenderer(canvas, { quality = 'high', source = () => 'keybo
   const prompt = (kind) => canvasPrompt(kind, source());
   const ctx = canvas.getContext('2d');
   let time = 0; // animation clock, independent of the simulation
-  let gradients = null;
+  const leafGradients = new Map();
+  const GUIDE_HALF = OUTER + 4;
+  const GUIDE_BOX = GUIDE_HALF * 2;
+  let guideCanvas = null;
+  let guideScale = 0;
   const tea = createTeaPainter(ctx);
   const porcelain = createPorcelainPainter(ctx);
   const espresso = createGrindPainter(ctx, { circle, text, laneBeam, prompt, highQuality: () => renderer.quality === 'high' });
@@ -158,12 +162,19 @@ export function createRenderer(canvas, { quality = 'high', source = () => 'keybo
   const drawShortage = createShortagePainter(ctx, { circle, text });
   const aim = { lane: null, prev: null, fade: 1 }; // the highlighted lane, and the one fading out
 
-  function createGradients() {
-    const glare = ctx.createLinearGradient(CX - 250, CY - 240, CX + 220, CY + 240);
-    glare.addColorStop(0, '#f3ead914');
-    glare.addColorStop(0.35, '#ffffff02');
-    glare.addColorStop(1, '#0000001a');
-    return { glare };
+  function leafGradient(color, size) {
+    const s = Math.round(size * 2) / 2;
+    const key = `${color}:${s}`;
+    let fill = leafGradients.get(key);
+    if (!fill) {
+      fill = ctx.createLinearGradient(-s * 0.7, -s * 0.9, s * 0.7, s * 0.9);
+      fill.addColorStop(0, '#fff2c2');
+      fill.addColorStop(0.28, color);
+      fill.addColorStop(1, '#4b5b34');
+      if (leafGradients.size > 200) leafGradients.clear();
+      leafGradients.set(key, fill);
+    }
+    return fill;
   }
 
   function line(a, b, color, width = 1, opacity = 1) {
@@ -209,11 +220,7 @@ export function createRenderer(canvas, { quality = 'high', source = () => 'keybo
     ctx.translate(x, y);
     ctx.rotate(rotation);
     ctx.globalAlpha = opacity;
-    const fill = ctx.createLinearGradient(-size * 0.7, -size * 0.9, size * 0.7, size * 0.9);
-    fill.addColorStop(0, '#fff2c2');
-    fill.addColorStop(0.28, color);
-    fill.addColorStop(1, '#4b5b34');
-    ctx.fillStyle = fill;
+    ctx.fillStyle = leafGradient(color, size);
     ctx.strokeStyle = urgent > 0 ? '#7a2512' : '#14261c';
     ctx.lineWidth = urgent > 0 ? 1.45 : 1.1;
     ctx.beginPath();
@@ -243,29 +250,70 @@ export function createRenderer(canvas, { quality = 'high', source = () => 'keybo
     ctx.restore();
   }
 
-  /** Delicate hand-etched cup guides & antique compass hub — readable without sci-fi sonar clutter. */
-  function drawGuides() {
+  /** Pre-bake static etched cup guides, compass hub and soft glare once per scale. */
+  function bakeGuides(scale) {
+    const q = Math.max(guideScale, Math.round(clamp(scale * 1.16, 1, 2.5) * 4) / 4);
+    if (guideCanvas && q === guideScale) return guideCanvas;
+    guideScale = q;
+    const px = Math.ceil(GUIDE_BOX * q);
+    const c = typeof OffscreenCanvas === 'function'
+      ? new OffscreenCanvas(px, px)
+      : Object.assign(document.createElement('canvas'), { width: px, height: px });
+    const g = c.getContext('2d');
+    g.setTransform(q, 0, 0, q, -(CX - GUIDE_HALF) * q, -(CY - GUIDE_HALF) * q);
     for (let ring = 1; ring <= 4; ring++) {
-      circle(CX, CY, (ring * OUTER) / 4, '#f3e3bd', ring === 4 ? 1.2 : 0.65, false, ring === 4 ? 0.24 : 0.055);
+      g.globalAlpha = ring === 4 ? 0.24 : 0.055;
+      g.strokeStyle = '#f3e3bd';
+      g.lineWidth = ring === 4 ? 1.2 : 0.65;
+      g.beginPath();
+      g.arc(CX, CY, (ring * OUTER) / 4, 0, TAU);
+      g.stroke();
     }
     for (let i = 0; i < LANES; i++) {
       const a = laneAngle(i);
       const major = i % 2 === 0;
-      line(polar(30, a), polar(OUTER - 4, a), '#efdcb3', major ? 0.85 : 0.6, major ? 0.12 : 0.065);
-      // Fine brass tick tucked just inside the porcelain lip.
-      line(polar(OUTER - 8, a), polar(OUTER - 2, a), '#f5dfb2', major ? 1.5 : 1, major ? 0.34 : 0.18);
+      const p0 = polar(30, a);
+      const p1 = polar(OUTER - 4, a);
+      g.globalAlpha = major ? 0.12 : 0.065;
+      g.strokeStyle = '#efdcb3';
+      g.lineWidth = major ? 0.85 : 0.6;
+      g.beginPath();
+      g.moveTo(p0.x, p0.y);
+      g.lineTo(p1.x, p1.y);
+      g.stroke();
+      const t0 = polar(OUTER - 8, a);
+      const t1 = polar(OUTER - 2, a);
+      g.globalAlpha = major ? 0.34 : 0.18;
+      g.strokeStyle = '#f5dfb2';
+      g.lineWidth = major ? 1.5 : 1;
+      g.beginPath();
+      g.moveTo(t0.x, t0.y);
+      g.lineTo(t1.x, t1.y);
+      g.stroke();
     }
+    g.globalAlpha = 0.32;
+    g.strokeStyle = '#e6ca91';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.arc(CX, CY, 30, 0, TAU);
+    g.stroke();
+    g.globalAlpha = 1;
+    g.beginPath();
+    g.arc(CX, CY, OUTER - 1, 0, TAU);
+    g.clip();
+    const glare = g.createLinearGradient(CX - 250, CY - 240, CX + 220, CY + 240);
+    glare.addColorStop(0, '#f3ead914');
+    glare.addColorStop(0.35, '#ffffff02');
+    glare.addColorStop(1, '#0000001a');
+    g.fillStyle = glare;
+    g.fillRect(CX - OUTER, CY - OUTER, OUTER * 2, OUTER * 2);
+    guideCanvas = c;
+    return c;
+  }
 
-    // Antique steeped brass compass center ring.
-    circle(CX, CY, 30, '#e6ca91', 1.2, false, 0.32);
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(CX, CY, OUTER - 1, 0, TAU);
-    ctx.clip();
-    ctx.fillStyle = gradients.glare;
-    ctx.fillRect(CX - OUTER, CY - OUTER, OUTER * 2, OUTER * 2);
-    ctx.restore();
+  /** Delicate hand-etched cup guides & antique compass hub — readable without sci-fi sonar clutter. */
+  function drawGuides(scale) {
+    ctx.drawImage(bakeGuides(scale), CX - GUIDE_HALF, CY - GUIDE_HALF, GUIDE_BOX, GUIDE_BOX);
   }
 
   /** Subtle rising steam ribbons above the freshly poured cup (High quality, non-reduced motion). */
@@ -1205,7 +1253,7 @@ export function createRenderer(canvas, { quality = 'high', source = () => 'keybo
       }
       ctx.save();
       ctx.globalAlpha = 0.45 + 0.25 * Math.sin(time * 2.5);
-      text(prompt('skip'), CX, CY + 132, 10, '#e8c9a0', 'center', MONO);
+      text(prompt('skip'), CX, CY + 132, 12, '#e8c9a0', 'center', MONO);
       ctx.restore();
       return;
     }
@@ -1229,7 +1277,7 @@ export function createRenderer(canvas, { quality = 'high', source = () => 'keybo
     text(HAVOC_REWARD[s.grade](s), CX, y0 + 114, 14, s.grade === 'modest' ? '#d8bfa0' : '#ffe9a0');
     text(havocQuip(s), CX, y0 + 142, 14, '#e8dcc0', 'center', 'Georgia,serif', 'italic ');
     ctx.globalAlpha = a * clamp((t - CHOC.outroMin) / 0.4, 0, 1) * (0.65 + 0.35 * Math.sin(time * 2.5));
-    text(prompt('back'), CX, y0 + 176, 10, '#e8c9a0', 'center', MONO);
+    text(prompt('back'), CX, y0 + 176, 12, '#e8c9a0', 'center', MONO);
     ctx.restore();
   }
 
@@ -2175,15 +2223,16 @@ export function createRenderer(canvas, { quality = 'high', source = () => 'keybo
      */
     draw(state, fx, dt, strange = null) {
       time += dt;
-      gradients ??= createGradients();
       ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
       ctx.clearRect(0, 0, W, H);
       // A uniform presentation camera gives the cup more room in the stage.
       // Simulation coordinates and hitboxes remain unchanged. UI is
       // drawn after restoring this transform so warnings and text stay in bounds.
       ctx.save();
-      const active = [PHASE.PLAYING, PHASE.CHOCOLATE, PHASE.GRIND, PHASE.MANAGER, PHASE.BOSS].includes(
-        state.phase === PHASE.PAUSED ? state.pausedFrom : state.phase);
+      const scenePhase = state.phase === PHASE.PAUSED ? state.pausedFrom : state.phase;
+      const settlingReading = scenePhase === PHASE.READING && state.readingTime < readingReadyAt(state);
+      const active = settlingReading
+        || [PHASE.PLAYING, PHASE.CHOCOLATE, PHASE.GRIND, PHASE.MANAGER, PHASE.BOSS].includes(scenePhase);
       if (active) {
         ctx.translate(CX, CY);
         ctx.scale(1.16, 1.16);
@@ -2215,7 +2264,7 @@ export function createRenderer(canvas, { quality = 'high', source = () => 'keybo
       const happening = strange?.kind ?? null;
       const breathing = happening === 'breathing' ? strange.breathing : null;
       if (fx.tea) tea.paint(fx.tea, state, { quality: renderer.quality, scale: canvas.width / W, breathing });
-      drawGuides();
+      drawGuides(canvas.width / W);
       const cup = { clock: fx.cupClock ?? 0, reduced };
       if (!over) {
         porcelain.drawFractures(state, fx, cup);
