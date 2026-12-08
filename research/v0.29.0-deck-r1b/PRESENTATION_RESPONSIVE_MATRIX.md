@@ -3,7 +3,7 @@
 **Branch:** `feature/v0.29.0-deck-r1b`  
 **Selected presentation direction:** Treatment C (*Immersive Tabletop*) with space-based fallback to Treatment B (*Expanded Cup*) and standard portrait/narrow layout.  
 **Comparison baselines:** DECK-R1A Treatment A (v0.28.0 / DECK-R1 `fc9aa79`), Treatment B, and accepted frozen research candidate Treatment C (`c9df264`).  
-**Measurement harness:** [capture.mjs](capture.mjs) driving the production build across 12 viewports × 17 gameplay scenarios (306 total captures: 204 Chromium pad/touch, 51 Firefox pad, 51 Chromium keyboard).
+**Measurement harness:** [capture.mjs](capture.mjs) driving the production build (`670be16`) across 14 viewports × 17 gameplay scenarios (357 total captures: 238 Chromium pad/touch, 68 Firefox pad, 51 Chromium keyboard), including the physical Steam Deck's empirically measured `1024 × 640` (`DPR = 1.25`) fullscreen CSS viewport.
 
 ---
 
@@ -16,12 +16,14 @@ Presentation selection is computed strictly from live available presentation spa
 ```js
 // src/ui/layout.js
 export const MIN_CORNER_HEIGHT = 560;
-export const MIN_CORNER_GUTTER = 164; // 150 px min corner card + 10 px inset + 4 px clearance
+export const MIN_CORNER_GUTTER = 124; // 112 px compact card + 8 px inset + 4 px clearance
+export const MIN_CORNER_GUTTER_RATIO = 0.19; // scale-invariant: admits 16:10 (0.218) & 16:9 (0.307), excludes 3:2 (0.168) & 4:3 (0.084)
 export const ARENA_ASPECT = 920 / 790;
 
 export function cornersEligible({ width, height, onScreenControls = false }) {
   if (onScreenControls || width <= height || height < MIN_CORNER_HEIGHT) return false;
-  return (width - height * ARENA_ASPECT) / 2 >= MIN_CORNER_GUTTER;
+  const gutter = (width - height * ARENA_ASPECT) / 2;
+  return gutter >= MIN_CORNER_GUTTER && gutter / height >= MIN_CORNER_GUTTER_RATIO;
 }
 ```
 
@@ -29,33 +31,35 @@ export function cornersEligible({ width, height, onScreenControls = false }) {
 
 | Tier | Trigger (purely space & control state) | Active-play presentation | Between-cups presentation (`ready`, revealed `reading`, `gameover`, `training`) |
 | --- | --- | --- | --- |
-| **1. Immersive Tabletop (Treatment C)** | Landscape (`W > H`), `H ≥ 560 px`, side gutter `(W − H × 920/790) / 2 ≥ 164 px`, and `onscreenControls !== 'shown'` | Four dark botanical-green corner cards over edge-to-edge sunlit linen tabletop (`canvas` fills 100% viewport height; `rim = 80.2%` of height). Kept steady across active cups, boss bouts, Hot Chocolate Havoc, Pause/Tea Break, and the 3.3 s leaf-settling ceremony. | Re-parents the same authoritative HUD nodes back into the compact Treatment B top tray (`46 px` strip + status bar) so `#readingPresentation`, `#upgradeOffer`, `#dayOffer`, `#errandOffer`, and Training have full stage space. |
+| **1. Immersive Tabletop (Treatment C)** | Landscape (`W > H`), `H ≥ 560 px`, side gutter `G = (W − H × 920/790) / 2 ≥ 124 px`, scale-invariant ratio `G / H ≥ 0.19`, and `onscreenControls !== 'shown'` | Four dark botanical-green corner cards over edge-to-edge sunlit linen tabletop (`canvas` fills 100% viewport height; `rim = 80.2%` of height). Below `1180 px` width or `700 px` height (e.g. physical Steam Deck `1024 × 640` at `1.25×` DPR), CSS card width and typography scale proportionally so physical dimensions match `1280 × 800` at `1.0×` while clearing the canvas and badges. Kept steady across active cups, boss bouts, Hot Chocolate Havoc, Pause/Tea Break, and the 3.3 s leaf-settling ceremony. | Re-parents the same authoritative HUD nodes back into the compact Treatment B top tray (`46 px` strip + status bar) so `#readingPresentation`, `#upgradeOffer`, `#dayOffer`, `#errandOffer`, and Training have full stage space. |
 | **2. Expanded Cup Fallback (Treatment B)** | Landscape with folded header (`W ≥ 800 px` when touch buttons are hidden, or `W ≥ 600 px` when touch rail is shown), where `cornersEligible()` is `false` (tight 3:2, 4:3, short windows, or touch rail shown) | Single-row compact tray (`46 px` height at `W ≥ 1000 px, H ≥ 561 px`; wrapping compact tray below `1000 px` or `561 px`) with folded `header` action buttons (`Sound` + `Pause/Menu`) in the upper-right corner. | Same compact tray; zero layout jump between cups. |
 | **3. Standard Responsive Portrait / Narrow Window** | Portrait viewports (`412 × 839`) or narrow desktop windows without touch rail (`W < 800 px`, e.g., `610 × 600`) | Preserves the established non-folded header and responsive tray so narrow split-screen windows and portrait phones never clip or overflow horizontally. | Same layout. |
 
-### Why gutter width replaced DECK-R1A's `3:2` aspect check (Finding M2)
+### Why proportional gutter ratio + minimum gutter replaced both `3:2` and fixed `164 px` (Finding M2 + Physical HOLD Fix)
 
-DECK-R1A gated corner cards on `(min-aspect-ratio: 3/2)` and `(min-height: 560px)`. On exact 3:2 displays (`900 × 600`, `1080 × 720`, `1200 × 800`), the side gutter outside the `920 × 790` canvas is only `100.6–134.2 px`, narrower than the `150 px` minimum corner card width (+ `10 px` edge inset). That allowed the top-left card to overlap the canvas Precision Streak badge and Time Rewind indicator and left only `0.5 px` clearance from the boss SCALDS plaque at `1200 × 800`.
-
-Requiring `gutter ≥ 164 px` keeps Treatment C active at `1280 × 800` (`174.2 px` gutter), `1280 × 720` (`220.8 px`), `1440 × 900` (`195.9 px`), `1920 × 1080` (`331.1 px`), and `2560 × 1440` (`441.5 px`), while cleanly routing `1200 × 800` (`134.2 px` gutter) and narrower displays to the Treatment B fallback with zero badge overlap.
+1. **Why `3:2` was too permissive (Finding M2):** DECK-R1A gated corner cards on `(min-aspect-ratio: 3/2)` and `(min-height: 560px)`. On exact `3:2` displays (`900 × 600`, `1080 × 720`, `1200 × 800`), `gutter / height = 0.168`, allowing `150 px` corner cards to crowd or overlap the Precision Streak badge and boss SCALDS plaque.
+2. **Why a fixed `164 px` CSS floor broke the physical Steam Deck (`df34d09` HOLD):** Physical Steam Deck telemetry (`/deck-check`, `Chrome/158.0.0.0` on SteamOS) measured a fullscreen CSS viewport of **`1024 × 640`** at **`devicePixelRatio = 1.25`** (`aspect = 1.600`, `gutter = 139.3 CSS px` = `174.2` physical pixels). Candidate `df34d09`'s fixed `164 CSS px` floor assumed `DPR = 1.0`, rejecting `139.3 CSS px` and forcing the physical Steam Deck into the horizontal top tray.
+3. **Final scale-invariant rule (`670be16`):** Requiring `gutter >= 124 px` **and** `gutter / height >= 0.19` keeps Treatment C active across `16:10` (`G/H = 0.218`) and `16:9` (`G/H = 0.307`) at **100%–133% display scaling** (`1280 × 800`, `1164 × 727`, **`1024 × 640`**, `960 × 600`, `1280 × 720`, `1440 × 900`, `1920 × 1080`, `2560 × 1440`) while keeping tight `3:2` (`1200 × 800`, `G/H = 0.168 < 0.19`) and `4:3` (`1024 × 768`, `G/H = 0.084 < 0.19`) cleanly in Treatment B fallback.
 
 ---
 
-## 2. Quantified Cup Dimensions Across All 12 Evaluated Viewports
+## 2. Quantified Cup Dimensions Across All 14 Evaluated Viewports
 
 Measured in Chromium on `ordinary` active play (`camera = 1.16`, logical rim diameter `546`, porcelain `614`, spoon envelope `642`), compared against DECK-R1A Treatment A, Treatment B, and frozen Treatment C (`c9df264`).
 
-| View ID | Viewport (CSS px) | Input | Side gutter | Active presentation | Canvas (CSS px) | Rendered rim ⌀ | Porcelain ⌀ | Rim % height | Cup area % viewport | R1A A rim ⌀ | R1A C (`c9df264`) rim ⌀ | R1B vs R1A A (⌀ / area) | R1B vs R1A C (`c9df264`) |
-| --- | --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
-| `deck` | **1280 × 800** | Pad | `174.2 px` | **C (corners)** | `931.6 × 800.0` | **641.4 px** | 721.2 px | **80.2%** | 31.6% | 511.5 px | 641.4 px | **+25.4% / +57.2%** | **0.0%** |
-| `hd` | **1280 × 720** | Pad | `220.8 px` | **C (corners)** | `838.5 × 720.0` | **577.2 px** | 649.1 px | **80.2%** | 28.4% | 447.3 px | 577.2 px | **+29.0% / +66.5%** | **0.0%** |
-| `wxga` | **1440 × 900** | Pad | `195.9 px` | **C (corners)** | `1048.1 × 900.0` | **721.5 px** | 811.4 px | **80.2%** | 31.6% | 591.7 px | 721.5 px | **+21.9% / +48.7%** | **0.0%** |
-| `fhd` | **1920 × 1080** | Pad | `331.1 px` | **C (corners)** | `1257.7 × 1080.0` | **865.8 px** | 973.7 px | **80.2%** | 28.4% | 736.0 px | 865.8 px | **+17.6% / +38.4%** | **0.0%** |
-| `qhd` | **2560 × 1440** | Pad | `441.5 px` | **C (corners)** | `1677.0 × 1440.0` | **1154.5 px** | 1298.2 px | **80.2%** | 28.4% | — | — | — | — |
-| `w1200` | **1200 × 800** (3:2) | Pad | `134.2 px` | **B fallback** | `822.3 × 706.1` | **566.1 px** | 636.6 px | 70.8% | 26.2% | — | — | — | Intentional B fallback (M2) |
-| `xga` | **1024 × 768** (4:3) | Pad | `64.8 px` | **B fallback** | `785.0 × 674.1` | **540.4 px** | 607.7 px | 70.4% | 29.2% | 485.8 px | 545.2 px | **+11.2% / +23.7%** | **−0.9%** (M3 tray fix¹) |
-| `zoom200` | **960 × 540** (short) | Pad | `165.6 px` | **B fallback** | `538.0 × 462.0` | **370.4 px** | 416.5 px | 68.6% | 20.8% | — | — | — | — |
-| `svga` | **800 × 600** (small) | Pad | `50.6 px` | **B fallback** | `570.3 × 489.7` | **392.6 px** | 441.5 px | 65.4% | 25.2% | — | — | — | — |
+| View ID | Viewport (CSS px / DPR) | Input | Side gutter (`G/H`) | Active presentation | Canvas (CSS px) | Rendered rim ⌀ (CSS / physical) | Porcelain ⌀ | Rim % height | Cup area % viewport | R1A A rim ⌀ | R1A C (`c9df264`) rim ⌀ | R1B vs R1A A (⌀ / area) | R1B vs R1A C (`c9df264`) |
+| --- | --- | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| `deck` | **1280 × 800** (`1.0×`) | Pad | `174.2 px` (`0.218`) | **C (corners)** | `931.6 × 800.0` | **641.4 px** | 721.2 px | **80.2%** | 31.6% | 511.5 px | 641.4 px | **+25.4% / +57.2%** | **0.0%** |
+| `deck-125` | **1024 × 640** (`1.25×` physical Deck) | Pad | `139.3 px` (`0.218`) | **C (corners)** | `745.3 × 640.0` | **513.1 px** (`641.4` phys) | 577.0 px | **80.2%** | 31.5% | — | — | **+25.4% phys** | **0.0% phys** |
+| `deck-133` | **960 × 600** (`1.33×`) | Pad | `130.6 px` (`0.218`) | **C (corners)** | `698.7 × 600.0` | **481.0 px** (`641.3` phys) | 540.9 px | **80.2%** | 31.6% | — | — | **+25.4% phys** | **0.0% phys** |
+| `hd` | **1280 × 720** (`1.0×`) | Pad | `220.8 px` (`0.307`) | **C (corners)** | `838.5 × 720.0` | **577.2 px** | 649.1 px | **80.2%** | 28.4% | 447.3 px | 577.2 px | **+29.0% / +66.5%** | **0.0%** |
+| `wxga` | **1440 × 900** (`1.0×`) | Pad | `195.9 px` (`0.218`) | **C (corners)** | `1048.1 × 900.0` | **721.5 px** | 811.4 px | **80.2%** | 31.6% | 591.7 px | 721.5 px | **+21.9% / +48.7%** | **0.0%** |
+| `fhd` | **1920 × 1080** (`1.0×`) | Pad | `331.1 px` (`0.307`) | **C (corners)** | `1257.7 × 1080.0` | **865.8 px** | 973.7 px | **80.2%** | 28.4% | 736.0 px | 865.8 px | **+17.6% / +38.4%** | **0.0%** |
+| `qhd` | **2560 × 1440** (`1.0×`) | Pad | `441.5 px` (`0.307`) | **C (corners)** | `1677.0 × 1440.0` | **1154.5 px** | 1298.2 px | **80.2%** | 28.4% | — | — | — | — |
+| `w1200` | **1200 × 800** (3:2) | Pad | `134.2 px` (`0.168`) | **B fallback** | `822.3 × 706.1` | **566.1 px** | 636.6 px | 70.8% | 26.2% | — | — | — | Intentional B fallback (M2) |
+| `xga` | **1024 × 768** (4:3) | Pad | `64.8 px` (`0.084`) | **B fallback** | `785.0 × 674.1` | **540.4 px** | 607.7 px | 70.4% | 29.2% | 485.8 px | 545.2 px | **+11.2% / +23.7%** | **−0.9%** (M3 tray fix¹) |
+| `zoom200` | **960 × 540** (short) | Pad | `165.6 px` (`0.307`) | **B fallback** | `538.0 × 462.0` | **370.4 px** | 416.5 px | 68.6% | 20.8% | — | — | — | `H < 560` |
+| `svga` | **800 × 600** (small) | Pad | `50.6 px` (`0.084`) | **B fallback** | `570.3 × 489.7` | **392.6 px** | 441.5 px | 65.4% | 25.2% | — | — | — | — |
 | `narrow` | **610 × 600** (narrow) | Pad | `−44.4 px` | **Standard** | `538.5 × 462.4` | **370.7 px** | 416.9 px | 61.8% | 29.5% | — | — | — | Intentional non-folded (M3) |
 | `phone` | **412 × 839** (Pixel 7) | Touch | `−282.5 px` | **Standard** | `388.0 × 333.2` | **267.1 px** | 300.4 px | 31.8% | 16.2% | 267.1 px | 267.1 px | **0.0% / 0.0%** | **0.0%** |
 | `phone-land` | **863 × 360** (Pixel 7) | Touch | `221.9 px` | **B fallback** | `328.4 × 282.0` | **226.1 px** | 254.2 px | 62.8% | 12.9% | 185.2 px | 223.7 px | **+22.1% / +49.0%** | **+1.1%** |
@@ -107,12 +111,12 @@ Measured across all 17 scenarios in Chromium at `1280 × 800` with controller ac
 
 | Check | Scope | Result |
 | --- | --- | --- |
-| **Total retained captures** | 12 Chromium views × 17 scenarios (pad/touch) + 3 Firefox views (`deck`, `fhd`, `xga`) × 17 (pad) + 3 Chromium keyboard views (`deck`, `xga`, `fhd`) × 17 | **306 / 306 PASS** (`0` failures) |
-| **Page / console runtime errors** | All 306 captures | **0** |
-| **Horizontal viewport overflow** | All 306 captures | **0** (`horizontalOverflow === 0`) |
-| **Canvas bottom overflow** | All 306 captures | **0** (`canvasBottomOverflow === 0`) |
-| **Spoon-envelope HUD obstructions** | All 306 captures (active and between-cup) | **0** (`obstructions.length === 0`) |
-| **Firefox vs Chromium parity** | 51 matched captures (`deck`, `fhd`, `xga`) | Max rim-diameter delta: **`0.1 px`** (`deck` `641.4 px`, `fhd` `865.9 vs 865.8 px`, `xga` `540.4 px`) |
+| **Total retained captures** | 14 Chromium views × 17 scenarios (pad/touch) + 4 Firefox views (`deck`, `deck-125`, `fhd`, `xga`) × 17 (pad) + 3 Chromium keyboard views (`deck`, `xga`, `fhd`) × 17 | **357 / 357 PASS** (`0` failures) |
+| **Page / console runtime errors** | All 357 captures | **0** |
+| **Horizontal viewport overflow** | All 357 captures | **0** (`horizontalOverflow === 0`) |
+| **Canvas bottom overflow** | All 357 captures | **0** (`canvasBottomOverflow === 0`) |
+| **Spoon-envelope HUD obstructions** | All 357 captures (active and between-cup) | **0** (`obstructions.length === 0`) |
+| **Firefox vs Chromium parity** | 68 matched captures (`deck`, `deck-125`, `fhd`, `xga`) | Max rim-diameter delta: **`0.1 px`** (`deck` `641.4 px`, `deck-125` `513.1 px` exact `0.0 px`, `fhd` `865.9 vs 865.8 px`, `xga` `540.4 px`) |
 | **Input-aware HUD labels** | Pad vs Keyboard vs Phone touch | Pad: `Multishot` (normal) / `Toasted` (Havoc); Keyboard: `Sugar` / `Toasted`; Phone touch: `Sugar` / `Toasted` |
 | **Post-capture CSS visual polish** | Visual review of `xga`, `svga`, `zoom200` caught `Multishot` ellipsizing (`Multi…`) at `1024 × 768` and wrapped `1/2` count at `800 × 600` | Fixed in `styles/tabletop-hud.css` (`.resource-cubes { width: auto; }`, `1.18fr` sugar column, `min-width: 1000px` gate on fallback tray keycaps, `white-space: nowrap` on counts). Polished PNGs for `xga`, `svga`, and `zoom200` were recaptured, visually inspected, and merged into `tmp/deck-r1b-evidence/captures/chromium/`. Canvas/rim/overflow geometry is identical to `measurements.json`. |
 
@@ -120,11 +124,11 @@ Measured across all 17 scenarios in Chromium at `1280 × 800` with controller ac
 
 ## 5. Retained Screenshot Archive
 
-All 306 comparable screenshots and measurement logs are retained under `tmp/deck-r1b-evidence/captures/`:
+All 357 comparable screenshots and measurement logs are retained under `tmp/deck-r1b-evidence/captures/`:
 
-- **Controller & Touch (`255` PNGs + `measurements.json`):**
-  - `chromium/{deck,hd,wxga,fhd,qhd,w1200,xga,zoom200,svga,narrow,phone,phone-land}/<scenario>.png`
-  - `firefox/{deck,fhd,xga}/<scenario>.png`
+- **Controller & Touch (`306` PNGs + `measurements.json`):**
+  - `chromium/{deck,deck-125,deck-133,hd,wxga,fhd,qhd,w1200,xga,zoom200,svga,narrow,phone,phone-land}/<scenario>.png`
+  - `firefox/{deck,deck-125,fhd,xga}/<scenario>.png`
 - **Keyboard (`51` PNGs + `measurements-keyboard.json`):**
   - `chromium/{deck-keyboard,xga-keyboard,fhd-keyboard}/<scenario>.png`
 - **17 scenarios per view:** `title`, `guide`, `ready`, `ordinary`, `dense`, `precision`, `powerups`, `havoc`, `boss-intro`, `boss-fight`, `boss-warning`, `steepini-saw`, `paused`, `tea-break`, `settling`, `reading`, `gameover`.

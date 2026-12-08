@@ -1,10 +1,10 @@
 # Steeped in Trouble v0.29.0 — DECK-R1B Report
 ## Independent Presentation Review and Production Integration
 
-- **Verdict:** **`PASS`** (pending owner confirmation on the short physical Steam Deck acceptance check and final call on provisional `Multishot` / `X` defaults).
-- **DECK-R2 Recommendation:** **Recommend authorizing DECK-R2** once the owner signs off on [HUMAN_ACCEPTANCE.md](HUMAN_ACCEPTANCE.md). All automated, visual, architectural, controller-UX, performance, determinism, and release qualification gates are satisfied with zero blocking issues and zero regressions.
+- **Verdict:** **`PASS`** (pending owner confirmation on physical Steam Deck retest of candidate `670be16` and final call on provisional `Multishot` / `X` defaults; **do not proceed to DECK-R2 until physical acceptance completes**).
+- **DECK-R2 Recommendation:** **Recommend authorizing DECK-R2** once the owner completes physical retest sign-off in [HUMAN_ACCEPTANCE.md](HUMAN_ACCEPTANCE.md).
 - **Branch & worktree:** `feature/v0.29.0-deck-r1b` at `D:\Projects\Steeped-in-Trouble\tmp\v0.29.0-deck-r1b`.
-- **Integrated playable candidate commit:** `df34d09` (`df34d091aa8a840b9031de7ea894899b682ca84d`); build at branch `HEAD` is verified byte-identical to the frozen candidate manifest (`tmp/deck-r1b-evidence/candidate/dist.sha256`).
+- **Integrated playable candidate commit:** `670be16` (`670be16206788de3c76a1849b01a17d275441e43`, superseding `df34d09` after the physical Steam Deck HOLD investigation); build at branch `HEAD` is verified byte-identical to the frozen candidate manifest (`tmp/deck-r1b-evidence/candidate/dist.sha256`).
 - **Temporary Steam Deck LAN URL:** **`http://192.168.4.40:4081`** → **`https://192.168.4.40:4444/Steeped-in-Trouble/`**.
 
 ---
@@ -28,7 +28,7 @@ Before writing production code, an independent presentation review evaluated Tre
 | ID | Class | Summary | Production Resolution (`df34d09`) |
 | --- | --- | --- | --- |
 | **M1** | Material | Full-playfield `#r1aCorners` container caused `src/ui/ambient.js` to mask 100% of the stage, disabling ambient ants during play; floating `header` was unexcluded and `corners` was untracked in `BODY_KEYS`. | Added `'corners'` to `BODY_KEYS` and updated `collect()` in `src/ui/ambient.js` to skip the `#tabletopCorners` wrapper while excluding individual visible `.tabletop-card`, `.tabletop-dock`, `.tabletop-steam`, and `header` boxes. Verified in `tests/browser/ambient.spec.js` (Chromium + Firefox). |
-| **M2** | Material | DECK-R1A's `(min-aspect-ratio: 3/2)` gate enabled corner cards on tight 3:2 viewports (`900×600`, `1080×720`, `1200×800`) where `150 px` cards overlapped the Precision Streak badge and boss SCALDS plaque. | Replaced aspect ratio with explicit side-gutter calculation in `src/ui/layout.js`: `cornersEligible({ width, height, onScreenControls })` requires landscape, `height >= 560`, `(width - height * 920/790) / 2 >= 164 px`, and no touch rail. Preserves C at `1280×800` (`174.2 px` gutter) and wider; routes `1200×800` (`134.2 px`) cleanly to B fallback. |
+| **M2** | Material | DECK-R1A's `(min-aspect-ratio: 3/2)` gate enabled corner cards on tight 3:2 viewports (`900×600`, `1080×720`, `1200×800`) where `150 px` cards overlapped the Precision Streak badge and boss SCALDS plaque. | Initial `df34d09` used a fixed `164 px` CSS gutter floor, which broke the physical Steam Deck's `1024 × 640` (`DPR = 1.25`, `139.3 px` gutter) fullscreen viewport (see §3A). Fixed in `670be16` with both `MIN_CORNER_GUTTER = 124` and scale-invariant `MIN_CORNER_GUTTER_RATIO = 0.19` plus proportionally scaled corner cards (`@media (max-width: 1180px), (max-height: 700px)`), enabling Treatment C on `1024×640`, `1164×727`, `960×600`, `1280×800` and wider while routing `3:2` (`1200×800`) and `4:3` (`1024×768`) cleanly to B fallback. |
 | **M3** | Material | Treatment B fallback clipped `"3 spills to brea"` and hid `<progress>` at `1024×768` (`40 px` rigid tray), truncated `Multishot`, wrapped `1/2` at `800×600`, and overflowed horizontally at `610×600`. | Raised compact tray height to `46 px` (`min-width: 1000px and min-height: 561px`), stacked `.resource-condition > div`, ellipsized `#resourceProgressLabel` on a single line, sized `.resource-cubes` automatically with `1.18fr` track + `white-space: nowrap` counts, gated tray keycaps to `min-width: 1000px`, and gated hidden-touch header folding to `min-width: 800px` (`min-width: 600px` with touch rail). Zero overflow across all 306 captures. |
 | **M4** | Material | Cup completion triggered two layout shifts: corner cards snapped back to the tray at `t = 0.0 s` while `#readingPresentation` was still hidden for 3.3 s, then shifted again when the card opened. | Kept Treatment C corners active and camera zoom locked at `1.16` during the settling ceremony (`phase === 'reading' && readingReady !== 'true'` in `src/ui/layout.js` and `readingTime < readingReadyAt(state)` in `src/rendering/renderer.js`), hiding `.tabletop-dock` and `.tabletop-steam` until `#readingPresentation` opens. Collapses cup completion to a single purposeful transition (`0.0 px` jump into settling). |
 | **M5** | Material | Bottom-right chip stayed `R2 Steam` during Hot Chocolate Havoc (`Hold R2: flames`); Steepini's Buzzsaw lacked amber warning highlight/cue; boss status wrapped orphan `· 34s`; boss intro duplicated subtitle in TL and TR cards. | Toggled `.steam-action` / `.flame-action` via `body[data-scene-phase="chocolate"]`; wired Steepini saw warning into `alert = true` + `'Sidestep the saw'` in `src/ui/resources.js`; suppressed duplicate `v.title` in `#resourceGuidance`; formatted boss status without orphan wrap. |
@@ -57,12 +57,32 @@ Every departure from `c9df264` Treatment C is strictly justified by the independ
 
 ---
 
+## 3A. Physical Steam Deck HOLD Investigation & Resolution (`df34d09` → `670be16`)
+
+Physical testing of `df34d09` on the owner's Steam Deck (`192.168.4.68`, `Chrome/158.0.0.0` on SteamOS Linux) observed a horizontal top HUD, unused tabletop space on both sides, `Sugar` terminology, and no controller power-up button indicators.
+
+1. **Build & cache verification:** Confirmed port `4444` served `df34d09` byte-for-byte with `Cache-Control: no-store`, and `lan-requests.jsonl` confirmed the Steam Deck fetched fresh `df34d09` bundles twice (`02:30:19Z`, `02:33:41Z`), ruling out stale caching or wrong build.
+2. **Direct physical telemetry (`tmp/deck-r1b-evidence/deck-check.jsonl`):** A non-production `/deck-check` diagnostic route on the LAN host measured the actual physical Steam Deck fullscreen environment:
+   - **CSS viewport:** **`1024 × 640`** (`aspect = 1.600`, `screen = 1024 × 640`, `devicePixelRatio = 1.25`, `visualViewport.scale = 1`).
+   - **Side gutter:** **`139.3 CSS px`** (`= 174.2` physical Deck pixels).
+   - **Pointer / touch:** `pointerFine = true`, `pointerCoarse = false`, `maxTouchPoints = 0`, `hasPrimaryTouch = false`, `onscreenPref = "auto"` (`onscreenControls = "hidden"`).
+   - **Controller:** `Microsoft X-Box 360 pad 0 (STANDARD GAMEPAD Vendor: 28de Product: 11ff)`, `mapping = "standard"`, `17` buttons, `4` axes, `isSecureContext = true` — discovered cleanly on first button press (`gamepadconnected`).
+3. **Confirmed root causes:**
+   - **Primary (Treatment C disabled):** `df34d09`'s fixed `MIN_CORNER_GUTTER = 164 CSS px` assumed `DPR = 1.0`. At `1024 × 640` (`DPR = 1.25`), the `139.3 CSS px` gutter failed `>= 164` (`r1aCornerQuery = true`, `r1bEligible = false`), collapsing active play into the horizontal Treatment B top tray with wide empty gutters on both sides.
+   - **Secondary (glyphs & `Sugar`):** `df34d09` wrapped power-up glyphs in `@media (min-width: 1000px)` (breaking scaled viewports `< 1000 px`), and clicking/tapping Chrome fullscreen or Start with the trackpad/touchscreen dispatches `pointerdown`, switching `body.dataset.inputSource` to `'pointer'` (which displays `Sugar` and hides `L2`/`X` until the next gamepad press after Chrome wakes the pad).
+4. **Fix (`670be16`):**
+   - Replaced the fixed `164 px` floor in `src/ui/layout.js` with `MIN_CORNER_GUTTER = 124` **and** scale-invariant `MIN_CORNER_GUTTER_RATIO = 0.19`.
+   - Un-gated power-up glyphs (`L2`/`X`/`Q`/`E`) whenever `body[data-corners="on"]`, and added compact scaled corner-card sizing (`@media (max-width: 1180px), (max-height: 700px)`) in `styles/tabletop-hud.css` so `1024 × 640` (`DPR 1.25`) renders **`513.1 CSS px` (`641.4` physical Deck px, `80.2%` height)** rim diameter with crisp, unclipped corner cards strictly outside the canvas and zero badge overlap.
+   - Re-ran full qualification: **ESLint PASS · 1,286/1,286 unit · 798/798 first-attempt browser matrix (`37.5m`, `retries = 0`) · 357/357 captures (including `deck-125` & `deck-133`) · 30/30 determinism · 17/17 hit tests · 0 external network requests**.
+
+---
+
 ## 4. Protected Behavior & Qualification Summary
 
 Full results are documented in [DECK_R1B_TEST_RESULTS.md](DECK_R1B_TEST_RESULTS.md) and [PRESENTATION_RESPONSIVE_MATRIX.md](PRESENTATION_RESPONSIVE_MATRIX.md):
 
-- **Zero gameplay / simulation changes:** `src/core/`, `src/gameplay/`, `src/input/`, and `src/audio/` have **zero diff** against accepted DECK-R1 (`fc9aa79`). Determinism probe matched 24/24 runs across Chromium, Firefox, Treatment C, and Treatment B fallback — and matched DECK-R1A Treatment A **bit-for-bit** at segment 200.
-- **Full qualification gate:** Lint **PASS** · Unit gate **1,286/1,286 PASS** · Production build **PASS (byte-identical)** · Browser matrix **798/798 first-attempt PASS** (`retries = 0`: Chromium 303, Firefox 303, Mobile Chromium 192) · Captures **306/306 PASS** (`0` overflow, `0` obstructions) · Network audit **0 external requests**.
+- **Zero gameplay / simulation changes:** `src/core/`, `src/gameplay/`, `src/input/`, and `src/audio/` have **zero diff** against accepted DECK-R1 (`fc9aa79`). Determinism probe matched 30/30 runs across Chromium, Firefox, Treatment C (including `1024×640` and `960×600`), and Treatment B fallback — and matched DECK-R1A Treatment A **bit-for-bit** at segment 200.
+- **Full qualification gate (`670be16`):** Lint **PASS** · Unit gate **1,286/1,286 PASS** · Production build **PASS (byte-identical)** · Browser matrix **798/798 first-attempt PASS** (`retries = 0`: Chromium 303, Firefox 303, Mobile Chromium 192) · Captures **357/357 PASS** (`0` overflow, `0` obstructions) · Network audit **0 external requests**.
 - **Performance:** Narrowly scoped rendering optimizations cut CPU/JS frame cost by **16–31%** and raised desktop software-rendered FPS by **+15–22%** at `1280×800` (`46.8 → 55.6` dense, `51.2 → 59.0` boss in Chromium; `42.8 → 52.3` dense, `48.7 → 57.9` boss in Firefox) and **+16–43%** at `1920×1080`, with zero visual compromise. Software-rendering numbers are comparative desktop proxies only, not physical Steam Deck GPU measurements.
 
 ---

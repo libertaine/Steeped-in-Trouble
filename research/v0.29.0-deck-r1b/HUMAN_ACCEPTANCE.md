@@ -7,7 +7,7 @@ This is a **short confirmation pass (~5–10 minutes)** to verify that the integ
 ## Candidate & Temporary LAN Host Details
 
 - **Candidate branch:** `feature/v0.29.0-deck-r1b`
-- **Candidate commit:** `df34d09` (`df34d091aa8a840b9031de7ea894899b682ca84d`) — frozen build at `tmp/deck-r1b-evidence/candidate/dist` (byte-identical to `HEAD`)
+- **Candidate commit:** `670be16` (`670be16206788de3c76a1849b01a17d275441e43`) — frozen build at `tmp/deck-r1b-evidence/candidate/dist` (byte-identical to `HEAD`; fixes scaled `1024 × 640` @ `1.25×` DPR Steam Deck fullscreen Treatment C selection)
 - **Primary Steam Deck URL (short HTTP redirect):** **`http://192.168.4.40:4081`**
 - **Direct HTTPS URL:** **`https://192.168.4.40:4444/Steeped-in-Trouble/`**
 - **Optional `R1` Multishot test URL (if you want to compare `R1` vs `X`):** `https://192.168.4.40:4444/Steeped-in-Trouble/?multishot=r1`
@@ -23,8 +23,8 @@ This is a **short confirmation pass (~5–10 minutes)** to verify that the integ
 1. Confirm the Steam Deck is on the same home network as the PC (`192.168.4.40`). *(If NordVPN is running on the PC, ensure **Allow LAN** is enabled or pause it briefly.)*
 2. Launch your browser **from Steam** (Gaming Mode: **Library → Non-Steam**, or Desktop Mode: launch from the Steam library so Steam Input applies **Gamepad with Joystick Trackpad**).
 3. Tap the address bar, press **Steam + X** for the on-screen keyboard, and open **`http://192.168.4.40:4081`** (forwards automatically to `https://192.168.4.40:4444/Steeped-in-Trouble/`).
-4. Accept the temporary self-signed certificate once by touch (**Advanced → Accept the Risk and Continue** in Firefox, or **Advanced → Proceed to 192.168.4.40 (unsafe)** in Chrome). *(HTTPS is required by the browser's Gamepad API.)*
-5. Switch the browser to full screen so the game fills `1280 × 800`, then press **D-pad / A** to play entirely on the controller.
+4. *(First visit only)* Accept the temporary self-signed certificate once by touch (**Advanced → Accept the Risk and Continue** in Firefox, or **Advanced → Proceed to 192.168.4.40 (unsafe)** in Chrome). *(If you already accepted port `4444` earlier, no new warning will appear.)*
+5. Switch the browser to full screen, then **press and release A on the controller** (a fresh Chrome tab wakes the Gamepad API on the first press, and pressing a controller button after entering fullscreen switches input ownership back from pointer/touch so **Multishot**, **L2**, **X**, and **R2 Steam** appear immediately). Play entirely on the controller.
 
 ---
 
@@ -33,7 +33,7 @@ This is a **short confirmation pass (~5–10 minutes)** to verify that the integ
 | # | Check | What to confirm | Pass / Notes |
 | --- | --- | --- | --- |
 | **1** | **Production cleanliness** | Title screen and Tea Break → *Controls & Settings* have **no** `Layout` / `Presentation` A/B/C comparison controls; Immersive Tabletop activates automatically in play. | [ ] |
-| **2** | **Treatment C cup prominence & readability** | At `1280 × 800`, the cup fills the full height (~25% larger diameter) with all four corner cards legible at arm's length, zero clutter, and ambient ants wandering the gutters clear of the cards. | [ ] |
+| **2** | **Treatment C cup prominence & readability** | In fullscreen (`1024 × 640` CSS at `1.25×` DPR = `1280 × 800` physical), the cup fills the full height (~25% larger diameter) with all four corner cards legible at arm's length, zero overlap on Precision Streak or boss warnings, and ambient ants wandering the gutters clear of the cards. | [ ] |
 | **3** | **Controller-first guidance** | Title, Field Guide, Training (optional quick check), HUD (`L2` Milk, `X` Multishot, `R2` Steam), Tea Break, and pause/game-over prompts prioritize controller buttons cleanly without keyboard leakage. | [ ] |
 | **4** | **Cup-completion transition** | Clearing a cup's final leaf holds the cup and corner cards steady while the leaves settle into their fortune constellation, then transitions **once** when the reading card opens (no double jump). | [ ] |
 | **5** | **Gameplay feel & smoothness** | Spoon steering, manual `R2` Steam, `L2` Milk, `X` Multishot, Precision Streaks, audio (`View`), and frame smoothness match or exceed accepted DECK-R1A Treatment C. | [ ] |
@@ -50,7 +50,7 @@ This is a **short confirmation pass (~5–10 minutes)** to verify that the integ
 
 ## Server Shutdown & Cleanup (On the PC)
 
-The temporary LAN host is currently running as PID **`94796`** (recorded in `tmp\deck-r1b-evidence\lan-server.pid`).
+The temporary LAN host is currently running as PID **`85380`** (recorded in `tmp\deck-r1b-evidence\lan-server.pid`).
 
 **To stop the server when finished:**
 
@@ -58,7 +58,7 @@ The temporary LAN host is currently running as PID **`94796`** (recorded in `tmp
 Stop-Process -Id (Get-Content D:\Projects\Steeped-in-Trouble\tmp\v0.29.0-deck-r1b\tmp\deck-r1b-evidence\lan-server.pid)
 ```
 
-*(Direct equivalent: `Stop-Process -Id 94796`)*
+*(Direct equivalent: `Stop-Process -Id 85380`)*
 
 **Optional cleanup after acceptance (removes the temporary self-signed certificate):**
 
