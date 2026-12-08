@@ -13,9 +13,11 @@ export STEEPED_PROBE_OUTPUT="$logs"
 ulimit -c 0
 
 env ELECTRON_RUN_AS_NODE=1 NODE_OPTIONS=--invalid-test-option "$exact/steeped-in-trouble" --app-version
-if "$exact/steeped-in-trouble" --no-sandbox || "$exact/steeped-in-trouble" --remote-debugging-port=9222; then
-  echo "Launcher accepted an unsafe flag"; exit 1
-fi
+for flag in --no-sandbox --remote-debugging-port=9222; do
+  status=0
+  "$exact/steeped-in-trouble" "$flag" || status=$?
+  test "$status" -eq 2
+done
 
 "$exact/steeped-in-trouble" "--log-net-log=$logs/exact.netlog.json" > "$logs/exact.log" 2>&1 &
 runtime_pid=$!
