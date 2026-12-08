@@ -1,0 +1,31 @@
+# DECK-R2 qualification ledger
+
+- Candidate `3424052188b10549ed5e319e0656a0877552db59` on `feature/v0.29.0-deck-r2`.
+- Archive `steeped-in-trouble-v0.29.0-deck-r2-linux-x64.tar.gz`, 126,411,752 bytes, SHA-256 `e7ceffd59342478513fb65bb265495e3ffc4df61b48d46af1e09497b9523930d`. [Native Linux run 48071297147](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/48071297147) [Package artifact 16172835892](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/48071297147/artifacts/16172835892)
+- Evidence root `tmp/deck-r2-evidence/` inside the isolated feature worktree. The flat package and manifest are under `qualified-pilot/`. Native logs are in `hosted-48071297147.log` and `hosted-48071297147/`. [Evidence artifact 16170659837](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/48071297147/artifacts/16170659837)
+
+| Gate | Observed result |
+| --- | --- |
+| Lint and release units | PASS on native Linux after checkout at the candidate SHA. Windows passed 1,286/1,286 with zero skips or todos. |
+| Production build and payload parity | PASS. All 6 native archive game files matched the Linux Vite output and the Windows Playwright Vite build. Four files matched the frozen DECK-R1B build. Entry HTML and main JS carry the standalone integration. |
+| Full release browser matrix | PASS, 798/798 first attempt, zero retries. Chromium 303/303, Firefox 303/303, mobile Chromium 192/192. Windows run took 38.9 minutes. The suite covered controller navigation, responsive views, browser analytics, audio events, saves and checkpoint migrations. All 30 regenerated documentation images were archived and the tracked copies restored. |
+| DECK-R1B responsive capture parity | PASS, 357/357 captures. Chromium and Firefox produced 306 gamepad or touch case captures, and Chromium produced 51 keyboard case captures. Zero capture failures, page errors, viewport overflow or spoon-envelope obstructions. Evidence is in `captures-primary/` and `responsive-summary.json`. |
+| DECK-R1B determinism and hit-test parity | PASS. All 30 keyboard and controller state and event hashes match the corresponding frozen DECK-R1B runs. All 17 hit-test runs passed, covering 1,853 cup points and 44 controls with zero misses. Evidence is in `input-probe.json`. |
+| Native archive and lifecycle | PASS. SHA, entry types and modes, inventory, fresh install, same-version upgrade, refusal of overlap and symlinks, corrupt source refusal, registration failure rollback, safe uninstall and unrelated file retention. |
+| Native renderer sandbox | PASS. Both connected and disconnected Linux runs observed `NoNewPrivs=1`, `Seccomp=2`, `CapEff=0`, and nested PID namespaces. Browser preferences confirmed sandbox, context isolation and web security. |
+| Native connected and disconnected network | PASS. Six Chromium NetLogs showed zero external URL requests, DNS transactions and remote connection events. Connected logs contained 13 events each, disconnected logs 12 each, with only setup and teardown activity. Disconnected Linux used an isolated network namespace with no route records. |
+| Controller and Web Audio, simulated | PASS in both native lanes. Standard Gamepad API played from title into a cup, moved the spoon, fired Steam and used Milk and Multishot. View started a running Web Audio context and title synthesis without user activation. Disconnection and three forced host sleep/wake sequences required neutral recovery. Audio recovered after simulated resume. |
+| Exit and persistence | PASS in both native lanes. Exited from title, relaunched with byte-identical stored settings, mode records and Schema 8 save, resumed at the saved reading, then exited from Tea Break. Exact package SIGTERM also shut down normally. |
+| Legacy, invalid and isolated save fixtures | PASS in a supplementary disconnected WSL probe of the qualified archive with an instrumentation entry. Two corrupt or unsupported checkpoint cases and three older-save migrations passed. The synthetic Chromium and Mini Drifters profile fixtures and historical arcade records were preserved. |
+| Native display emulation | PASS. Treatment C measured a 641.36 px physical rim at 1280×800 and 1024×640 at DPR 1.25, and 641.22 px at 960×600 at DPR 1.333. Treatment C also loaded at 1280×720 and 1920×1080. 1024×768 selected Treatment B. |
+| LAN delivery | PASS from the Windows host's LAN address and WSL. A complete Windows HTTP download matched the qualified archive SHA-256. WSL confirmed the checksum endpoint. Physical Deck access remains on the owner checklist. |
+| Physical Steam Deck | Owner checkpoint. Results are blank in [HUMAN_ACCEPTANCE.md](HUMAN_ACCEPTANCE.md). |
+
+## Attempts before the passing native candidate
+
+| Native attempt | Finding and correction |
+| --- | --- |
+| [48069027212](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/48069027212), `0902b70` | Build passed. Hosted Linux and WSL uninstall both failed on an unset variable that referred to the removed save-purge option. The remaining branch was removed. |
+| [48069988645](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/48069988645), `1a12ec4` | Archive, install and uninstall passed. The renderer scan missed Chromium's space-separated process title within its argv. The retained process evidence identified the nested renderer. The matcher now supports both NUL and space separation. |
+| [48071107016](https://github.com/libertaine/Steeped-in-Trouble/actions/runs/48071107016), `c474a35` | Connected renderer, controller, exit and save assertions completed. NetLog classification incorrectly grouped DNS configuration and empty QUIC session teardown with external activity. Both event categories remain in the results, and the scanner requires empty QUIC session counts and no external URLs to recognize them as setup or teardown. |
+| Supplementary WSL paths | Retained the initial missing-library mirror error, prior renderer matcher failure, and probe corrections for Electron preference introspection, SVG load checks, local asset observations, and the saved reading phase. `wsl-runtime-10/` passed the disconnected probe using the earlier archive for diagnostics. Its checksum differs from the qualified native pilot. |

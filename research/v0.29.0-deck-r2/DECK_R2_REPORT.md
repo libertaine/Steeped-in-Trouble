@@ -1,0 +1,15 @@
+# Steeped in Trouble DECK-R2
+
+**PASS WITH DOCUMENTED LIMITATIONS.** The qualified pilot is ready for the physical Steam Deck owner checkpoint. Candidate `3424052188b10549ed5e319e0656a0877552db59` produced the verified archive with SHA-256 `e7ceffd59342478513fb65bb265495e3ffc4df61b48d46af1e09497b9523930d`. Host qualification covered sandboxed execution, network isolation, controller-only play and audio startup, persistence, exit and the installer pilot. The full browser gate passed on its first attempt. Physical Deck installation, suspend/resume, reboot, television and hardware audio remain for owner acceptance. Ubuntu desktops with unprivileged namespace restrictions can block the portable runtime. [Qualification ledger](DECK_R2_TEST_RESULTS.md)
+
+DECK-R2 adds a user-local Linux x86-64 Electron pilot for Steam Deck. The feature branch starts from accepted DECK-R1B documentation commit `5699312` and corrected game candidate `670be16`. The accepted presentation measurements and frozen build remain in the DECK-R1B worktree. The browser game version remains `0.28.0`. The archive label identifies the v0.29.0 DECK-R2 pilot.
+
+Production changes are in `desktop/` plus a small browser entry and UI adaptation. The underlying game rules, accepted controller mappings, responsive breakpoint, audio synthesis and save schema use the shared browser implementation. The pilot loads the same Vite bytes through a dedicated local origin. User-local install, upgrade, desktop entry, artwork and save-preserving uninstall derive from the corrected Mini Drifters workflow. See the [reuse matrix](MINI_DRIFTERS_REUSE_MATRIX.md).
+
+The hosted workflow and `desktop/qualification/` are packaging and audit tooling. Reports and measurements live in this research directory and the isolated worktree's `tmp/deck-r2-evidence`. The package contains the launcher, native runtime, browser build, install and uninstall tools, icon and artwork, inventory and licensing notices.
+
+The installation guide includes the active LAN URL, checksum-gated install commands, native Steam shortcut setup, save-preserving uninstall and temporary server shutdown. Build reproduction lists the package and runtime inventory, license files and qualification steps. [Installation guide](STEAM_DECK_INSTALL_GUIDE.md) [Owner checklist](HUMAN_ACCEPTANCE.md) [Build reproduction](BUILD_REPRODUCTION.md)
+
+## Proposed DECK-R3A scope
+
+After owner approval, run interruption and concurrency testing at every install and upgrade commit boundary, strengthen path and corrupt-package handling where findings warrant it, validate uninstall and desktop integration across representative account layouts, and design versioned save import/export with atomic changes and original-data recovery. Complete the Steam artwork and distribution documentation, and bind the reproducible hosted archive to the candidate commit and SHA-256. Hand off that candidate for a separate independent qualification gate. See the [installer risk ledger](INSTALLER_RISK_LEDGER.md).
