@@ -20,7 +20,7 @@ fi
 "$exact/steeped-in-trouble" "--log-net-log=$logs/exact.netlog.json" > "$logs/exact.log" 2>&1 &
 runtime_pid=$!
 trap 'kill "$runtime_pid" 2>/dev/null || true' EXIT
-python3 - "$runtime_pid" <<'PY' > "$logs/sandbox.json"
+if ! python3 - "$runtime_pid" <<'PY' > "$logs/sandbox.json"
 import glob, json, os, sys, time
 
 parent = int(sys.argv[1])
@@ -61,6 +61,11 @@ for attempt in range(80):
 else:
     sys.exit("No sandboxed renderer after 20 seconds")
 PY
+then
+  ps -e -o pid,ppid,args > "$logs/processes.txt"
+  cat "$logs/exact.log"
+  exit 1
+fi
 # Wait for the first navigation to settle before SIGTERM.
 sleep 3
 kill -TERM "$runtime_pid"
@@ -77,7 +82,10 @@ fi
 export XDG_CONFIG_HOME="$logs/probe-profile"
 for mode in first relaunch; do
   STEEPED_PROBE_MODE="$mode" timeout 100 "$probe/steeped-in-trouble" --windowed \
-    "--log-net-log=$logs/${mode}.netlog.json" > "$logs/${mode}.log" 2>&1
+    "--log-net-log=$logs/${mode}.netlog.json" > "$logs/${mode}.log" 2>&1 || {
+      cat "$logs/${mode}.log"
+      exit 1
+    }
   cat "$logs/${mode}.log"
   test -s "$logs/renderer-${mode}.json"
 done

@@ -102,7 +102,7 @@ def make_tar(root, target):
         return entry
 
     temp_archive = target.with_suffix(".partial")
-    with temp_archive.open("wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mtime=0) as compressed:
+    with temp_archive.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
         with tarfile.open(fileobj=compressed, mode="w|", format=tarfile.USTAR_FORMAT) as tar:
             tar.add(root, arcname=NAME, filter=normalize)
     os.replace(temp_archive, target)

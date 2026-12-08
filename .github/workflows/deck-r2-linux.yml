@@ -66,8 +66,8 @@ jobs:
           fi
           script="$GITHUB_WORKSPACE/desktop/qualification/runtime.sh"
           logs="$GITHUB_WORKSPACE/tmp/qualification"
-          xvfb-run -a bash "$script" "$base/exact" "$base/probe" "$logs/connected" connected
-          sudo unshare --net -- runuser -u "$(id -un)" -- xvfb-run -a bash "$script" "$base/exact" "$base/probe" "$logs/offline" offline
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1280x800x24' bash "$script" "$base/exact" "$base/probe" "$logs/connected" connected
+          sudo unshare --net -- runuser -u "$(id -un)" -- dbus-run-session -- xvfb-run -a -s '-screen 0 1280x800x24' bash "$script" "$base/exact" "$base/probe" "$logs/offline" offline
       - name: Save qualification evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

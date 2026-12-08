@@ -680,19 +680,6 @@ check_no_symlinks_in_path "$DESKTOP_FILE"
 check_no_symlinks_in_path "$ICON_256_FILE"
 check_no_symlinks_in_path "$ICON_512_FILE"
 
-if [ "$PURGE_SAVES" -eq 1 ]; then
-  check_no_symlinks_in_path "$SAVE_DIR"
-  if is_protected_path "$SAVE_DIR" "$LEX_HOME" || is_protected_path "$PHYS_SAVE" "$PHYS_HOME" \
-    || [ "$(basename -- "$SAVE_DIR")" != "steeped-in-trouble" ] || [ "$SAVE_DIR" = "$LEX_CONFIG" ]; then
-    printf 'Error: refusing to purge unsafe save path: %s\n' "$SAVE_DIR" >&2
-    exit 1
-  fi
-  if [ -e "$SAVE_DIR" ] && [ ! -d "$SAVE_DIR" ]; then
-    printf 'Error: save path exists and is not a directory: %s\n' "$SAVE_DIR" >&2
-    exit 1
-  fi
-fi
-
 # Acquire sibling lock BEFORE deleting desktop entries, icons, or application files
 # so lock contention or lock failures leave the existing installation intact and usable.
 trap cleanup_lock EXIT
