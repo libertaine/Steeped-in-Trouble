@@ -239,9 +239,8 @@ def main():
     archive = {"bytes": target.stat().st_size, "sha256": digest(target)}
     manifest["archive"] = archive
     write_json(args.output / f"{name}.manifest.json", manifest)
-    (args.output / f"{name}.inventory.sha256").write_text(
-        "".join(f'{file["sha256"]}  {file["path"]}\n' for file in payload), encoding="utf-8"
-    )
+    inventory_text = "".join(f'{file["sha256"]}  {file["path"]}\n' for file in payload)
+    (args.output / f"{name}.inventory.sha256").write_text(inventory_text, encoding="utf-8")
     line = f'{archive["sha256"]}  {target.name}\n'
     (args.output / f"{target.name}.sha256").write_text(line, encoding="utf-8")
     (args.output / "SHA256SUMS").write_text(line, encoding="utf-8")
@@ -253,8 +252,9 @@ def main():
         "sourceVerification": verification,
         "runtime": runtime,
         "archive": archive,
+        # The extracted package: every inventoried file plus the inventory itself.
         "payloadFiles": len(payload) + 1,
-        "payloadBytes": sum(file["bytes"] for file in payload),
+        "payloadBytes": sum(file["bytes"] for file in payload) + len(inventory_text.encode("utf-8")),
         "builder": {
             "python": platform.python_version(),
             "zlib": zlib.ZLIB_RUNTIME_VERSION,

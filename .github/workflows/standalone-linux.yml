@@ -1,0 +1,173 @@
+name: Standalone Linux qualification
+
+# Builds the offline Linux x86-64 edition from the pushed commit and qualifies it
+# on an ephemeral runner: archive and inventory, the sandboxed runtime on connected
+# and network-less lanes, the transactional installer and uninstaller, upgrades
+# from a rebuilt DECK-R2 baseline, and save export and import.
+#
+# It never publishes, tags, releases, deploys or uploads the package bytes; only
+# logs, reports and the package's manifest, provenance and checksums are kept.
+on:
+  push:
+    branches: [feature/v0.29.0-deck-r3a]
+    paths:
+      - desktop/**
+      - src/**
+      - public/**
+      - index.html
+      - package.json
+      - package-lock.json
+      - docs/STEAM_DECK.md
+      - .github/workflows/standalone-linux.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: standalone-linux-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    # A rerun is not a first-attempt result; start a new run instead.
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      DECK_R2_COMMIT: 3424052188b10549ed5e319e0656a0877552db59
+      E2E_ROOT: /opt/steeped-ci-e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check out the accepted DECK-R2 source for upgrade tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.DECK_R2_COMMIT }}
+          path: tmp/deck-r2-source
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - name: Install Linux test dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth dbus apparmor libasound2t64 libgtk-3-0t64 libnss3 desktop-file-utils
+      - name: Lint, unit-test and build the exact commit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p tmp/qualification tmp/package
+          { git rev-parse HEAD; node --version; python3 --version; uname -a; cat /etc/os-release; } > tmp/qualification/runner.txt
+          npm ci
+          npm run lint
+          npm run test:unit:release
+          npm run build
+          npm run build:desktop
+          url="$(node -p "require('./desktop/electron-runtime.json').url")"
+          curl --fail --location --silent --show-error "$url" --output tmp/electron.zip
+          git archive --format=tar -o "$RUNNER_TEMP/source.tar" HEAD
+          python3 desktop/scripts/build-linux.py --source-archive "$RUNNER_TEMP/source.tar" \
+            --runtime-zip tmp/electron.zip --output tmp/package
+          (cd tmp/package && sha256sum --check SHA256SUMS) | tee tmp/qualification/package-checksum.txt
+      - name: Rebuild the DECK-R2 package as the upgrade baseline
+        working-directory: tmp/deck-r2-source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DECK_R2_COMMIT"
+          npm ci
+          npm run build
+          python3 desktop/scripts/build-linux.py --runtime-zip ../electron.zip --output ../deck-r2
+          # For information: the accepted DECK-R2 archive is e7ceffd5...930d.
+          sha256sum ../deck-r2/*.tar.gz | tee ../qualification/deck-r2-rebuild.sha256
+      - name: Verify the archive and a user-local installation
+        run: |
+          set -euo pipefail
+          python3 desktop/qualification/package.py tmp/package/*.tar.gz dist "$RUNNER_TEMP/steeped-package" \
+            | tee tmp/qualification/package.log
+      - name: Allow user namespaces for the qualification copies only
+        run: |
+          set -euo pipefail
+          # Ubuntu 24.04 runners restrict unprivileged user namespaces, which the
+          # Chromium sandbox needs. Grant them to this run's binaries alone, by path,
+          # on this ephemeral runner; the sandbox itself is never disabled.
+          base=/opt/steeped-ci-runtime
+          src="$RUNNER_TEMP/steeped-package/$(basename tmp/package/*.tar.gz .tar.gz)"
+          probe="$RUNNER_TEMP/steeped-test-copy"
+          cp -a "$src" "$probe"
+          python3 desktop/qualification/prepare-probe.py "$probe"
+          sudo install -d -m 0755 "$base"
+          sudo cp -a "$src" "$base/exact"
+          sudo cp -a "$probe" "$base/probe"
+          sudo chown -R root:root "$base"
+          sudo install -d -m 0755 -o "$(id -u)" -g "$(id -g)" "$E2E_ROOT"
+          {
+            sysctl kernel.apparmor_restrict_unprivileged_userns || true
+            stat -c '%n %U:%G %a' "$base/"{exact,probe}/steeped-in-trouble-bin "$base/exact/chrome-sandbox"
+            ldd "$base/exact/steeped-in-trouble-bin"
+          } | tee tmp/qualification/linux-host.txt
+          if [[ "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || true)" == 1 ]]; then
+            for lane in exact probe; do
+              printf 'abi <abi/4.0>,\ninclude <tunables/global>\nprofile steeped-ci-%s %s/%s/steeped-in-trouble-bin flags=(unconfined) {\n  userns,\n}\n' \
+                "$lane" "$base" "$lane" > "$RUNNER_TEMP/steeped-apparmor-$lane"
+              sudo apparmor_parser -r "$RUNNER_TEMP/steeped-apparmor-$lane"
+            done
+            printf 'abi <abi/4.0>,\ninclude <tunables/global>\nprofile steeped-ci-e2e %s/**/steeped-in-trouble-bin flags=(unconfined) {\n  userns,\n}\n' \
+              "$E2E_ROOT" > "$RUNNER_TEMP/steeped-apparmor-e2e"
+            sudo apparmor_parser -r "$RUNNER_TEMP/steeped-apparmor-e2e"
+          fi
+      - name: Qualify the sandboxed runtime on connected and disconnected Linux
+        run: |
+          set -euo pipefail
+          base=/opt/steeped-ci-runtime
+          script="$GITHUB_WORKSPACE/desktop/qualification/runtime.sh"
+          logs="$GITHUB_WORKSPACE/tmp/qualification/runtime"
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1280x800x24' bash "$script" "$base/exact" "$base/probe" "$logs/connected" connected
+          sudo unshare --net -- runuser -u "$(id -un)" -- dbus-run-session -- xvfb-run -a -s '-screen 0 1280x800x24' \
+            bash "$script" "$base/exact" "$base/probe" "$logs/offline" offline
+      - name: Qualify installation, upgrade, recovery and uninstallation
+        run: |
+          set -euo pipefail
+          for fs in tight:400m tiny:64m; do
+            sudo install -d -m 1777 "$RUNNER_TEMP/fs-${fs%%:*}"
+            sudo mount -t tmpfs -o "size=${fs##*:},mode=1777" tmpfs "$RUNNER_TEMP/fs-${fs%%:*}"
+          done
+          python3 desktop/qualification/installer-safety.py --archive tmp/package/*.tar.gz \
+            --legacy-archive tmp/deck-r2/*.tar.gz --work "$RUNNER_TEMP/installer-work" \
+            --tight "$RUNNER_TEMP/fs-tight" --tiny "$RUNNER_TEMP/fs-tiny" \
+            --report tmp/qualification/installer-safety.json | tee tmp/qualification/installer-safety.log
+      - name: Qualify save preservation, export and import with the packaged runtime
+        run: |
+          set -euo pipefail
+          mkdir -p "$E2E_ROOT/profiles" "$RUNNER_TEMP/fs-e2e-tiny"
+          sudo mount -t tmpfs -o size=64m,mode=1777 tmpfs "$RUNNER_TEMP/fs-e2e-tiny"
+          node desktop/qualification/make-profiles.mjs "$E2E_ROOT/profiles/profile-a.json" "$E2E_ROOT/profiles/profile-b.json"
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1280x800x24' \
+            python3 desktop/qualification/save-transfer-e2e.py --archive tmp/package/*.tar.gz \
+            --legacy-archive tmp/deck-r2/*.tar.gz --profile-a "$E2E_ROOT/profiles/profile-a.json" \
+            --profile-b "$E2E_ROOT/profiles/profile-b.json" --tiny "$RUNNER_TEMP/fs-e2e-tiny" \
+            --work "$E2E_ROOT/work" --report tmp/qualification/save-transfer.json | tee tmp/qualification/save-transfer.log
+      - name: Save qualification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: standalone-linux-evidence
+          retention-days: 14
+          path: |
+            tmp/qualification/**/*.log
+            tmp/qualification/**/*.json
+            tmp/qualification/**/*.txt
+            tmp/qualification/**/*.sha256
+            tmp/qualification/**/viewport-*.png
+            !tmp/qualification/**/profile/**
+            !tmp/qualification/**/probe-profile/**
+            !tmp/qualification/**/cache/**
+            !tmp/qualification/**/data/**
+            tmp/package/*.manifest.json
+            tmp/package/*.provenance.json
+            tmp/package/*.inventory.sha256
+            tmp/package/SHA256SUMS
+            coverage/release-unit.json
+          if-no-files-found: error

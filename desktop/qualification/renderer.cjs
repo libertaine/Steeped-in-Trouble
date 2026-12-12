@@ -207,15 +207,38 @@ async function run(win, errors) {
     await wc.debugger.sendCommand('Emulation.clearDeviceMetricsOverride');
     wc.debugger.detach();
 
-    // Complete a cup through the existing simulation and checkpoint event.
-    await evaluate(() => {
+    // Complete a cup through the existing simulation and checkpoint event. The
+    // diagnostics are taken in the same renderer task, so they cannot change its timing.
+    const completeCup = (inject) => {
       const game = window[Symbol.for('steeped-in-trouble')].game, s = game.state;
+      const look = () => ({
+        bodyPhase: document.body.dataset.phase, phase: s.phase, round: s.round, kills: s.kills, target: s.target,
+        enemies: s.enemies.length, shots: s.shots.length, hidden: document.hidden, focused: document.hasFocus(),
+        stored: !!localStorage.getItem('steeped-in-trouble:pot-save'),
+      });
+      if (!inject) return look();
+      const beforeCupCompletion = look();
       s.current = null; s.modifiers.laneDrift = false; s.kills = s.target - 1;
       s.enemies = [{ angle: s.angle, radius: 180, speed: 0, wiggle: 0, shifted: false, size: 10, alpha: 1 }];
       s.shots = [{ angle: s.angle, radius: 180, speed: 0, sugar: false, veer: 0, golden: false }];
       game.update(1 / 120);
-    });
-    await poll(() => !!localStorage.getItem('steeped-in-trouble:pot-save'), true, 'game-written checkpoint');
+      return { beforeCupCompletion, afterCupCompletion: look() };
+    };
+    Object.assign(report, await evaluate(completeCup, true));
+    try {
+      await poll(() => !!localStorage.getItem('steeped-in-trouble:pot-save'), true, 'game-written checkpoint');
+    } catch (error) {
+      // Only on failure: does the page still get animation frames (which drain game events)?
+      const frame = await evaluate(() => new Promise((resolve) => {
+        const start = performance.now();
+        requestAnimationFrame(() => resolve({ frameAfterMs: Math.round(performance.now() - start), visibility: document.visibilityState }));
+        setTimeout(() => resolve({ frameAfterMs: null, visibility: document.visibilityState }), 3000);
+      }));
+      console.error(`checkpoint diagnostics: before=${JSON.stringify(report.beforeCupCompletion)}`
+        + ` after=${JSON.stringify(report.afterCupCompletion)} now=${JSON.stringify(await evaluate(completeCup, false))}`
+        + ` frame=${JSON.stringify(frame)}`);
+      throw error;
+    }
     report.saves = await evaluate(() => Object.fromEntries(
       Object.entries(localStorage).filter(([key]) => key.startsWith('steeped-in-trouble:')),
     ));

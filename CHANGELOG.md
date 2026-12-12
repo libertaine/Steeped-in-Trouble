@@ -3,6 +3,25 @@
 All notable changes to this project are documented here. The project uses
 [semantic versioning](https://semver.org/).
 
+## [0.29.0] — Unreleased
+
+- **Offline Steam Deck and Linux edition** (x86-64). A standalone package runs
+  natively on SteamOS without Proton, root access or an internet connection.
+  Install it in Desktop Mode, add it to Steam as a non-Steam game, and play with
+  the controller. See [Steam Deck and Linux](docs/STEAM_DECK.md).
+- **Safe upgrades.** The installer verifies the package, keeps the previous
+  installation until the new one is complete, and recovers from an interruption
+  (for example a flat battery) the next time it runs. Saves are never touched.
+- **Save backups.** `--export-saves` and `--import-saves` copy progress, records,
+  the current pot and settings to and from a file. An import is checked in full
+  first, backs up the current saves, and is finished or rolled back if it is
+  interrupted.
+- **Controllers and handheld screens.** Play and navigate every menu with a
+  gamepad, with controller button prompts. On Steam Deck-sized 16:10 screens an
+  immersive tabletop presentation enlarges the cup.
+- Gameplay, balance and existing saves carry forward from 0.28.0. The browser
+  edition's analytics are unchanged; the offline edition has none.
+
 ## [0.28.0] — Trouble Brewing
 
 - **Save compatibility.** Existing supported pots migrate on resume.
