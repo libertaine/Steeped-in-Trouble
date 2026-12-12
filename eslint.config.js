@@ -3,7 +3,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['dist/', 'coverage/', 'playwright-report/', 'test-results/', 'docs/reference/', 'tmp/'],
+    ignores: ['dist/', 'dist-desktop/', 'coverage/', 'playwright-report/', 'test-results/', 'docs/reference/', 'tmp/'],
   },
   js.configs.recommended,
   {
@@ -13,7 +13,7 @@ export default [
     },
   },
   {
-    files: ['*.config.js', 'tests/**/*.js'],
+    files: ['*.config.js', 'desktop/*.config.js', 'tests/**/*.js'],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
     },

@@ -68,13 +68,27 @@ function readVerified(root, asset) {
   }
 }
 
-function createAssetPolicy(appRoot) {
-  const root = path.join(appRoot, 'game');
+function readManifest(appRoot) {
   const manifest = JSON.parse(fs.readFileSync(safeFile(appRoot, 'manifest.json'), 'utf8'));
   if (manifest.edition !== 'standalone-linux-x64' || manifest.manifestSchemaVersion !== 1
     || !Array.isArray(manifest.files) || manifest.fileCount !== manifest.files.length) {
     throw new Error('Invalid game manifest');
   }
+  return manifest;
+}
+
+/** Return the path of a packaged application file after checking its size and SHA-256. */
+function verifyPackagedFile(appRoot, relative, expected) {
+  if (!expected || !Number.isSafeInteger(expected.bytes) || !/^[a-f0-9]{64}$/.test(expected.sha256 ?? '')) {
+    throw new Error(`The manifest does not describe ${relative}`);
+  }
+  readVerified(appRoot, { path: relative, bytes: expected.bytes, sha256: expected.sha256 });
+  return safeFile(appRoot, relative);
+}
+
+function createAssetPolicy(appRoot) {
+  const root = path.join(appRoot, 'game');
+  const manifest = readManifest(appRoot);
   const assets = new Map();
   let totalBytes = 0;
   for (const asset of manifest.files) {
@@ -120,4 +134,4 @@ function createAssetPolicy(appRoot) {
   };
 }
 
-module.exports = { createAssetPolicy, SCHEME, ENTRY };
+module.exports = { createAssetPolicy, readManifest, verifyPackagedFile, HEADERS, SCHEME, ENTRY };

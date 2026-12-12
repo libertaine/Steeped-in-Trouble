@@ -7,10 +7,22 @@ binary="$app_dir/steeped-in-trouble-bin"
 for arg in "$@"; do
   case "$arg" in
     --help|-h)
-      printf 'Steeped in Trouble offline edition\nUsage: %s [--windowed] [--multishot=r1] [--app-version]\n' "$0"
+      cat <<EOF
+Steeped in Trouble offline edition
+
+Usage:
+  $0 [--windowed] [--multishot=r1]       Play (fullscreen unless --windowed)
+  $0 --export-saves=FILE                 Save a backup of your saves to a new FILE
+  $0 --import-saves=FILE [--overwrite]   Restore saves from a backup FILE
+  $0 --app-version                       Show the installed version
+
+Close the game before exporting or importing. --overwrite allows an import to
+replace existing saves; the previous saves are backed up first.
+Saves: \${XDG_CONFIG_HOME:-\$HOME/.config}/steeped-in-trouble
+EOF
       exit 0
       ;;
-    --windowed|--multishot=r1|--app-version|--log-net-log=/*) ;;
+    --windowed|--multishot=r1|--app-version|--log-net-log=/*|--export-saves=?*|--import-saves=?*|--overwrite) ;;
     *)
       printf 'Unsupported launch option: %s\n' "$arg" >&2
       exit 2
