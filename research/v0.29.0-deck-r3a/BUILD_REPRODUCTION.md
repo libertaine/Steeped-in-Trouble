@@ -53,6 +53,17 @@ Builds with other Python or zlib versions are expected to produce the same
 payload inventory but may compress differently; compare `*.inventory.sha256`
 rather than the archive digest in that case.
 
+### Recorded for the DECK-R3A candidate
+
+| Build | Environment | Archive SHA-256 |
+| --- | --- | --- |
+| `43ab9f6`, run 1 (qualified) | Contained WSL2 Ubuntu 24.04.3, Node 24.22.1, Python 3.12.3, zlib 1.3, unprivileged | `1b0a1f143aa8360a1732968878e4c1820d5a37d019e53ffba86c3f76ba04882b` (126,449,525 bytes) |
+| `43ab9f6`, build 2 (fresh namespace) | Same | Identical archive, Vite output, save validators and provenance |
+| `0cbddf6`, builds 2 and 3 | Same | Identical to each other (`b01a3f88…`) |
+
+The Windows production build of `43ab9f6` (Node 24.22.1) produced the same six
+Vite files, byte for byte, as the Linux builds.
+
 ## Qualification
 
 `.github/workflows/standalone-linux.yml` runs the build, `package.py`, the
