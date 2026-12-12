@@ -19,7 +19,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:desktop": "vite build --config desktop/vite.saves.config.js",
+    "build:desktop": "vite build --config desktop/vite.saves.config.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:unit:release": "vitest run --allowOnly=false --reporter=default --reporter=json --outputFile.json=coverage/release-unit.json && node tests/qualification/unit-report.js",

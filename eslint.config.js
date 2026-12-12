@@ -13,7 +13,7 @@ export default [
     },
   },
   {
-    files: ['*.config.js', 'desktop/*.config.js', 'tests/**/*.js'],
+    files: ['*.config.js', 'tests/**/*.js'],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
     },

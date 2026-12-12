@@ -54,6 +54,66 @@ with (root / "steeped-in-trouble-bin").open("rb") as executable:
     assert executable.read(5) == b"\x7fELF\x02"
 subprocess.run(["sha256sum", "--check", "--quiet", "resources/app/install-inventory.sha256"], cwd=root, check=True)
 assert not (root / "resources/app/probe.cjs").exists()
+
+# Production identity: the archive, its manifest and its provenance agree.
+assert manifest["packageName"] == top and manifest["edition"] == "standalone-linux-x64"
+assert manifest["buildKind"] == ("research" if "researchLabel" in manifest else "production")
+assert len(manifest["sourceCommit"]) == 40 and int(manifest["sourceCommit"], 16) >= 0
+assert top == f"steeped-in-trouble-v{manifest['gameVersion']}-" + (
+    f"{manifest['researchLabel']}-linux-x64" if "researchLabel" in manifest else "linux-x64")
+provenance = json.loads(archive.with_suffix("").with_suffix(".provenance.json").read_text())
+for key in ("packageName", "buildKind", "gameVersion", "sourceCommit", "runtime", "archive"):
+    assert provenance[key] == manifest[key], key
+packaged = json.loads((root / "resources/app/manifest.json").read_text())
+assert {k: v for k, v in manifest.items() if k != "archive"} == packaged
+
+# Every payload file is in the inventory, and nothing else is.
+inventory = root / "resources/app/install-inventory.sha256"
+listed = {line.split("  ", 1)[1] for line in inventory.read_text().splitlines()}
+present = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()} - {inventory.relative_to(root).as_posix()}
+assert listed == present, (sorted(listed - present), sorted(present - listed))
+assert provenance["payloadFiles"] == len(present) + 1
+assert provenance["payloadBytes"] == sum(p.stat().st_size for p in root.rglob("*") if p.is_file())
+
+# Player documentation, save modules and Steam artwork ship with the package.
+REQUIRED = ["INSTALL.md", "STEAM_DECK.md", "LICENSE", "LICENSE.steeped-in-trouble", "LICENSE.mini-drifters",
+            "LICENSES.chromium.html", "THIRD-PARTY-LICENSES.md", "electron-runtime.json", "install.sh", "uninstall.sh",
+            "install-desktop-entry.sh", "steeped-in-trouble", "resources/app/saves.cjs",
+            "resources/app/save-transfer.cjs", "resources/app/save-validators.cjs", "resources/app/transfer-hooks.cjs"]
+missing = [name for name in REQUIRED if not (root / name).is_file()]
+assert not missing, missing
+validators = root / "resources/app/save-validators.cjs"
+assert hashlib.sha256(validators.read_bytes()).hexdigest() == manifest["saveValidators"]["sha256"]
+hooks = (root / "resources/app/transfer-hooks.cjs").read_text()
+assert "module.exports = { at() {} };" in hooks and "kill" not in hooks, "transfer hooks must be inert"
+
+
+def png_size(path):
+    data = path.read_bytes()[:24]
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR", path
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+ARTWORK = {"cover-landscape-920x430.png": (920, 430), "cover-portrait-600x900.png": (600, 900),
+           "hero-3840x1240.png": (3840, 1240), "logo-1280x720.png": (1280, 720)}
+art_dir = root / "artwork"
+assert sorted(p.name for p in art_dir.iterdir()) == sorted([*ARTWORK, "README.txt"]), sorted(art_dir.iterdir())
+for name, size in ARTWORK.items():
+    assert png_size(art_dir / name) == size, (name, png_size(art_dir / name))
+for size in (256, 512):
+    assert png_size(root / f"resources/app/assets/icon-{size}.png") == (size, size)
+
+# Qualification tools, fixtures, source maps, credentials and local configuration stay out.
+FORBIDDEN_NAMES = {"probe.cjs", "renderer.cjs", "profile-probe.cjs", "prepare-probe.py", "installer-safety.py",
+                   "save-transfer-e2e.py", "make-profiles.mjs", "package.py", "runtime.sh", "netlog.py",
+                   ".env", ".npmrc", ".git", "id_rsa", "id_ed25519", "default_app.asar", ".DS_Store"}
+FORBIDDEN_SUFFIXES = (".map", ".pem", ".key", ".p12", ".pfx", ".netlog.json", ".log")
+for entry in names:
+    parts = Path(entry).parts
+    assert not FORBIDDEN_NAMES.intersection(parts), entry
+    assert not entry.endswith(FORBIDDEN_SUFFIXES), entry
+    assert not {"tests", "fixtures", "qualification", "node_modules", "tmp"}.intersection(parts), entry
+print(f"production identity, {len(present)} inventoried files, documentation, artwork and exclusions verified", flush=True)
 profile = work / "test home"
 profile.mkdir()
 config = profile / ".config"
