@@ -11,16 +11,23 @@ const A = 0, X = 2, L2 = 6, R2 = 7, VIEW = 8, MENU = 9, DOWN = 13, UP = 12;
 
 // This file is installed only into a disposable test copy. It runs the
 // production entry point and drives it through the standard Gamepad API.
-app.once('browser-window-created', (_event, win) => {
+// A hidden save-recovery window can open before the game window; only the
+// window that loads the game entry document is driven.
+let driving = false;
+app.on('browser-window-created', (_event, win) => {
   const wc = win.webContents;
   const errors = [];
   wc.on('console-message', ({ level, message }) => {
     if (level === 'error') errors.push(message);
   });
-  wc.once('did-finish-load', () => run(win, errors).catch((error) => {
-    console.error(error);
-    app.exit(1);
-  }));
+  wc.once('did-finish-load', () => {
+    if (driving || !wc.getURL().startsWith('steeped://game/Steeped-in-Trouble/')) return;
+    driving = true;
+    run(win, errors).catch((error) => {
+      console.error(error);
+      app.exit(1);
+    });
+  });
 });
 require('./main.cjs');
 

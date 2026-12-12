@@ -1,49 +1,95 @@
 #!/usr/bin/env sh
-# Steeped in Trouble — User-local installer and recoverable in-place upgrader for Linux / Steam Deck.
+# Steeped in Trouble — User-local transactional installer and upgrader for Linux / Steam Deck.
 #
 # Installs or upgrades Steeped in Trouble into a stable user-accessible directory
 # (default: ~/Applications/SteepedInTrouble) and creates/updates the user desktop entry
-# and application icons.
+# and application icons. Player data in ${XDG_CONFIG_HOME:-~/.config}/steeped-in-trouble
+# is never read, written, moved or removed.
 #
-# Safety & recovery guarantees (non-atomic POSIX directory replacement with
-# deterministic crash recovery — see FILESYSTEM_SAFETY.md):
+# Safety and recovery guarantees:
 #   - Rejects symbolic links in source, target, destination parents, and XDG paths.
 #   - Refuses any overlap between the application target and saved game data
 #     ($XDG_CONFIG_HOME/steeped-in-trouble) across lexical, physical, and absent paths.
 #   - Validates the complete source AND staged package inventory by SHA-256,
 #     exact file list (no unexpected or missing files), executable modes, and
 #     manifest.json schema before modifying any existing installation.
-#   - Serializes concurrent runs via an exclusive sibling lock directory.
-#   - Detects and deterministically recovers from an interrupted prior upgrade
-#     (e.g. SIGKILL between backup and promotion) on retry.
-#   - Retains the backup of the previous working installation until promotion,
-#     post-install verification, AND desktop registration all succeed; rolls back
-#     automatically if any post-swap step fails.
+#   - Checks free space before staging and refuses to replace a newer version
+#     unless --allow-downgrade is given.
+#   - Serializes concurrent runs via an exclusive sibling lock directory and refuses
+#     to replace an installation whose game is running.
+#   - Stages into a private sibling directory carrying an ownership marker, and
+#     records each phase of the transaction (staging, swapping, committed) in a
+#     journal beside the installation, replaced atomically and flushed to disk.
+#   - Keeps the previous installation until promotion, verification AND desktop
+#     registration all succeed; rolls back if any step before the commit fails.
+#   - Recovers deterministically on the next run from an interruption at any point:
+#     before the commit it restores the previous installation, after it finishes
+#     the new one. Unrecognized files are never deleted.
 #   - Requires no root privileges, no internet access, and never edits Steam config files.
+#
+# Exit status:
+#   0  installed, upgraded or reinstalled
+#   1  failed; the previous installation (if any) is unchanged or was restored
+#   2  refused: invalid option, unsafe destination, unrelated files or a downgrade
+#   3  busy: another install/uninstall is running, or the game is running
+#   4  the extracted package is incomplete, modified or damaged
+#   5  an interrupted earlier operation needs attention; nothing was deleted
+#   6  not enough free disk space; nothing was changed
+#   7  installed, but leftover temporary files remain; run install.sh again
 # Adapted from Mini Drifters DECK-R3D (d127e2d). See LICENSE.mini-drifters.
 set -eu
+
+EXIT_FAILED=1
+EXIT_REFUSED=2
+EXIT_BUSY=3
+EXIT_INVALID=4
+EXIT_RECOVERY=5
+EXIT_NO_SPACE=6
+EXIT_CLEANUP=7
 
 usage() {
   cat <<EOF
 Steeped in Trouble — User-Local Installer / Upgrader
 
 Usage:
-  ./install.sh [--dir <install-directory>] [--help]
+  ./install.sh [--dir <install-directory>] [--allow-downgrade] [--help]
 
 Options:
-  --dir <path>   Install or upgrade into a custom user-writable directory
-                 (default: \$HOME/Applications/SteepedInTrouble)
-  --help, -h     Show this help message
+  --dir <path>        Install or upgrade into a custom user-writable directory
+                      (default: \$HOME/Applications/SteepedInTrouble)
+  --allow-downgrade   Allow replacing a newer installed version with this one
+  --help, -h          Show this help message
+
+Your saves are kept in \${XDG_CONFIG_HOME:-\$HOME/.config}/steeped-in-trouble and are
+never changed by installing, upgrading or uninstalling.
+
+Exit status: 0 done, 1 failed (previous installation kept), 2 refused, 3 busy,
+4 damaged package, 5 interrupted earlier operation needs attention,
+6 not enough disk space, 7 installed but temporary files remain.
 EOF
 }
 
+# fail <exit status> <printf format> [arguments...]
+fail() {
+  _status="$1"
+  shift
+  _format="$1"
+  shift
+  # shellcheck disable=SC2059
+  printf "Error: $_format\n" "$@" >&2
+  exit "$_status"
+}
+
 # Require core POSIX/GNU utilities before touching anything.
-for _cmd in dirname basename mkdir rmdir rm cp mv chmod mktemp find sort sed awk grep cmp sha256sum; do
+for _cmd in dirname basename mkdir rmdir rm cp mv chmod mktemp find sort sed awk grep cmp sha256sum du df od tr; do
   if ! command -v "$_cmd" >/dev/null 2>&1; then
-    printf 'Error: required system utility not found in PATH: %s\n' "$_cmd" >&2
-    exit 1
+    fail "$EXIT_FAILED" 'required system utility not found in PATH: %s' "$_cmd"
   fi
 done
+HAVE_SYNC=0
+if command -v sync >/dev/null 2>&1; then
+  HAVE_SYNC=1
+fi
 
 make_abs_lexical_path() {
   _raw="$1"
@@ -185,6 +231,7 @@ is_protected_path() {
 }
 
 # Validate identity of an existing installation eligible for upgrade or recovery.
+# Deliberately unchanged from DECK-R2 so that pilot installations remain upgradeable.
 is_valid_existing_install() {
   _dir="$1"
   [ -d "$_dir" ] && [ ! -L "$_dir" ] || return 1
@@ -218,38 +265,82 @@ read_txn_field() {
   ' "$_file"
 }
 
+manifest_version() {
+  sed -n 's/^  "gameVersion": "\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)",$/\1/p' "$1/resources/app/manifest.json" 2>/dev/null | sed -n '1p'
+}
+
+# Succeeds when dotted version $1 is lower than $2.
+version_lt() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    split(a, x, "."); split(b, y, ".");
+    for (i = 1; i <= 3; i++) {
+      if ((x[i] + 0) < (y[i] + 0)) exit 0;
+      if ((x[i] + 0) > (y[i] + 0)) exit 1;
+    }
+    exit 1;
+  }'
+}
+
+sync_paths() {
+  if [ "$HAVE_SYNC" -eq 1 ]; then
+    sync -- "$@" 2>/dev/null || sync 2>/dev/null || true
+  fi
+}
+
+sync_tree() {
+  if [ "$HAVE_SYNC" -eq 1 ]; then
+    sync -f -- "$1" 2>/dev/null || sync 2>/dev/null || true
+  fi
+}
+
 is_binary_running() {
-  _needle="$1"
-  if command -v ps >/dev/null 2>&1; then
-    ps -eo pid=,ppid=,args= 2>/dev/null | STEEPED_PROC_NEEDLE="$_needle" awk -v self="$$" '
-      BEGIN { needle = ENVIRON["STEEPED_PROC_NEEDLE"]; found = 0; }
-      {
-        pid = $1; ppid = $2;
-        if (pid == self || ppid == self) next;
-        if (index($0, needle) > 0) { found = 1; exit 0; }
-      }
-      END { exit(found ? 0 : 1); }
-    '
-    return $?
-  fi
-  if command -v pgrep >/dev/null 2>&1; then
-    _escaped="$(printf '%s' "$_needle" | sed 's/\\/\\\\/g; s/[].^$*+?(){}|[]/\\&/g')"
-    [ -n "$_escaped" ] && pgrep -f "$_escaped" >/dev/null 2>&1
-    return $?
-  fi
+  for _needle in "$@"; do
+    [ -n "$_needle" ] || continue
+    if command -v ps >/dev/null 2>&1; then
+      if ps -eo pid=,ppid=,args= 2>/dev/null | STEEPED_PROC_NEEDLE="$_needle" awk -v self="$$" '
+        BEGIN { needle = ENVIRON["STEEPED_PROC_NEEDLE"]; found = 0; }
+        {
+          pid = $1; ppid = $2;
+          if (pid == self || ppid == self) next;
+          if (index($0, needle) > 0) { found = 1; exit 0; }
+        }
+        END { exit(found ? 0 : 1); }
+      '; then
+        return 0
+      fi
+    elif command -v pgrep >/dev/null 2>&1; then
+      _escaped="$(printf '%s' "$_needle" | sed 's/\\/\\\\/g; s/[].^$*+?(){}|[]/\\&/g')"
+      if [ -n "$_escaped" ] && pgrep -f "$_escaped" >/dev/null 2>&1; then
+        return 0
+      fi
+    fi
+    # A process that renamed itself still names its executable in /proc.
+    if command -v readlink >/dev/null 2>&1; then
+      for _exe in /proc/[0-9]*/exe; do
+        _link="$(readlink "$_exe" 2>/dev/null)" || continue
+        case "$_link" in
+          "$_needle"|"$_needle (deleted)") return 0 ;;
+        esac
+      done
+    fi
+  done
   return 1
 }
 
-# Strict full-tree verification of a source or staged Steeped in Trouble package:
+# Strict full-tree verification of a Steeped in Trouble package:
 #   - Zero symlinks or special files anywhere in tree
 #   - Valid resources/app/install-inventory.sha256 format, no traversal/duplicates, core files present
 #   - Exact set of regular files matches inventory + install-inventory.sha256 (zero missing, zero extra)
 #   - Every regular file's SHA-256 matches install-inventory.sha256
 #   - Required executables have +x permissions
 #   - resources/app/manifest.json parses as valid schema matching game hashes and the entry document
+# Mode "package" (the package being installed) also requires this release's save-management
+# modules, documentation, artwork and build identity. Mode "installed" applies to an existing
+# installation or backup, and accepts every earlier offline edition, including the DECK-R2 pilot.
 verify_package_tree() {
   _tree="$1"
   _label="$2"
+  _mode="${3:-installed}"
   if [ -L "$_tree" ] || [ ! -d "$_tree" ]; then
     printf 'Error: %s directory is missing or is a symbolic link: %s\n' "$_label" "$_tree" >&2
     return 1
@@ -288,7 +379,7 @@ verify_package_tree() {
   fi
 
   # Validate inventory line syntax, path safety, uniqueness, and presence of required core files.
-  if ! awk '
+  if ! awk -v mode="$_mode" '
     BEGIN {
       bad = 0;
       count = 0;
@@ -306,6 +397,18 @@ verify_package_tree() {
       req["resources/app/policy.cjs"] = 1;
       req["resources/app/manifest.json"] = 1;
       req["resources/app/game/index.html"] = 1;
+      if (mode == "package") {
+        req["resources/app/saves.cjs"] = 1;
+        req["resources/app/save-transfer.cjs"] = 1;
+        req["resources/app/transfer-hooks.cjs"] = 1;
+        req["resources/app/save-validators.cjs"] = 1;
+        req["INSTALL.md"] = 1;
+        req["STEAM_DECK.md"] = 1;
+        req["artwork/cover-landscape-920x430.png"] = 1;
+        req["artwork/cover-portrait-600x900.png"] = 1;
+        req["artwork/hero-3840x1240.png"] = 1;
+        req["artwork/logo-1280x720.png"] = 1;
+      }
     }
     {
       if ($0 !~ /^[0-9a-f]{64}  [^\/].*$/) { bad = 1; exit 1; }
@@ -356,10 +459,10 @@ verify_package_tree() {
 
   # Validate manifest.json JSON syntax, schema, and cross-consistency with install-inventory.sha256.
   if command -v python3 >/dev/null 2>&1; then
-    if ! python3 - "$_tree" <<'PY'
+    if ! python3 - "$_tree" "$_mode" <<'PY'
 import json, os, re, sys
 
-tree = sys.argv[1]
+tree, mode = sys.argv[1], sys.argv[2]
 inv_path = os.path.join(tree, 'resources', 'app', 'install-inventory.sha256')
 manifest_path = os.path.join(tree, 'resources', 'app', 'manifest.json')
 index_path = os.path.join(tree, 'resources', 'app', 'game', 'index.html')
@@ -414,6 +517,26 @@ if manifest.get('totalBytes') != total:
     sys.exit(1)
 if 'index.html' not in seen or not os.path.isfile(index_path):
     sys.exit(1)
+
+if mode == 'package':
+    commit = manifest.get('sourceCommit')
+    if not isinstance(commit, str) or not re.fullmatch(r'[0-9a-f]{40}', commit):
+        sys.exit(1)
+    kind, label = manifest.get('buildKind'), manifest.get('researchLabel')
+    if kind == 'production' and label is None:
+        expected = f'steeped-in-trouble-v{ver}-linux-x64'
+    elif kind == 'research' and isinstance(label, str) and re.fullmatch(r'[a-z0-9][a-z0-9.-]{0,39}', label):
+        expected = f'steeped-in-trouble-v{ver}-{label}-linux-x64'
+    else:
+        sys.exit(1)
+    if manifest.get('packageName') != expected:
+        sys.exit(1)
+    validators = manifest.get('saveValidators')
+    path = os.path.join(tree, 'resources', 'app', 'save-validators.cjs')
+    if not isinstance(validators, dict) or set(validators) != {'bytes', 'sha256'}:
+        sys.exit(1)
+    if inv.get('resources/app/save-validators.cjs') != validators['sha256'] or os.path.getsize(path) != validators['bytes']:
+        sys.exit(1)
 PY
     then
       printf 'Error: %s manifest.json schema or version verification failed in %s.\n' "$_label" "$_tree" >&2
@@ -431,40 +554,32 @@ PY
 }
 
 SCRIPT_PATH="$0"
-SCRIPT_ABS="$(make_abs_lexical_path "$SCRIPT_PATH")" || {
-  printf 'Error: refusing ambiguous installer path: %s\n' "$SCRIPT_PATH" >&2
-  exit 1
-}
-check_no_symlinks_in_path "$SCRIPT_ABS"
+SCRIPT_ABS="$(make_abs_lexical_path "$SCRIPT_PATH")" || fail "$EXIT_REFUSED" 'refusing ambiguous installer path: %s' "$SCRIPT_PATH"
+check_no_symlinks_in_path "$SCRIPT_ABS" || exit "$EXIT_REFUSED"
 SRC_DIR="$(dirname -- "$SCRIPT_ABS")"
 
 RAW_HOME="${HOME:-}"
-if [ -z "$RAW_HOME" ]; then
-  printf 'Error: HOME environment variable is not set.\n' >&2
-  exit 1
-fi
-LEX_HOME="$(make_abs_lexical_path "$RAW_HOME")" || {
-  printf 'Error: invalid HOME path: %s\n' "$RAW_HOME" >&2
-  exit 1
-}
+[ -n "$RAW_HOME" ] || fail "$EXIT_REFUSED" 'HOME environment variable is not set.'
+LEX_HOME="$(make_abs_lexical_path "$RAW_HOME")" || fail "$EXIT_REFUSED" 'invalid HOME path: %s' "$RAW_HOME"
 TARGET_RAW="$LEX_HOME/Applications/SteepedInTrouble"
+ALLOW_DOWNGRADE=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --dir)
       if [ "$#" -lt 2 ] || [ -z "$2" ]; then
-        printf 'Error: --dir requires a non-empty directory path.\n' >&2
-        exit 2
+        fail "$EXIT_REFUSED" '--dir requires a non-empty directory path.'
       fi
       TARGET_RAW="$2"
       shift 2
       ;;
     --dir=*)
       TARGET_RAW="${1#--dir=}"
-      if [ -z "$TARGET_RAW" ]; then
-        printf 'Error: --dir requires a non-empty directory path.\n' >&2
-        exit 2
-      fi
+      [ -n "$TARGET_RAW" ] || fail "$EXIT_REFUSED" '--dir requires a non-empty directory path.'
+      shift
+      ;;
+    --allow-downgrade)
+      ALLOW_DOWNGRADE=1
       shift
       ;;
     --help|-h)
@@ -474,38 +589,31 @@ while [ "$#" -gt 0 ]; do
     *)
       printf 'Error: unknown option: %s\n' "$1" >&2
       usage >&2
-      exit 2
+      exit "$EXIT_REFUSED"
       ;;
   esac
 done
 
 # Validate source package integrity BEFORE touching any destination directory.
-verify_package_tree "$SRC_DIR" "extracted source"
+verify_package_tree "$SRC_DIR" "extracted source" package || exit "$EXIT_INVALID"
+NEW_VERSION="$(manifest_version "$SRC_DIR")"
+[ -n "$NEW_VERSION" ] || fail "$EXIT_INVALID" 'cannot read the version of the extracted package.'
 
 # Normalize target, save, and desktop paths without following symlinks.
-LEX_TARGET="$(make_abs_lexical_path "$TARGET_RAW")" || {
-  printf 'Error: refusing unsafe or ambiguous destination path: %s\n' "$TARGET_RAW" >&2
-  exit 1
-}
-check_no_symlinks_in_path "$LEX_TARGET"
+LEX_TARGET="$(make_abs_lexical_path "$TARGET_RAW")" || fail "$EXIT_REFUSED" 'refusing unsafe or ambiguous destination path: %s' "$TARGET_RAW"
+check_no_symlinks_in_path "$LEX_TARGET" || exit "$EXIT_REFUSED"
 
 RAW_XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$LEX_HOME/.config}"
-LEX_CONFIG="$(make_abs_lexical_path "$RAW_XDG_CONFIG_HOME")" || {
-  printf 'Error: invalid XDG_CONFIG_HOME path: %s\n' "$RAW_XDG_CONFIG_HOME" >&2
-  exit 1
-}
+LEX_CONFIG="$(make_abs_lexical_path "$RAW_XDG_CONFIG_HOME")" || fail "$EXIT_REFUSED" 'invalid XDG_CONFIG_HOME path: %s' "$RAW_XDG_CONFIG_HOME"
 LEX_SAVE="$LEX_CONFIG/steeped-in-trouble"
 
 RAW_XDG_DATA_HOME="${XDG_DATA_HOME:-$LEX_HOME/.local/share}"
-LEX_DATA="$(make_abs_lexical_path "$RAW_XDG_DATA_HOME")" || {
-  printf 'Error: invalid XDG_DATA_HOME path: %s\n' "$RAW_XDG_DATA_HOME" >&2
-  exit 1
-}
+LEX_DATA="$(make_abs_lexical_path "$RAW_XDG_DATA_HOME")" || fail "$EXIT_REFUSED" 'invalid XDG_DATA_HOME path: %s' "$RAW_XDG_DATA_HOME"
 
 # Preflight desktop registration paths so broken/symlinked XDG_DATA_HOME fails BEFORE replacement.
-check_no_symlinks_in_path "$LEX_DATA/applications/steeped-in-trouble.desktop"
-check_no_symlinks_in_path "$LEX_DATA/icons/hicolor/256x256/apps/steeped-in-trouble.png"
-check_no_symlinks_in_path "$LEX_DATA/icons/hicolor/512x512/apps/steeped-in-trouble.png"
+check_no_symlinks_in_path "$LEX_DATA/applications/steeped-in-trouble.desktop" || exit "$EXIT_REFUSED"
+check_no_symlinks_in_path "$LEX_DATA/icons/hicolor/256x256/apps/steeped-in-trouble.png" || exit "$EXIT_REFUSED"
+check_no_symlinks_in_path "$LEX_DATA/icons/hicolor/512x512/apps/steeped-in-trouble.png" || exit "$EXIT_REFUSED"
 
 # Resolve physical paths (including aliases and absent trailing components) for overlap checks.
 PHYS_HOME="$(resolve_physical_for_overlap "$LEX_HOME")"
@@ -517,8 +625,7 @@ PHYS_DATA="$(resolve_physical_for_overlap "$LEX_DATA")"
 
 # Refuse protected system or shared user directories.
 if is_protected_path "$LEX_TARGET" "$LEX_HOME" || is_protected_path "$PHYS_TARGET" "$PHYS_HOME"; then
-  printf 'Error: refusing to install directly into %s. Choose a dedicated subfolder such as %s/Applications/SteepedInTrouble.\n' "$LEX_TARGET" "$LEX_HOME" >&2
-  exit 1
+  fail "$EXIT_REFUSED" 'refusing to install directly into %s. Choose a dedicated subfolder such as %s/Applications/SteepedInTrouble.' "$LEX_TARGET" "$LEX_HOME"
 fi
 
 # Refuse ANY overlap between application target and save/config/data directories
@@ -527,35 +634,32 @@ if paths_overlap "$LEX_TARGET" "$LEX_SAVE" || paths_overlap "$PHYS_TARGET" "$PHY
   || paths_overlap "$LEX_TARGET" "$LEX_CONFIG" || paths_overlap "$PHYS_TARGET" "$PHYS_CONFIG"; then
   printf 'Error: refusing to install into %s because it overlaps with save directory %s.\n' "$LEX_TARGET" "$LEX_SAVE" >&2
   printf 'Application files and persistent saves must remain in separate directories.\n' >&2
-  exit 1
+  exit "$EXIT_REFUSED"
 fi
 if paths_overlap "$LEX_TARGET" "$LEX_DATA" || paths_overlap "$PHYS_TARGET" "$PHYS_DATA"; then
-  printf 'Error: refusing to install into %s because it overlaps with XDG_DATA_HOME (%s).\n' "$LEX_TARGET" "$LEX_DATA" >&2
-  exit 1
+  fail "$EXIT_REFUSED" 'refusing to install into %s because it overlaps with XDG_DATA_HOME (%s).' "$LEX_TARGET" "$LEX_DATA"
 fi
 
 # Handle in-place installation (already extracted directly into target directory).
 if [ "$LEX_TARGET" = "$SRC_DIR" ] || [ "$PHYS_TARGET" = "$PHYS_SRC" ]; then
   printf 'Steeped in Trouble is already located at %s.\n' "$LEX_TARGET"
-  "$LEX_TARGET/install-desktop-entry.sh"
+  "$LEX_TARGET/install-desktop-entry.sh" || exit "$EXIT_FAILED"
   printf 'User save data location: %s\n' "$LEX_SAVE"
   exit 0
 fi
 
 # Refuse installing inside or enclosing the source package directory.
 if paths_overlap "$LEX_TARGET" "$SRC_DIR" || paths_overlap "$PHYS_TARGET" "$PHYS_SRC"; then
-  printf 'Error: refusing destination %s that overlaps with source directory %s.\n' "$LEX_TARGET" "$SRC_DIR" >&2
-  exit 1
+  fail "$EXIT_REFUSED" 'refusing destination %s that overlaps with source directory %s.' "$LEX_TARGET" "$SRC_DIR"
 fi
 
 TARGET_PARENT="$(dirname -- "$LEX_TARGET")"
 TARGET_BASE="$(basename -- "$LEX_TARGET")"
 
 # Ensure parent exists (already validated free of symlinks and non-directory components).
-mkdir -p "$TARGET_PARENT"
+mkdir -p "$TARGET_PARENT" 2>/dev/null || fail "$EXIT_REFUSED" 'cannot create the destination parent directory: %s' "$TARGET_PARENT"
 if [ -L "$TARGET_PARENT" ] || [ ! -d "$TARGET_PARENT" ] || [ ! -w "$TARGET_PARENT" ]; then
-  printf 'Error: destination parent directory is unsafe or not writable: %s\n' "$TARGET_PARENT" >&2
-  exit 1
+  fail "$EXIT_REFUSED" 'destination parent directory is unsafe or not writable: %s' "$TARGET_PARENT"
 fi
 
 # Acquire exclusive sibling lock directory to serialize concurrent install/upgrade/uninstall runs.
@@ -563,16 +667,14 @@ LOCK_DIR="$TARGET_PARENT/.${TARGET_BASE}.lock"
 LOCK_HELD=0
 acquire_lock() {
   if [ -L "$LOCK_DIR" ]; then
-    printf 'Error: refusing symlinked lock path: %s\n' "$LOCK_DIR" >&2
-    exit 1
+    fail "$EXIT_RECOVERY" 'refusing symlinked lock path: %s' "$LOCK_DIR"
   fi
   if [ -e "$LOCK_DIR" ] && [ ! -d "$LOCK_DIR" ]; then
-    printf 'Error: refusing non-directory lock path: %s\n' "$LOCK_DIR" >&2
-    exit 1
+    fail "$EXIT_RECOVERY" 'refusing non-directory lock path: %s' "$LOCK_DIR"
   fi
   if mkdir "$LOCK_DIR" 2>/dev/null; then
-    printf '%s\n' "$$" > "$LOCK_DIR/pid"
     LOCK_HELD=1
+    printf '%s\n' "$$" > "$LOCK_DIR/pid"
     return 0
   fi
   # Check for stale lock from a confirmed-dead process.
@@ -585,27 +687,35 @@ acquire_lock() {
       rm -f "$LOCK_DIR/pid" 2>/dev/null || true
       rmdir "$LOCK_DIR" 2>/dev/null || true
       if mkdir "$LOCK_DIR" 2>/dev/null; then
-        printf '%s\n' "$$" > "$LOCK_DIR/pid"
         LOCK_HELD=1
+        printf '%s\n' "$$" > "$LOCK_DIR/pid"
         return 0
       fi
     fi
   fi
-  printf 'Error: another Steeped in Trouble installation or removal is currently in progress (%s).\n' "$LOCK_DIR" >&2
-  exit 1
+  fail "$EXIT_BUSY" 'another Steeped in Trouble installation or removal is currently in progress (%s).' "$LOCK_DIR"
 }
 
 STAGING_DIR=""
+STAGED_TREE=""
 BACKUP_DIR=""
+NONCE=""
+PHASE=""
 TXN_FILE="$TARGET_PARENT/.${TARGET_BASE}.txn"
 SWAPPED=0
 PREVIOUS_KIND="none"
+MARKER_NAME=".steeped-in-trouble-staging"
 
 safe_remove_managed_sibling() {
   _sib="$1"
   [ -n "$_sib" ] || return 0
-  [ ! -L "$_sib" ] || return 0
-  [ -d "$_sib" ] || return 0
+  [ ! -L "$_sib" ] || return 1
+  [ -e "$_sib" ] || return 0
+  [ -d "$_sib" ] || return 1
+  case "$_sib" in
+    "$TARGET_PARENT/.${TARGET_BASE}.staging."*|"$TARGET_PARENT/.${TARGET_BASE}.previous."*) ;;
+    *) return 1 ;;
+  esac
   _sib_phys="$(resolve_physical_for_overlap "$_sib")"
   if paths_overlap "$_sib" "$LEX_SAVE" || paths_overlap "$_sib_phys" "$PHYS_SAVE"; then
     return 1
@@ -626,73 +736,263 @@ is_recoverable_empty_backup() {
   return 0
 }
 
-is_safe_managed_staging() {
-  # Preserve partial trees. The journal alone does not establish ownership.
-  is_empty_dir "$1" || verify_package_tree "$1" "interrupted staging"
+# A staging directory created by this installer holds only its ownership marker and the
+# staged tree. With a journal nonce the marker must match it; without one, only a
+# directory holding nothing but the marker is accepted.
+is_owned_staging() {
+  _dir="$1"
+  _want="$2"
+  [ -d "$_dir" ] && [ ! -L "$_dir" ] || return 1
+  is_empty_dir "$_dir" && return 0
+  _marker="$_dir/$MARKER_NAME"
+  [ -f "$_marker" ] && [ ! -L "$_marker" ] || return 1
+  for _entry in "$_dir"/* "$_dir"/.[!.]* "$_dir"/..?*; do
+    [ -e "$_entry" ] || [ -L "$_entry" ] || continue
+    case "$_entry" in
+      "$_marker") ;;
+      "$_dir/tree") [ -d "$_entry" ] && [ ! -L "$_entry" ] || return 1 ;;
+      *) return 1 ;;
+    esac
+  done
+  _found="$(read_txn_field "$_marker" "nonce" 2>/dev/null || true)"
+  _owner="$(read_txn_field "$_marker" "target" 2>/dev/null || true)"
+  [ "$_owner" = "$LEX_TARGET" ] || return 1
+  if [ -n "$_want" ]; then
+    [ "$_found" = "$_want" ]
+  else
+    [ ! -e "$_dir/tree" ]
+  fi
+}
+
+# Earlier (DECK-R2) installers left either an empty or a complete verified staging tree.
+is_legacy_staging() {
+  is_empty_dir "$1" || verify_package_tree "$1" "interrupted staging" installed 2>/dev/null
+}
+
+write_txn() {
+  PHASE="$1"
+  _tmp="$TXN_FILE.tmp.$$"
+  if [ -e "$_tmp" ] || [ -L "$_tmp" ]; then
+    fail "$EXIT_RECOVERY" 'unexpected file in the way of the installation journal: %s' "$_tmp"
+  fi
+  printf 'version=2\ntarget=%s\nstaging=%s\nbackup=%s\nprevious_kind=%s\nnonce=%s\nphase=%s\n' \
+    "$LEX_TARGET" "$STAGING_DIR" "$BACKUP_DIR" "$PREVIOUS_KIND" "$NONCE" "$PHASE" > "$_tmp"
+  sync_paths "$_tmp"
+  mv -f -- "$_tmp" "$TXN_FILE"
+  sync_paths "$TARGET_PARENT"
+}
+
+rollback_to_backup() {
+  _reason="$1"
+  printf 'Error: %s; rolling back.\n' "$_reason" >&2
+  if [ "$SWAPPED" -eq 1 ] && [ -d "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ]; then
+    if [ -n "$STAGING_DIR" ] && [ -d "$STAGING_DIR" ] && [ ! -e "$STAGED_TREE" ] && mv -- "$LEX_TARGET" "$STAGED_TREE" 2>/dev/null; then
+      SWAPPED=0
+    fi
+  fi
+  if [ -d "$BACKUP_DIR" ] && [ ! -L "$BACKUP_DIR" ] && [ ! -e "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ]; then
+    if mv -- "$BACKUP_DIR" "$LEX_TARGET"; then
+      sync_paths "$TARGET_PARENT"
+    else
+      printf 'CRITICAL: rollback failed; previous installation remains preserved at: %s\n' "$BACKUP_DIR" >&2
+    fi
+  fi
 }
 
 cleanup_on_exit() {
   _rc=$?
-  if [ -n "$STAGING_DIR" ] && [ -d "$STAGING_DIR" ] && [ ! -L "$STAGING_DIR" ]; then
-    safe_remove_managed_sibling "$STAGING_DIR" 2>/dev/null || true
+  set +e
+  trap - EXIT HUP INT TERM
+  if [ "$_rc" -ne 0 ] && [ -n "$STAGING_DIR" ] && [ "$PHASE" != "committed" ]; then
+    # Interrupted or failed before the commit: put the previous installation back.
+    if [ "$SWAPPED" -eq 1 ] || { [ -n "$BACKUP_DIR" ] && [ -d "$BACKUP_DIR" ] && [ ! -e "$LEX_TARGET" ]; }; then
+      rollback_to_backup "installation did not complete"
+    fi
   fi
-  if [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ]; then
-    if [ "$_rc" -eq 0 ]; then
-      rm -f "$TXN_FILE" 2>/dev/null || true
-    elif [ "$SWAPPED" -eq 0 ] && { [ -z "$BACKUP_DIR" ] || { [ ! -e "$BACKUP_DIR" ] && [ ! -L "$BACKUP_DIR" ]; }; }; then
-      rm -f "$TXN_FILE" 2>/dev/null || true
+  if [ -n "$STAGING_DIR" ] && [ -d "$STAGING_DIR" ] && [ ! -L "$STAGING_DIR" ]; then
+    if [ "$SWAPPED" -eq 0 ] || [ "$PHASE" = "committed" ]; then
+      safe_remove_managed_sibling "$STAGING_DIR" 2>/dev/null
+    fi
+  fi
+  if [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ] && [ -n "$STAGING_DIR" ]; then
+    _left=0
+    if [ -e "$STAGING_DIR" ] || [ -L "$STAGING_DIR" ]; then
+      _left=1
+    fi
+    if [ -n "$BACKUP_DIR" ] && { [ -e "$BACKUP_DIR" ] || [ -L "$BACKUP_DIR" ]; }; then
+      _left=1
+    fi
+    if [ "$SWAPPED" -eq 1 ] && [ "$PHASE" != "committed" ]; then
+      _left=1
+    fi
+    if [ "$_left" -eq 0 ]; then
+      rm -f -- "$TXN_FILE" 2>/dev/null
     fi
   fi
   if [ "$LOCK_HELD" -eq 1 ]; then
-    rm -f "$LOCK_DIR/pid" 2>/dev/null || true
-    rmdir "$LOCK_DIR" 2>/dev/null || true
+    rm -f "$LOCK_DIR/pid" 2>/dev/null
+    rmdir "$LOCK_DIR" 2>/dev/null
   fi
+  exit "$_rc"
 }
 trap cleanup_on_exit EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 acquire_lock
+
+# Journal format 2 (this installer): finish or undo the interrupted transaction it describes.
+recover_journal_v2() {
+  _t_staging="$(read_txn_field "$TXN_FILE" staging 2>/dev/null || true)"
+  _t_backup="$(read_txn_field "$TXN_FILE" backup 2>/dev/null || true)"
+  _t_kind="$(read_txn_field "$TXN_FILE" previous_kind 2>/dev/null || true)"
+  _t_nonce="$(read_txn_field "$TXN_FILE" nonce 2>/dev/null || true)"
+  _t_phase="$(read_txn_field "$TXN_FILE" phase 2>/dev/null || true)"
+  case "$_t_staging" in
+    "$TARGET_PARENT/.${TARGET_BASE}.staging."*) ;;
+    *) fail "$EXIT_RECOVERY" 'installation journal %s names an unexpected staging path; nothing was changed.' "$TXN_FILE" ;;
+  esac
+  case "$_t_backup" in
+    "$TARGET_PARENT/.${TARGET_BASE}.previous."*) ;;
+    *) fail "$EXIT_RECOVERY" 'installation journal %s names an unexpected backup path; nothing was changed.' "$TXN_FILE" ;;
+  esac
+  case "$_t_kind:$_t_phase" in
+    none:staging|none:swapping|none:committed|empty:staging|empty:swapping|empty:committed|install:staging|install:swapping|install:committed) ;;
+    *) fail "$EXIT_RECOVERY" 'installation journal %s is malformed; nothing was changed.' "$TXN_FILE" ;;
+  esac
+  case "$_t_nonce" in
+    ''|*[!0-9a-f]*) fail "$EXIT_RECOVERY" 'installation journal %s is malformed; nothing was changed.' "$TXN_FILE" ;;
+  esac
+
+  # Every sibling artifact must be the one the journal names, or a harmless leftover.
+  for _cand in "$TARGET_PARENT/.${TARGET_BASE}.previous."*; do
+    [ -e "$_cand" ] || [ -L "$_cand" ] || continue
+    if [ "$_cand" != "$_t_backup" ]; then
+      fail "$EXIT_RECOVERY" 'unexpected backup %s does not belong to the interrupted installation; nothing was changed.' "$_cand"
+    fi
+  done
+  if [ -L "$_t_backup" ] || { [ -e "$_t_backup" ] && [ ! -d "$_t_backup" ]; }; then
+    fail "$EXIT_RECOVERY" 'unexpected file at backup path %s; nothing was changed.' "$_t_backup"
+  fi
+  for _cand in "$TARGET_PARENT/.${TARGET_BASE}.staging."*; do
+    [ -e "$_cand" ] || [ -L "$_cand" ] || continue
+    if [ "$_cand" = "$_t_staging" ]; then
+      is_owned_staging "$_cand" "$_t_nonce" \
+        || fail "$EXIT_RECOVERY" 'staging directory %s does not match the installation journal; nothing was changed.' "$_cand"
+    elif ! is_owned_staging "$_cand" "" && ! is_legacy_staging "$_cand"; then
+      fail "$EXIT_RECOVERY" 'unexpected staging directory %s; nothing was changed.' "$_cand"
+    fi
+  done
+
+  if [ "$_t_phase" = "committed" ]; then
+    # The new installation was complete and registered; finish removing the old one.
+    if ! is_valid_existing_install "$LEX_TARGET" || ! verify_package_tree "$LEX_TARGET" "recovered installation" installed; then
+      fail "$EXIT_RECOVERY" 'the installation at %s does not verify after an interrupted upgrade; the journal and backup were kept.' "$LEX_TARGET"
+    fi
+    printf 'Finishing an interrupted upgrade at %s...\n' "$LEX_TARGET"
+    if [ -e "$_t_backup" ]; then
+      safe_remove_managed_sibling "$_t_backup" || fail "$EXIT_RECOVERY" 'could not remove the previous installation %s.' "$_t_backup"
+    fi
+  elif [ -e "$_t_backup" ]; then
+    if [ ! -e "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ]; then
+      # Interrupted between moving the old installation aside and promoting the new one.
+      if { [ "$_t_kind" = "install" ] && is_valid_existing_install "$_t_backup"; } \
+        || { [ "$_t_kind" = "empty" ] && is_empty_dir "$_t_backup"; }; then
+        printf 'Restoring the previous installation from an interrupted upgrade (%s)...\n' "$_t_backup"
+        mv -- "$_t_backup" "$LEX_TARGET"
+        sync_paths "$TARGET_PARENT"
+      else
+        fail "$EXIT_RECOVERY" 'interrupted upgrade backup at %s is not a recognizable installation; nothing was changed.' "$_t_backup"
+      fi
+    elif is_valid_existing_install "$LEX_TARGET" && verify_package_tree "$LEX_TARGET" "promoted installation" installed; then
+      # Interrupted after promotion but before the commit: put the previous installation back.
+      if [ -e "$_t_staging/tree" ] || [ -L "$_t_staging/tree" ]; then
+        fail "$EXIT_RECOVERY" 'interrupted upgrade left both a staged tree and an installation; nothing was changed.'
+      fi
+      if { [ "$_t_kind" = "install" ] && is_valid_existing_install "$_t_backup"; } \
+        || { [ "$_t_kind" = "empty" ] && is_empty_dir "$_t_backup"; }; then
+        printf 'Undoing an interrupted upgrade at %s...\n' "$LEX_TARGET"
+        [ -d "$_t_staging" ] || mkdir -m 0700 -- "$_t_staging"
+        mv -- "$LEX_TARGET" "$_t_staging/tree"
+        mv -- "$_t_backup" "$LEX_TARGET"
+        sync_paths "$TARGET_PARENT"
+      else
+        fail "$EXIT_RECOVERY" 'interrupted upgrade backup at %s is not a recognizable installation; nothing was changed.' "$_t_backup"
+      fi
+    else
+      fail "$EXIT_RECOVERY" 'both an unverified installation (%s) and a backup (%s) exist; nothing was changed.' "$LEX_TARGET" "$_t_backup"
+    fi
+  elif [ "$_t_kind" = "none" ] && [ "$_t_phase" = "swapping" ] && [ -e "$LEX_TARGET" ] \
+    && [ -d "$_t_staging" ] && [ ! -e "$_t_staging/tree" ]; then
+    # A first installation was promoted but not committed: undo it.
+    if ! is_valid_existing_install "$LEX_TARGET" || ! verify_package_tree "$LEX_TARGET" "promoted installation" installed; then
+      fail "$EXIT_RECOVERY" 'an interrupted first installation at %s does not verify; nothing was changed.' "$LEX_TARGET"
+    fi
+    printf 'Undoing an interrupted first installation at %s...\n' "$LEX_TARGET"
+    mv -- "$LEX_TARGET" "$_t_staging/tree"
+  fi
+
+  if [ -e "$_t_staging" ]; then
+    safe_remove_managed_sibling "$_t_staging" || fail "$EXIT_RECOVERY" 'could not remove interrupted staging %s.' "$_t_staging"
+  fi
+  for _cand in "$TARGET_PARENT/.${TARGET_BASE}.staging."*; do
+    [ -e "$_cand" ] || [ -L "$_cand" ] || continue
+    safe_remove_managed_sibling "$_cand" || fail "$EXIT_RECOVERY" 'could not remove interrupted staging %s.' "$_cand"
+  done
+  rm -f -- "$TXN_FILE"
+  sync_paths "$TARGET_PARENT"
+}
 
 # Deterministic recovery from any prior interrupted upgrade or install (e.g. SIGKILL mid-swap).
 recover_interrupted_upgrade() {
   if [ -L "$TXN_FILE" ] || { [ -e "$TXN_FILE" ] && [ ! -f "$TXN_FILE" ]; }; then
-    printf 'Error: refusing unsafe or symlinked transaction file: %s\n' "$TXN_FILE" >&2
-    exit 1
+    fail "$EXIT_RECOVERY" 'refusing unsafe or symlinked transaction file: %s' "$TXN_FILE"
   fi
+  # A journal replacement interrupted before its rename leaves only a temporary file.
+  for _tmp in "$TXN_FILE".tmp.*; do
+    [ -e "$_tmp" ] || [ -L "$_tmp" ] || continue
+    if [ -f "$_tmp" ] && [ ! -L "$_tmp" ]; then
+      rm -f -- "$_tmp"
+    else
+      fail "$EXIT_RECOVERY" 'unexpected entry at %s' "$_tmp"
+    fi
+  done
   if [ -f "$TXN_FILE" ]; then
     _txn_target_check="$(read_txn_field "$TXN_FILE" "target" 2>/dev/null || true)"
     if [ "$_txn_target_check" != "$LEX_TARGET" ]; then
-      printf 'Error: transaction file %s is malformed or targets a different installation; refusing automatic recovery.\n' "$TXN_FILE" >&2
-      exit 1
+      fail "$EXIT_RECOVERY" 'transaction file %s is malformed or targets a different installation; refusing automatic recovery.' "$TXN_FILE"
+    fi
+    if [ "$(read_txn_field "$TXN_FILE" version 2>/dev/null || true)" = "2" ]; then
+      recover_journal_v2
+      return 0
     fi
   fi
 
+  # No journal, or a DECK-R2 (version 1) journal: the pilot's recovery rules.
   _backup_count=0
   _only_backup=""
   for _cand in "$TARGET_PARENT/.${TARGET_BASE}.previous."*; do
     [ -e "$_cand" ] || [ -L "$_cand" ] || continue
     if [ -L "$_cand" ] || [ ! -d "$_cand" ]; then
-      printf 'Error: unexpected non-directory backup artifact found: %s\n' "$_cand" >&2
-      exit 1
+      fail "$EXIT_RECOVERY" 'unexpected non-directory backup artifact found: %s' "$_cand"
     fi
     _backup_count=$((_backup_count + 1))
     _only_backup="$_cand"
   done
 
   if [ "$_backup_count" -gt 1 ]; then
-    printf 'Error: multiple prior backup directories found in %s; refusing to guess. Inspect and resolve manually.\n' "$TARGET_PARENT" >&2
-    exit 1
+    fail "$EXIT_RECOVERY" 'multiple prior backup directories found in %s; refusing to guess. Inspect and resolve manually.' "$TARGET_PARENT"
   fi
 
   # Validate any leftover staging directories before deleting them so unrelated files are never removed.
   for _old_stage in "$TARGET_PARENT/.${TARGET_BASE}.staging."*; do
     [ -e "$_old_stage" ] || [ -L "$_old_stage" ] || continue
     if [ -L "$_old_stage" ] || [ ! -d "$_old_stage" ]; then
-      printf 'Error: unexpected symlink or file at staging path: %s\n' "$_old_stage" >&2
-      exit 1
+      fail "$EXIT_RECOVERY" 'unexpected symlink or file at staging path: %s' "$_old_stage"
     fi
-    if ! is_safe_managed_staging "$_old_stage"; then
-      printf 'Error: unexpected or unsafe staging directory found at %s; refusing automatic removal.\n' "$_old_stage" >&2
-      exit 1
+    if ! is_owned_staging "$_old_stage" "" && ! is_legacy_staging "$_old_stage"; then
+      fail "$EXIT_RECOVERY" 'unexpected or unsafe staging directory found at %s; refusing automatic removal.' "$_old_stage"
     fi
   done
 
@@ -701,38 +1001,35 @@ recover_interrupted_upgrade() {
       # Interrupted between moving target->backup and moving staging->target: restore backup deterministically.
       if is_valid_existing_install "$_only_backup"; then
         printf 'Recovering interrupted prior upgrade from %s...\n' "$_only_backup"
-        mv "$_only_backup" "$LEX_TARGET"
+        mv -- "$_only_backup" "$LEX_TARGET"
       elif is_recoverable_empty_backup "$_only_backup"; then
         printf 'Recovering interrupted prior installation over empty target from %s...\n' "$_only_backup"
-        mv "$_only_backup" "$LEX_TARGET"
+        mv -- "$_only_backup" "$LEX_TARGET"
       else
-        printf 'Error: interrupted upgrade backup at %s is neither a valid Steeped in Trouble installation nor a verified empty-directory backup; refusing automatic recovery.\n' "$_only_backup" >&2
-        exit 1
+        fail "$EXIT_RECOVERY" 'interrupted upgrade backup at %s is neither a valid Steeped in Trouble installation nor a verified empty-directory backup; refusing automatic recovery.' "$_only_backup"
       fi
-    elif is_valid_existing_install "$LEX_TARGET" && verify_package_tree "$LEX_TARGET" "recovered installation"; then
+    elif is_valid_existing_install "$LEX_TARGET" && verify_package_tree "$LEX_TARGET" "recovered installation" installed; then
       # Interrupted after promotion before backup cleanup: verify target is intact before discarding old backup.
-      if is_valid_existing_install "$_only_backup" && verify_package_tree "$_only_backup" "previous installation"; then
-        safe_remove_managed_sibling "$_only_backup"
+      if is_valid_existing_install "$_only_backup" && verify_package_tree "$_only_backup" "previous installation" installed; then
+        safe_remove_managed_sibling "$_only_backup" || fail "$EXIT_RECOVERY" 'could not remove %s' "$_only_backup"
       elif is_recoverable_empty_backup "$_only_backup"; then
         rmdir -- "$_only_backup"
       else
-        printf 'Error: orphaned backup %s is neither a valid Steeped in Trouble installation nor a verified empty-directory backup; refusing to delete it.\n' "$_only_backup" >&2
-        exit 1
+        fail "$EXIT_RECOVERY" 'orphaned backup %s is neither a valid Steeped in Trouble installation nor a verified empty-directory backup; refusing to delete it.' "$_only_backup"
       fi
     else
-      printf 'Error: both an incomplete target (%s) and a backup (%s) exist; refusing to overwrite automatically.\n' "$LEX_TARGET" "$_only_backup" >&2
-      exit 1
+      fail "$EXIT_RECOVERY" 'both an incomplete target (%s) and a backup (%s) exist; refusing to overwrite automatically.' "$LEX_TARGET" "$_only_backup"
     fi
   fi
 
   # Now remove verified leftover staging directories and clear the recovered transaction marker.
   for _old_stage in "$TARGET_PARENT/.${TARGET_BASE}.staging."*; do
     [ -e "$_old_stage" ] || [ -L "$_old_stage" ] || continue
-    safe_remove_managed_sibling "$_old_stage"
+    safe_remove_managed_sibling "$_old_stage" || fail "$EXIT_RECOVERY" 'could not remove %s' "$_old_stage"
   done
 
   if [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ]; then
-    rm -f "$TXN_FILE"
+    rm -f -- "$TXN_FILE"
   fi
 }
 
@@ -740,133 +1037,153 @@ recover_interrupted_upgrade
 
 # Re-check target after recovery and guard against overwriting unrelated or partial directories.
 IS_UPGRADE=0
+OLD_VERSION=""
 PREVIOUS_KIND="none"
 if [ -L "$LEX_TARGET" ]; then
-  printf 'Error: destination is a symbolic link: %s\n' "$LEX_TARGET" >&2
-  exit 1
+  fail "$EXIT_REFUSED" 'destination is a symbolic link: %s' "$LEX_TARGET"
 fi
 if [ -e "$LEX_TARGET" ]; then
   if [ ! -d "$LEX_TARGET" ]; then
-    printf 'Error: destination exists and is not a directory: %s\n' "$LEX_TARGET" >&2
-    exit 1
+    fail "$EXIT_REFUSED" 'destination exists and is not a directory: %s' "$LEX_TARGET"
   fi
   if [ -n "$(ls -A "$LEX_TARGET" 2>/dev/null)" ]; then
-    if is_valid_existing_install "$LEX_TARGET" && verify_package_tree "$LEX_TARGET" "existing installation"; then
+    if is_valid_existing_install "$LEX_TARGET" && verify_package_tree "$LEX_TARGET" "existing installation" installed; then
       IS_UPGRADE=1
       PREVIOUS_KIND="install"
+      OLD_VERSION="$(manifest_version "$LEX_TARGET")"
     else
-      printf 'Error: destination directory is not empty and does not look like an existing Steeped in Trouble installation: %s\n' "$LEX_TARGET" >&2
-      printf 'Choose an empty or dedicated folder with --dir.\n' >&2
-      exit 1
+      printf 'Error: destination directory is not empty and does not look like an unmodified Steeped in Trouble installation: %s\n' "$LEX_TARGET" >&2
+      printf 'Nothing was changed. Choose an empty or dedicated folder with --dir.\n' >&2
+      exit "$EXIT_REFUSED"
     fi
   else
     PREVIOUS_KIND="empty"
   fi
 fi
 
+if [ "$IS_UPGRADE" -eq 1 ] && [ -n "$OLD_VERSION" ] && version_lt "$NEW_VERSION" "$OLD_VERSION" && [ "$ALLOW_DOWNGRADE" -eq 0 ]; then
+  printf 'Error: %s holds version %s, which is newer than this package (%s).\n' "$LEX_TARGET" "$OLD_VERSION" "$NEW_VERSION" >&2
+  printf 'Nothing was changed. Re-run with --allow-downgrade to replace it anyway; export your saves first.\n' >&2
+  exit "$EXIT_REFUSED"
+fi
+
 # Refuse upgrading while this Steeped in Trouble binary is actively running (literal fixed-string match).
 if [ "$IS_UPGRADE" -eq 1 ]; then
-  if is_binary_running "$LEX_TARGET/steeped-in-trouble-bin"; then
+  if is_binary_running "$LEX_TARGET/steeped-in-trouble-bin" "$PHYS_TARGET/steeped-in-trouble-bin"; then
     printf 'Error: Steeped in Trouble appears to be running from %s.\n' "$LEX_TARGET" >&2
     printf 'Close Steeped in Trouble first, then re-run ./install.sh to upgrade cleanly.\n' >&2
-    exit 1
+    exit "$EXIT_BUSY"
   fi
 fi
+
+# The previous installation stays in place until the commit, so the whole new package
+# must fit beside it.
+NEED_KB="$(du -sk -- "$SRC_DIR" 2>/dev/null | awk 'NR == 1 { print $1 }')"
+AVAIL_KB="$(df -Pk -- "$TARGET_PARENT" 2>/dev/null | awk 'NR == 2 { print $4 }')"
+case "$NEED_KB:$AVAIL_KB" in
+  *[!0-9:]*|:*|*:) printf 'Warning: could not determine free space in %s; continuing.\n' "$TARGET_PARENT" >&2 ;;
+  *)
+    if [ "$AVAIL_KB" -lt $((NEED_KB + 16384)) ]; then
+      printf 'Error: not enough free space in %s: about %s MiB is needed and %s MiB is available.\n' \
+        "$TARGET_PARENT" $(((NEED_KB + 16384 + 1023) / 1024)) $((AVAIL_KB / 1024)) >&2
+      printf 'Nothing was changed. Free some space and run ./install.sh again.\n' >&2
+      exit "$EXIT_NO_SPACE"
+    fi
+    ;;
+esac
 
 # Create unique private (0700) staging directory on the same filesystem as target.
-STAGING_DIR="$(mktemp -d "$TARGET_PARENT/.${TARGET_BASE}.staging.XXXXXXXX")"
+NONCE="$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')"
+case "$NONCE" in
+  ''|*[!0-9a-f]*) fail "$EXIT_FAILED" 'could not generate a transaction identifier.' ;;
+esac
+STAGING_DIR="$(mktemp -d "$TARGET_PARENT/.${TARGET_BASE}.staging.XXXXXXXX")" \
+  || fail "$EXIT_FAILED" 'could not create a staging directory in %s.' "$TARGET_PARENT"
 STAGE_TOKEN="${STAGING_DIR##*.}"
+STAGED_TREE="$STAGING_DIR/tree"
 BACKUP_DIR="$TARGET_PARENT/.${TARGET_BASE}.previous.${STAGE_TOKEN}"
 if [ -e "$BACKUP_DIR" ] || [ -L "$BACKUP_DIR" ]; then
-  printf 'Error: backup path unexpectedly exists: %s\n' "$BACKUP_DIR" >&2
-  exit 1
+  fail "$EXIT_RECOVERY" 'backup path unexpectedly exists: %s' "$BACKUP_DIR"
 fi
+printf 'nonce=%s\ntarget=%s\n' "$NONCE" "$LEX_TARGET" > "$STAGING_DIR/$MARKER_NAME"
 
-# Record transaction metadata before staging copy and directory transitions so even
-# SIGKILL during copy or swap leaves verifiable recovery metadata on disk.
-if [ -L "$TXN_FILE" ] || { [ -e "$TXN_FILE" ] && [ ! -f "$TXN_FILE" ]; }; then
-  printf 'Error: refusing unsafe or symlinked transaction file path: %s\n' "$TXN_FILE" >&2
-  exit 1
+# Record the transaction before staging so an interruption at any later point
+# leaves verifiable recovery metadata on disk.
+if [ -L "$TXN_FILE" ] || [ -e "$TXN_FILE" ]; then
+  fail "$EXIT_RECOVERY" 'unexpected transaction file: %s' "$TXN_FILE"
 fi
-printf 'version=1\ntarget=%s\nstaging=%s\nbackup=%s\nprevious_kind=%s\n' \
-  "$LEX_TARGET" "$STAGING_DIR" "$BACKUP_DIR" "$PREVIOUS_KIND" > "$TXN_FILE"
+write_txn staging
 
-# Copy payload into staging preserving permissions and timestamps.
-cp -a "$SRC_DIR/." "$STAGING_DIR/"
+# Copy payload into staging preserving permissions.
+mkdir -- "$STAGED_TREE"
+if ! cp -a -- "$SRC_DIR/." "$STAGED_TREE/"; then
+  printf 'Error: could not copy the package into %s (is the disk full or read-only?).\n' "$TARGET_PARENT" >&2
+  printf 'Nothing was changed.\n' >&2
+  exit "$EXIT_FAILED"
+fi
 
 # Full cryptographic and structural verification of the staged tree BEFORE touching live target.
-if ! verify_package_tree "$STAGING_DIR" "staged installation"; then
-  printf 'Error: staged installation verification failed in %s; existing installation untouched.\n' "$STAGING_DIR" >&2
-  exit 1
+if ! verify_package_tree "$STAGED_TREE" "staged installation" package; then
+  fail "$EXIT_FAILED" 'staged installation verification failed in %s; existing installation untouched.' "$STAGED_TREE"
 fi
+chmod 0755 "$STAGED_TREE"
+sync_tree "$STAGED_TREE"
 
-# Ensure staged directory itself has standard 0755 permissions (mktemp creates 0700).
-chmod 0755 "$STAGING_DIR"
-
-rollback_to_backup() {
-  _reason="$1"
-  printf 'Error: %s; rolling back.\n' "$_reason" >&2
-  if [ "$SWAPPED" -eq 1 ] && [ -d "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ]; then
-    _failed_stage="$TARGET_PARENT/.${TARGET_BASE}.staging.rollback.${STAGE_TOKEN}"
-    if mv "$LEX_TARGET" "$_failed_stage" 2>/dev/null; then
-      safe_remove_managed_sibling "$_failed_stage" 2>/dev/null || true
-    fi
-  fi
-  if [ -d "$BACKUP_DIR" ] && [ ! -L "$BACKUP_DIR" ] && [ ! -e "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ]; then
-    if ! mv "$BACKUP_DIR" "$LEX_TARGET"; then
-      printf 'CRITICAL: rollback failed; previous installation remains preserved at: %s\n' "$BACKUP_DIR" >&2
-    fi
-  fi
-}
+write_txn swapping
 
 # Step 1: Move existing target (if present) aside to BACKUP_DIR.
 if [ -d "$LEX_TARGET" ]; then
-  mv "$LEX_TARGET" "$BACKUP_DIR"
+  if ! mv -- "$LEX_TARGET" "$BACKUP_DIR"; then
+    fail "$EXIT_FAILED" 'could not move the existing installation aside; nothing was changed.'
+  fi
 fi
 
-# Step 2: Promote validated staging directory into LEX_TARGET.
-if ! mv "$STAGING_DIR" "$LEX_TARGET"; then
+# Step 2: Promote validated staging tree into LEX_TARGET.
+if ! mv -- "$STAGED_TREE" "$LEX_TARGET"; then
   rollback_to_backup "failed to move staged installation into $LEX_TARGET"
-  exit 1
+  exit "$EXIT_FAILED"
 fi
-STAGING_DIR=""
 SWAPPED=1
+sync_paths "$TARGET_PARENT"
 
 # Step 3: Post-promotion sanity check + user desktop entry & icon registration.
 # Backup stays preserved until BOTH succeed!
 if [ ! -x "$LEX_TARGET/steeped-in-trouble" ] || [ ! -x "$LEX_TARGET/steeped-in-trouble-bin" ] || [ ! -x "$LEX_TARGET/install-desktop-entry.sh" ]; then
   rollback_to_backup "promoted installation failed post-move executable check"
-  exit 1
+  exit "$EXIT_FAILED"
 fi
 
 if ! "$LEX_TARGET/install-desktop-entry.sh"; then
   rollback_to_backup "desktop entry registration failed"
-  exit 1
+  exit "$EXIT_FAILED"
 fi
 
-# Step 4: Full success — safely discard backup and transaction marker.
+# Step 4: Commit, then discard the previous installation, staging and journal.
+write_txn committed
+CLEANUP_OK=1
 if [ -d "$BACKUP_DIR" ] && [ ! -L "$BACKUP_DIR" ]; then
   if [ "$PREVIOUS_KIND" = "empty" ] && is_empty_dir "$BACKUP_DIR"; then
-    if ! rmdir -- "$BACKUP_DIR"; then
-      printf 'Warning: installation succeeded at %s, but empty backup directory cleanup failed (%s). Re-run ./install.sh to finish cleanup.\n' "$LEX_TARGET" "$BACKUP_DIR" >&2
-      exit 1
-    fi
+    rmdir -- "$BACKUP_DIR" || CLEANUP_OK=0
   else
-    if ! verify_package_tree "$BACKUP_DIR" "previous installation" || ! safe_remove_managed_sibling "$BACKUP_DIR"; then
-      printf 'Warning: installation succeeded at %s, but previous backup cleanup failed (%s). Re-run ./install.sh to finish cleanup.\n' "$LEX_TARGET" "$BACKUP_DIR" >&2
-      exit 1
-    fi
+    safe_remove_managed_sibling "$BACKUP_DIR" || CLEANUP_OK=0
   fi
 fi
-rm -f "$TXN_FILE"
+safe_remove_managed_sibling "$STAGING_DIR" || CLEANUP_OK=0
+if [ "$CLEANUP_OK" -eq 1 ]; then
+  rm -f -- "$TXN_FILE" || CLEANUP_OK=0
+  sync_paths "$TARGET_PARENT"
+fi
 SWAPPED=0
 
 printf '\n'
-if [ "$IS_UPGRADE" -eq 1 ]; then
-  printf 'Steeped in Trouble upgraded successfully at: %s\n' "$LEX_TARGET"
-  printf 'Your existing saves (%s), Steam shortcut, controller layout, and Steam artwork are preserved.\n' "$LEX_SAVE"
+if [ "$IS_UPGRADE" -eq 1 ] && [ -n "$OLD_VERSION" ] && [ "$OLD_VERSION" = "$NEW_VERSION" ]; then
+  printf 'Steeped in Trouble %s reinstalled successfully at: %s\n' "$NEW_VERSION" "$LEX_TARGET"
+  printf 'Your saves (%s), Steam shortcut and controller layout are unchanged.\n' "$LEX_SAVE"
+elif [ "$IS_UPGRADE" -eq 1 ]; then
+  printf 'Steeped in Trouble upgraded from %s to %s at: %s\n' "${OLD_VERSION:-an earlier version}" "$NEW_VERSION" "$LEX_TARGET"
+  printf 'Your saves (%s), Steam shortcut, controller layout, and Steam artwork are preserved.\n' "$LEX_SAVE"
 else
-  printf 'Steeped in Trouble installed successfully at: %s\n' "$LEX_TARGET"
+  printf 'Steeped in Trouble %s installed successfully at: %s\n' "$NEW_VERSION" "$LEX_TARGET"
   printf 'User save data will be stored separately in: %s\n' "$LEX_SAVE"
   printf 'Ready-to-use Steam library artwork is in: %s/artwork\n' "$LEX_TARGET"
   printf '\nNext steps on Steam Deck:\n'
@@ -875,3 +1192,9 @@ else
   printf '  2. Optional: assign the artwork in %s/artwork (see artwork/README.txt).\n' "$LEX_TARGET"
   printf '  3. Return to Gaming Mode, set controller layout to "Gamepad with Joystick Trackpad", and play.\n'
 fi
+if [ "$CLEANUP_OK" -ne 1 ]; then
+  printf 'Warning: the installation is complete, but temporary files remain beside it in %s.\n' "$TARGET_PARENT" >&2
+  printf 'Run ./install.sh again to finish removing them.\n' >&2
+  exit "$EXIT_CLEANUP"
+fi
+exit 0

@@ -1,11 +1,15 @@
-# Steeped in Trouble offline pilot
+# Steeped in Trouble — offline Linux edition
 
-On Steam Deck, switch to Desktop Mode and download the versioned Linux x86-64 archive. Verify its SHA-256 against the digest provided with the pilot before extracting it into a fresh folder in Downloads. From that extracted folder run `./install.sh` in Konsole. The installer uses `~/Applications/SteepedInTrouble` by default and adds a user-local launch entry. Launch **Steeped in Trouble** from the desktop application menu.
+Quick start for Steam Deck (Desktop Mode, Konsole). `STEAM_DECK.md`, beside this file, is the full guide. It covers upgrading, save backups, Steam artwork and uninstalling.
 
-In Steam Desktop Mode, use **Games → Add a Non-Steam Game**. Select **Steeped in Trouble** or browse to `~/Applications/SteepedInTrouble/steeped-in-trouble`. Use **Gamepad with Joystick Trackpad** and leave the compatibility tool unchecked. Return to Gaming Mode and select the game from the non-Steam library. It launches fullscreen. The optional `--windowed` launch argument opens a desktop window, and F11 toggles fullscreen.
+1. Check the archive before extracting it: `sha256sum -c steeped-in-trouble-v<version>-linux-x64.tar.gz.sha256` must print `OK`.
+2. Extract it into a new folder in your home directory and run `./install.sh` from the extracted folder. The game is installed to `~/Applications/SteepedInTrouble` and appears in the application menu.
+3. In Steam, choose **Games → Add a Non-Steam Game to My Library** and select **Steeped in Trouble**. Leave Proton off and use the **Gamepad with Joystick Trackpad** controller layout. Return to Gaming Mode to play. The game launches fullscreen; F11 toggles it, and `--windowed` opens a desktop window.
 
-Use View to enable or mute sound. Use **Exit Game** from the title screen or Tea Break. The game stores its settings, records and most recent Schema 8 checkpoint for the account under `${XDG_CONFIG_HOME:-$HOME/.config}/steeped-in-trouble`. Closing during a cup resumes from the most recent established checkpoint.
+To upgrade, close the game and run the new version's `./install.sh`. Your Steam shortcut and saves carry over.
 
-Close the game before upgrading. Extract the verified new archive in a fresh folder and run its `./install.sh`. To uninstall, close the game and run `~/Applications/SteepedInTrouble/uninstall.sh`. Saves remain in the profile, and the Steam shortcut can be removed from the Steam library if it was added manually.
+Your settings, records and current pot are stored in `${XDG_CONFIG_HOME:-$HOME/.config}/steeped-in-trouble`. Closing during a cup resumes from the most recent checkpoint. Back up your saves with `~/Applications/SteepedInTrouble/steeped-in-trouble --export-saves="$HOME/steeped-saves.json"`, and restore them with `--import-saves=FILE`.
 
-The pilot runs on SteamOS without root or Proton. On Linux distributions that restrict unprivileged user namespaces, Chromium may refuse to start. Preserve the system sandbox settings and report the error with the distribution version.
+To uninstall, run `~/Applications/SteepedInTrouble/uninstall.sh`. Your saves are kept. Remove the Steam shortcut from inside Steam.
+
+The game runs offline without root or Proton. Use View to enable or mute sound, and **Exit Game** on the title screen or in Tea Break to quit. Some other Linux distributions restrict the user namespaces that Chromium's sandbox needs, and the game then refuses to start. Keep the system's sandbox settings and report the error with the distribution version.

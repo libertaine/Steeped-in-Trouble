@@ -7,14 +7,30 @@
 #   - Verifies installation ownership via resources/app/install-inventory.sha256 and
 #     manifest/package identity before any destructive operation.
 #   - Never runs recursive rm -rf on the application directory: removes ONLY verified
-#     inventory-owned regular files (using kernel O_NOFOLLOW/dir_fd via python3 when
-#     available, or per-component non-symlink checks in POSIX sh) and rmdir on empty
-#     managed directories. Any user-added unowned files inside the folder are preserved.
+#     inventory-owned regular files whose SHA-256 still matches the inventory (using
+#     kernel O_NOFOLLOW/dir_fd via python3 when available, or per-component non-symlink
+#     checks in POSIX sh) and rmdir on empty managed directories. User-added files and
+#     files whose contents no longer match the inventory are preserved and listed.
 #   - Only removes desktop entry and icons if validation succeeds AND the desktop entry
 #     is associated with the uninstalled installation.
-#   - Always preserves saved gameplay data.
+#   - Always preserves saved gameplay data. There is no option to delete it; see
+#     STEAM_DECK.md for removing it by hand.
+#   - Never edits Steam; a non-Steam shortcut is removed from inside Steam.
+#
+# Exit status:
+#   0  removed (or already absent)
+#   1  failed part-way; remaining files are listed
+#   2  refused: invalid option, unsafe or unrecognized path; nothing was changed
+#   3  busy: the game, or an installation, is running
+#   5  an interrupted installation needs install.sh to finish first; nothing was changed
 # Adapted from Mini Drifters DECK-R3D (d127e2d). See LICENSE.mini-drifters.
 set -eu
+
+EXIT_FAILED=1
+EXIT_REFUSED=2
+EXIT_BUSY=3
+EXIT_RECOVERY=5
+MARKER_NAME=".steeped-in-trouble-staging"
 
 usage() {
   cat <<EOF
@@ -188,24 +204,36 @@ read_txn_field() {
 }
 
 is_binary_running() {
-  _needle="$1"
-  if command -v ps >/dev/null 2>&1; then
-    ps -eo pid=,ppid=,args= 2>/dev/null | STEEPED_PROC_NEEDLE="$_needle" awk -v self="$$" '
-      BEGIN { needle = ENVIRON["STEEPED_PROC_NEEDLE"]; found = 0; }
-      {
-        pid = $1; ppid = $2;
-        if (pid == self || ppid == self) next;
-        if (index($0, needle) > 0) { found = 1; exit 0; }
-      }
-      END { exit(found ? 0 : 1); }
-    '
-    return $?
-  fi
-  if command -v pgrep >/dev/null 2>&1; then
-    _escaped="$(printf '%s' "$_needle" | sed 's/\\/\\\\/g; s/[].^$*+?(){}|[]/\\&/g')"
-    [ -n "$_escaped" ] && pgrep -f "$_escaped" >/dev/null 2>&1
-    return $?
-  fi
+  for _needle in "$@"; do
+    [ -n "$_needle" ] || continue
+    if command -v ps >/dev/null 2>&1; then
+      if ps -eo pid=,ppid=,args= 2>/dev/null | STEEPED_PROC_NEEDLE="$_needle" awk -v self="$$" '
+        BEGIN { needle = ENVIRON["STEEPED_PROC_NEEDLE"]; found = 0; }
+        {
+          pid = $1; ppid = $2;
+          if (pid == self || ppid == self) next;
+          if (index($0, needle) > 0) { found = 1; exit 0; }
+        }
+        END { exit(found ? 0 : 1); }
+      '; then
+        return 0
+      fi
+    elif command -v pgrep >/dev/null 2>&1; then
+      _escaped="$(printf '%s' "$_needle" | sed 's/\\/\\\\/g; s/[].^$*+?(){}|[]/\\&/g')"
+      if [ -n "$_escaped" ] && pgrep -f "$_escaped" >/dev/null 2>&1; then
+        return 0
+      fi
+    fi
+    # A process that renamed itself still names its executable in /proc.
+    if command -v readlink >/dev/null 2>&1; then
+      for _exe in /proc/[0-9]*/exe; do
+        _link="$(readlink "$_exe" 2>/dev/null)" || continue
+        case "$_link" in
+          "$_needle"|"$_needle (deleted)") return 0 ;;
+        esac
+      done
+    fi
+  done
   return 1
 }
 
@@ -355,7 +383,7 @@ remove_verified_install_dir() {
   _rinv="$_rdir/resources/app/install-inventory.sha256"
   if command -v python3 >/dev/null 2>&1; then
     python3 - "$_rdir" <<'PY'
-import errno, os, stat, sys
+import errno, hashlib, os, stat, sys
 
 target = sys.argv[1]
 
@@ -407,18 +435,32 @@ try:
     owned_files = []
     managed_dirs = set()
     for line in inv_lines:
-        rel = line[66:]
+        digest, rel = line[:64], line[66:]
         parts = rel.split('/')
         if not parts or any(p in ('', '.', '..') or '\\' in p for p in parts):
             raise RuntimeError(f'unsafe inventory path: {rel}')
-        owned_files.append(parts)
+        owned_files.append((parts, digest))
         for depth in range(1, len(parts)):
             managed_dirs.add(tuple(parts[:depth]))
-    owned_files.append(['resources', 'app', 'install-inventory.sha256'])
+    owned_files.append((['resources', 'app', 'install-inventory.sha256'], None))
     managed_dirs.add(('resources',))
     managed_dirs.add(('resources', 'app'))
 
-    for parts in owned_files:
+    def matches(pfd, leaf, digest):
+        # Only a file whose bytes are still the packaged bytes belongs to the installation.
+        fd = os.open(leaf, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=pfd)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                return False
+            hasher = hashlib.sha256()
+            while chunk := os.read(fd, 1 << 20):
+                hasher.update(chunk)
+            return hasher.hexdigest() == digest
+        finally:
+            os.close(fd)
+
+    preserved = []
+    for parts, digest in owned_files:
         parent_parts, leaf = parts[:-1], parts[-1]
         try:
             pfd = open_rel_parent_nofollow(root_fd, parent_parts)
@@ -433,9 +475,14 @@ try:
                 continue
             if stat.S_ISLNK(lst.st_mode) or not stat.S_ISREG(lst.st_mode):
                 raise RuntimeError(f'refusing to delete non-regular or symlinked path: {"/".join(parts)}')
+            if digest is not None and not matches(pfd, leaf, digest):
+                preserved.append('/'.join(parts))
+                continue
             os.unlink(leaf, dir_fd=pfd)
         finally:
             os.close(pfd)
+    if preserved:
+        print(f'Kept {len(preserved)} file(s) whose contents differ from the installed package: {", ".join(preserved[:8])}')
 
     for dparts in sorted(managed_dirs, key=len, reverse=True):
         parent_parts, leaf = dparts[:-1], dparts[-1]
@@ -472,18 +519,30 @@ finally:
 PY
   else
     _inv_list="$(mktemp)"
+    _hash_list="$(mktemp)"
+    cp "$_rinv" "$_hash_list"
     {
       sed 's/^[0-9a-f]\{64\}  //' "$_rinv"
       printf '%s\n' "resources/app/install-inventory.sha256"
     } > "$_inv_list"
-    while IFS= read -r _rel; do
-      [ -n "$_rel" ] || continue
+    while IFS= read -r _line; do
+      [ -n "$_line" ] || continue
+      _digest="$(printf '%s' "$_line" | cut -c1-64)"
+      _rel="$(printf '%s' "$_line" | cut -c67-)"
       _full="$_rdir/$_rel"
-      check_no_symlinks_in_path "$_full"
+      check_no_symlinks_in_path "$_full" || return 1
       if [ -f "$_full" ] && [ ! -L "$_full" ]; then
-        rm -f -- "$_full"
+        if [ "$(sha256sum -- "$_full" | cut -c1-64)" = "$_digest" ]; then
+          rm -f -- "$_full"
+        else
+          printf 'Kept %s because its contents differ from the installed package.\n' "$_rel"
+        fi
       fi
-    done < "$_inv_list"
+    done < "$_hash_list"
+    if [ -f "$_rinv" ] && [ ! -L "$_rinv" ]; then
+      rm -f -- "$_rinv"
+    fi
+    rm -f "$_hash_list"
     _dir_list="$(mktemp)"
     awk -F/ '{ p=""; for (i=1; i<NF; i++) { p = (p=="" ? $i : p "/" $i); print i "\t" p } }' "$_inv_list" \
       | sort -rn -k1,1 | awk -F'\t' '!seen[$2]++ { print $2 }' > "$_dir_list"
@@ -504,15 +563,36 @@ PY
 }
 
 remove_verified_staging_dir() {
-  rmdir -- "$1"
+  _sdir="$1"
+  [ -d "$_sdir" ] && [ ! -L "$_sdir" ] || return 1
+  case "$_sdir" in
+    "$TARGET_PARENT/.${TARGET_BASE}.staging."*) ;;
+    *) return 1 ;;
+  esac
+  if is_empty_dir "$_sdir"; then
+    rmdir -- "$_sdir"
+  else
+    # Ownership was established by is_safe_managed_staging under the lock.
+    rm -rf --one-file-system -- "$_sdir"
+  fi
+}
+
+remove_committed_backup() {
+  _bdir="$1"
+  [ -d "$_bdir" ] && [ ! -L "$_bdir" ] || return 1
+  case "$_bdir" in
+    "$TARGET_PARENT/.${TARGET_BASE}.previous."*) ;;
+    *) return 1 ;;
+  esac
+  rm -rf --one-file-system -- "$_bdir"
 }
 
 SCRIPT_PATH="$0"
 SCRIPT_ABS="$(make_abs_lexical_path "$SCRIPT_PATH")" || {
   printf 'Error: refusing ambiguous uninstaller path: %s\n' "$SCRIPT_PATH" >&2
-  exit 1
+  exit "$EXIT_REFUSED"
 }
-check_no_symlinks_in_path "$SCRIPT_ABS"
+check_no_symlinks_in_path "$SCRIPT_ABS" || exit "$EXIT_REFUSED"
 DEFAULT_TARGET_DIR="$(dirname -- "$SCRIPT_ABS")"
 TARGET_RAW="$DEFAULT_TARGET_DIR"
 
@@ -523,7 +603,7 @@ while [ "$#" -gt 0 ]; do
     --dir)
       if [ "$#" -lt 2 ] || [ -z "$2" ]; then
         printf 'Error: --dir requires a non-empty directory path.\n' >&2
-        exit 2
+        exit "$EXIT_REFUSED"
       fi
       TARGET_RAW="$2"
       shift 2
@@ -532,7 +612,7 @@ while [ "$#" -gt 0 ]; do
       TARGET_RAW="${1#--dir=}"
       if [ -z "$TARGET_RAW" ]; then
         printf 'Error: --dir requires a non-empty directory path.\n' >&2
-        exit 2
+        exit "$EXIT_REFUSED"
       fi
       shift
       ;;
@@ -547,7 +627,7 @@ while [ "$#" -gt 0 ]; do
     *)
       printf 'Unknown option: %s\n' "$1" >&2
       usage >&2
-      exit 2
+      exit "$EXIT_REFUSED"
       ;;
   esac
 done
@@ -555,22 +635,22 @@ done
 RAW_HOME="${HOME:-}"
 if [ -z "$RAW_HOME" ]; then
   printf 'Error: HOME environment variable is not set.\n' >&2
-  exit 1
+  exit "$EXIT_REFUSED"
 fi
 LEX_HOME="$(make_abs_lexical_path "$RAW_HOME")" || {
   printf 'Error: invalid HOME path: %s\n' "$RAW_HOME" >&2
-  exit 1
+  exit "$EXIT_REFUSED"
 }
 
 RAW_XDG_DATA_HOME="${XDG_DATA_HOME:-$LEX_HOME/.local/share}"
 RAW_XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$LEX_HOME/.config}"
 LEX_DATA="$(make_abs_lexical_path "$RAW_XDG_DATA_HOME")" || {
   printf 'Error: invalid XDG_DATA_HOME path: %s\n' "$RAW_XDG_DATA_HOME" >&2
-  exit 1
+  exit "$EXIT_REFUSED"
 }
 LEX_CONFIG="$(make_abs_lexical_path "$RAW_XDG_CONFIG_HOME")" || {
   printf 'Error: invalid XDG_CONFIG_HOME path: %s\n' "$RAW_XDG_CONFIG_HOME" >&2
-  exit 1
+  exit "$EXIT_REFUSED"
 }
 
 DESKTOP_FILE="$LEX_DATA/applications/steeped-in-trouble.desktop"
@@ -580,7 +660,7 @@ SAVE_DIR="$LEX_CONFIG/steeped-in-trouble"
 
 LEX_TARGET="$(make_abs_lexical_path "$TARGET_RAW")" || {
   printf 'Error: refusing unsafe or ambiguous target directory: %s\n' "$TARGET_RAW" >&2
-  exit 1
+  exit "$EXIT_REFUSED"
 }
 
 # --- PHASE 1: COMPLETE PATH VALIDATION, SIBLING LOCKING & TARGET INSPECTION BEFORE ANY MUTATION ---
@@ -599,6 +679,9 @@ TARGET_ABSENT=0
 FOUND_BACKUP=""
 BACKUP_KIND="none"
 HAS_STAGING=0
+TXN_NONCE=""
+TXN_PHASE=""
+TXN_BACKUP=""
 
 is_recoverable_empty_backup() {
   _dir="$1"
@@ -613,8 +696,28 @@ is_recoverable_empty_backup() {
   return 0
 }
 
+# Staging left by install.sh: empty, or holding only its ownership marker and the
+# staged tree, with a marker naming this installation and the journal's nonce.
 is_safe_managed_staging() {
-  is_empty_dir "$1"
+  _dir="$1"
+  [ -d "$_dir" ] && [ ! -L "$_dir" ] || return 1
+  is_empty_dir "$_dir" && return 0
+  _marker="$_dir/$MARKER_NAME"
+  [ -f "$_marker" ] && [ ! -L "$_marker" ] || return 1
+  for _entry in "$_dir"/* "$_dir"/.[!.]* "$_dir"/..?*; do
+    [ -e "$_entry" ] || [ -L "$_entry" ] || continue
+    case "$_entry" in
+      "$_marker") ;;
+      "$_dir/tree") [ -d "$_entry" ] && [ ! -L "$_entry" ] || return 1 ;;
+      *) return 1 ;;
+    esac
+  done
+  [ "$(read_txn_field "$_marker" target 2>/dev/null || true)" = "$LEX_TARGET" ] || return 1
+  if [ -n "$TXN_NONCE" ]; then
+    [ "$(read_txn_field "$_marker" nonce 2>/dev/null || true)" = "$TXN_NONCE" ]
+  else
+    [ ! -e "$_dir/tree" ]
+  fi
 }
 
 cleanup_lock() {
@@ -628,15 +731,15 @@ cleanup_lock() {
 acquire_lock() {
   if [ -L "$LOCK_DIR" ]; then
     printf 'Error: refusing symlinked lock path: %s\n' "$LOCK_DIR" >&2
-    exit 1
+    exit "$EXIT_RECOVERY"
   fi
   if [ -e "$LOCK_DIR" ] && [ ! -d "$LOCK_DIR" ]; then
     printf 'Error: refusing non-directory lock path: %s\n' "$LOCK_DIR" >&2
-    exit 1
+    exit "$EXIT_RECOVERY"
   fi
   if mkdir "$LOCK_DIR" 2>/dev/null; then
-    printf '%s\n' "$$" > "$LOCK_DIR/pid"
     LOCK_HELD=1
+    printf '%s\n' "$$" > "$LOCK_DIR/pid"
     return 0
   fi
   # Recover stale lock only when recorded PID is confirmed dead.
@@ -649,40 +752,43 @@ acquire_lock() {
       rm -f "$LOCK_DIR/pid" 2>/dev/null || true
       rmdir "$LOCK_DIR" 2>/dev/null || true
       if mkdir "$LOCK_DIR" 2>/dev/null; then
-        printf '%s\n' "$$" > "$LOCK_DIR/pid"
         LOCK_HELD=1
+        printf '%s\n' "$$" > "$LOCK_DIR/pid"
         return 0
       fi
     fi
   fi
   printf 'Error: another Steeped in Trouble installation or removal is currently in progress (%s).\n' "$LOCK_DIR" >&2
-  exit 1
+  exit "$EXIT_BUSY"
 }
 
 # Validate target path safety before acquiring sibling locks or inspecting contents.
 if [ "$DESKTOP_ONLY" -eq 0 ]; then
-  check_no_symlinks_in_path "$LEX_TARGET"
+  check_no_symlinks_in_path "$LEX_TARGET" || exit "$EXIT_REFUSED"
 
   if is_protected_path "$LEX_TARGET" "$LEX_HOME" || is_protected_path "$PHYS_TARGET" "$PHYS_HOME"; then
     printf 'Error: refusing to remove protected directory: %s\n' "$LEX_TARGET" >&2
-    exit 1
+    exit "$EXIT_REFUSED"
   fi
 
   if paths_overlap "$LEX_TARGET" "$SAVE_DIR" || paths_overlap "$PHYS_TARGET" "$PHYS_SAVE" \
     || paths_overlap "$LEX_TARGET" "$LEX_CONFIG" || paths_overlap "$PHYS_TARGET" "$PHYS_CONFIG"; then
     printf 'Error: refusing to remove %s because save/config data (%s) overlaps with it.\n' "$LEX_TARGET" "$SAVE_DIR" >&2
-    exit 1
+    exit "$EXIT_REFUSED"
   fi
 fi
 
 # Validate desktop entry & icon paths have no symlinks before removing them.
-check_no_symlinks_in_path "$DESKTOP_FILE"
-check_no_symlinks_in_path "$ICON_256_FILE"
-check_no_symlinks_in_path "$ICON_512_FILE"
+check_no_symlinks_in_path "$DESKTOP_FILE" || exit "$EXIT_REFUSED"
+check_no_symlinks_in_path "$ICON_256_FILE" || exit "$EXIT_REFUSED"
+check_no_symlinks_in_path "$ICON_512_FILE" || exit "$EXIT_REFUSED"
 
 # Acquire sibling lock BEFORE deleting desktop entries, icons, or application files
 # so lock contention or lock failures leave the existing installation intact and usable.
 trap cleanup_lock EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 if [ "$DESKTOP_ONLY" -eq 0 ]; then
   if [ -d "$TARGET_PARENT" ] && [ ! -L "$TARGET_PARENT" ]; then
     if [ ! -w "$TARGET_PARENT" ]; then
@@ -699,7 +805,7 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
       fi
       if [ "$_needs_parent_write" -eq 1 ]; then
         printf 'Error: destination parent directory is not writable for locking/removal: %s\n' "$TARGET_PARENT" >&2
-        exit 1
+        exit "$EXIT_REFUSED"
       fi
     else
       acquire_lock
@@ -718,38 +824,69 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
   if [ -d "$TARGET_PARENT" ] && [ ! -L "$TARGET_PARENT" ]; then
     if [ -L "$TXN_FILE" ] || { [ -e "$TXN_FILE" ] && [ ! -f "$TXN_FILE" ]; }; then
       printf 'Error: refusing unsafe or symlinked transaction file: %s\n' "$TXN_FILE" >&2
-      exit 1
+      exit "$EXIT_RECOVERY"
     fi
     if [ -f "$TXN_FILE" ]; then
       _txn_target_check="$(read_txn_field "$TXN_FILE" "target" 2>/dev/null || true)"
       if [ "$_txn_target_check" != "$LEX_TARGET" ]; then
         printf 'Error: transaction file %s is malformed or targets a different installation; refusing automatic cleanup.\n' "$TXN_FILE" >&2
-        exit 1
+        exit "$EXIT_RECOVERY"
+      fi
+      if [ "$(read_txn_field "$TXN_FILE" version 2>/dev/null || true)" = "2" ]; then
+        TXN_NONCE="$(read_txn_field "$TXN_FILE" nonce 2>/dev/null || true)"
+        TXN_PHASE="$(read_txn_field "$TXN_FILE" phase 2>/dev/null || true)"
+        TXN_BACKUP="$(read_txn_field "$TXN_FILE" backup 2>/dev/null || true)"
+        case "$TXN_NONCE" in
+          ''|*[!0-9a-f]*) TXN_NONCE="" ;;
+        esac
+        case "$TXN_PHASE" in
+          staging|swapping|committed) ;;
+          *)
+            printf 'Error: installation journal %s is malformed; refusing automatic cleanup.\n' "$TXN_FILE" >&2
+            exit "$EXIT_RECOVERY"
+            ;;
+        esac
+        if [ -z "$TXN_NONCE" ]; then
+          printf 'Error: installation journal %s is malformed; refusing automatic cleanup.\n' "$TXN_FILE" >&2
+          exit "$EXIT_RECOVERY"
+        fi
       fi
     fi
+    for _tmp in "$TXN_FILE".tmp.*; do
+      [ -e "$_tmp" ] || [ -L "$_tmp" ] || continue
+      if [ -L "$_tmp" ] || [ ! -f "$_tmp" ]; then
+        printf 'Error: unexpected entry at %s; refusing automatic cleanup.\n' "$_tmp" >&2
+        exit "$EXIT_RECOVERY"
+      fi
+    done
 
     _backup_count=0
     for _cand in "$TARGET_PARENT/.${TARGET_BASE}.previous."*; do
       [ -e "$_cand" ] || [ -L "$_cand" ] || continue
       if [ -L "$_cand" ] || [ ! -d "$_cand" ]; then
         printf 'Error: unexpected symlink or non-directory backup artifact found: %s\n' "$_cand" >&2
-        exit 1
+        exit "$EXIT_RECOVERY"
       fi
       _backup_count=$((_backup_count + 1))
       FOUND_BACKUP="$_cand"
     done
     if [ "$_backup_count" -gt 1 ]; then
       printf 'Error: multiple interrupted installation backups found in %s; refusing ambiguous cleanup.\n' "$TARGET_PARENT" >&2
-      exit 1
+      exit "$EXIT_RECOVERY"
     fi
     if [ "$_backup_count" -eq 1 ]; then
       if validate_install_dir "$FOUND_BACKUP" >/dev/null 2>&1; then
         BACKUP_KIND="install"
       elif is_recoverable_empty_backup "$FOUND_BACKUP"; then
         BACKUP_KIND="empty"
+      elif [ "$TXN_PHASE" = "committed" ] && [ "$FOUND_BACKUP" = "$TXN_BACKUP" ] \
+        && [ -d "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ] && validate_install_dir "$LEX_TARGET" >/dev/null 2>&1; then
+        # The upgrade committed and was removing this backup when it was interrupted.
+        BACKUP_KIND="committed"
       else
         printf 'Error: interrupted installation backup at %s is neither a valid Steeped in Trouble installation nor a verified empty-directory backup; refusing automatic cleanup.\n' "$FOUND_BACKUP" >&2
-        exit 1
+        printf 'Run install.sh from the Steeped in Trouble package again to finish the interrupted installation.\n' >&2
+        exit "$EXIT_RECOVERY"
       fi
     fi
 
@@ -757,11 +894,11 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
       [ -e "$_st" ] || [ -L "$_st" ] || continue
       if [ -L "$_st" ] || [ ! -d "$_st" ]; then
         printf 'Error: unexpected symlink or non-directory staging artifact found: %s\n' "$_st" >&2
-        exit 1
+        exit "$EXIT_RECOVERY"
       fi
       if ! is_safe_managed_staging "$_st"; then
         printf 'Error: unexpected or unsafe staging directory found at %s; refusing automatic cleanup.\n' "$_st" >&2
-        exit 1
+        exit "$EXIT_RECOVERY"
       fi
       HAS_STAGING=1
     done
@@ -770,18 +907,18 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
   if [ ! -e "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ]; then
     TARGET_ABSENT=1
   else
-    validate_install_dir "$LEX_TARGET"
+    validate_install_dir "$LEX_TARGET" || exit "$EXIT_REFUSED"
   fi
 
   # Refuse uninstalling while this Steeped in Trouble binary is actively running (literal fixed-string match).
   if [ "$TARGET_ABSENT" -eq 0 ] || [ "$BACKUP_KIND" = "install" ]; then
-    if is_binary_running "$LEX_TARGET/steeped-in-trouble-bin"; then
+    if is_binary_running "$LEX_TARGET/steeped-in-trouble-bin" "$PHYS_TARGET/steeped-in-trouble-bin"; then
       printf 'Error: Steeped in Trouble appears to be running from %s. Close it before uninstalling.\n' "$LEX_TARGET" >&2
-      exit 1
+      exit "$EXIT_BUSY"
     fi
     if [ "$BACKUP_KIND" = "install" ] && is_binary_running "$FOUND_BACKUP/steeped-in-trouble-bin"; then
       printf 'Error: Steeped in Trouble appears to be running from %s. Close it before uninstalling.\n' "$FOUND_BACKUP" >&2
-      exit 1
+      exit "$EXIT_BUSY"
     fi
   fi
 fi
@@ -815,56 +952,53 @@ fi
 
 # --- PHASE 3: INVENTORY-SCOPED, SYMLINK-SAFE APPLICATION & INTERRUPTED-SWAP REMOVAL ---
 
+remove_leftover_siblings() {
+  if [ -n "$FOUND_BACKUP" ]; then
+    case "$BACKUP_KIND" in
+      install) remove_verified_install_dir "$FOUND_BACKUP" || return 1 ;;
+      empty) rmdir -- "$FOUND_BACKUP" || return 1 ;;
+      committed) remove_committed_backup "$FOUND_BACKUP" || return 1 ;;
+    esac
+  fi
+  if [ "$HAS_STAGING" -eq 1 ]; then
+    for _st in "$TARGET_PARENT/.${TARGET_BASE}.staging."*; do
+      [ -e "$_st" ] || [ -L "$_st" ] || continue
+      remove_verified_staging_dir "$_st" || return 1
+    done
+  fi
+  for _tmp in "$TXN_FILE".tmp.*; do
+    if [ -f "$_tmp" ] && [ ! -L "$_tmp" ]; then
+      rm -f -- "$_tmp" || return 1
+    fi
+  done
+  if [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ]; then
+    rm -f -- "$TXN_FILE" || return 1
+  fi
+  return 0
+}
+
 if [ "$DESKTOP_ONLY" -eq 0 ]; then
   # Leave the target directory before deleting its contents.
-  cd "$LEX_HOME" 2>/dev/null || cd /tmp
+  cd "$LEX_HOME" 2>/dev/null || cd /
 
   if [ "$TARGET_ABSENT" -eq 1 ]; then
-    _cleaned_interrupted=0
-    if [ -n "$FOUND_BACKUP" ]; then
-      if [ "$BACKUP_KIND" = "install" ]; then
-        printf 'Recovering interrupted installation backup %s for ownership-verified removal...\n' "$FOUND_BACKUP"
-        mv "$FOUND_BACKUP" "$LEX_TARGET"
-        remove_verified_install_dir "$LEX_TARGET"
-        _cleaned_interrupted=1
-      elif [ "$BACKUP_KIND" = "empty" ]; then
-        rmdir -- "$FOUND_BACKUP"
-        printf 'Removed interrupted empty-directory backup: %s\n' "$FOUND_BACKUP"
-        _cleaned_interrupted=1
-      fi
+    _had_leftovers=0
+    if [ -n "$FOUND_BACKUP" ] || [ "$HAS_STAGING" -eq 1 ] || [ -f "$TXN_FILE" ]; then
+      _had_leftovers=1
     fi
-    if [ "$HAS_STAGING" -eq 1 ]; then
-      for _st in "$TARGET_PARENT/.${TARGET_BASE}.staging."*; do
-        [ -e "$_st" ] || [ -L "$_st" ] || continue
-        remove_verified_staging_dir "$_st"
-        _cleaned_interrupted=1
-      done
+    if [ "$BACKUP_KIND" = "install" ]; then
+      printf 'Recovering interrupted installation backup %s for ownership-verified removal...\n' "$FOUND_BACKUP"
+      mv -- "$FOUND_BACKUP" "$LEX_TARGET" || exit "$EXIT_FAILED"
+      FOUND_BACKUP=""
+      remove_verified_install_dir "$LEX_TARGET" || exit "$EXIT_FAILED"
     fi
-    if [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ]; then
-      rm -f -- "$TXN_FILE"
-      _cleaned_interrupted=1
-    fi
-    if [ "$_cleaned_interrupted" -eq 0 ]; then
+    remove_leftover_siblings || exit "$EXIT_FAILED"
+    if [ "$_had_leftovers" -eq 0 ]; then
       printf 'Application directory was already absent: %s\n' "$LEX_TARGET"
     fi
   else
-    remove_verified_install_dir "$LEX_TARGET"
-    if [ -n "$FOUND_BACKUP" ]; then
-      if [ "$BACKUP_KIND" = "install" ]; then
-        remove_verified_install_dir "$FOUND_BACKUP"
-      elif [ "$BACKUP_KIND" = "empty" ]; then
-        rmdir -- "$FOUND_BACKUP"
-      fi
-    fi
-    if [ "$HAS_STAGING" -eq 1 ]; then
-      for _st in "$TARGET_PARENT/.${TARGET_BASE}.staging."*; do
-        [ -e "$_st" ] || [ -L "$_st" ] || continue
-        remove_verified_staging_dir "$_st"
-      done
-    fi
-    if [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ]; then
-      rm -f -- "$TXN_FILE"
-    fi
+    remove_verified_install_dir "$LEX_TARGET" || exit "$EXIT_FAILED"
+    remove_leftover_siblings || exit "$EXIT_FAILED"
   fi
 else
   printf 'Kept application directory (--desktop-only): %s\n' "$LEX_TARGET"
@@ -874,3 +1008,4 @@ cleanup_lock
 
 printf 'Saved gameplay data preserved at: %s\n' "$SAVE_DIR"
 printf 'If you added Steeped in Trouble to Steam, remove the Non-Steam shortcut manually inside Steam.\n'
+exit 0

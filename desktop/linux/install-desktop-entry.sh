@@ -148,6 +148,17 @@ for _dir in "$APPS_DIR" "$ICON_256_DIR" "$ICON_512_DIR"; do
   fi
 done
 
+# An interrupted earlier registration can leave its private temporary copies behind.
+# They are this script's own regular files; anything else with those names is left alone.
+for _stale in \
+  "$APPS_DIR"/.steeped-in-trouble.desktop.tmp.* "$APPS_DIR"/.steeped-in-trouble.desktop.bak.* \
+  "$ICON_256_DIR"/.steeped-in-trouble.png.tmp.* "$ICON_256_DIR"/.steeped-in-trouble.png.bak.* \
+  "$ICON_512_DIR"/.steeped-in-trouble.png.tmp.* "$ICON_512_DIR"/.steeped-in-trouble.png.bak.*; do
+  if [ -f "$_stale" ] && [ ! -L "$_stale" ]; then
+    rm -f -- "$_stale"
+  fi
+done
+
 TMP_ICON_256=""
 TMP_ICON_512=""
 TMP_DESKTOP=""
