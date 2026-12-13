@@ -74,7 +74,9 @@ test('social moments play out in the real layout with a fixed cosmetic seed', as
 test('a crumb is found, looked over and carried out of sight, clear of the game and its controls', async ({ page, problems }) => {
   await freezeTextClock(page);
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await openGame(page, '&ambientSeed=5');
+  // Seed 28 places the first crumb in reach of the settled colony in the wide tabletop gutters
+  // without waiting through a 22 s expiration/re-drop cycle; the fallback below stays defensive.
+  await openGame(page, '&ambientSeed=28');
   await page.evaluate(() => window.__TEACUP__.ambient.summon(6));
   await advanceAmbientUntil(page, (s) => s.ants.filter((a) => ['wandering', 'paused'].includes(a.state)).length === 6);
   await page.evaluate(() => window.__TEACUP__.ambient.crumble());
