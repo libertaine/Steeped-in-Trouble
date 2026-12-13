@@ -693,10 +693,10 @@ check_safe_parent_dir() {
   case "$_pstatus" in
     ok) return 0 ;;
     world)
-      printf 'Error: refusing world-writable non-sticky destination parent directory: %s\n' "$_pdir" >&2
+      printf 'Error: refusing world-writable non-sticky destination parent directory (mode %s): %s\n' "$_pmode" "$_pdir" >&2
       return 1 ;;
     *)
-      printf 'Error: refusing shared group-writable destination parent directory not owned by you: %s\n' "$_pdir" >&2
+      printf 'Error: refusing shared group-writable destination parent directory not owned by you (mode %s): %s\n' "$_pmode" "$_pdir" >&2
       return 1 ;;
   esac
 }

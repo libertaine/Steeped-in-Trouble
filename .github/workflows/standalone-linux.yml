@@ -46,7 +46,7 @@ jobs:
     env:
       DECK_R2_COMMIT: 3424052188b10549ed5e319e0656a0877552db59
       DECK_R2_SHA256: e7ceffd59342478513fb65bb265495e3ffc4df61b48d46af1e09497b9523930d
-      E2E_ROOT: /opt/steeped-ci-e2e
+      E2E_ROOT: /srv/steeped-ci-e2e
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -158,6 +158,7 @@ jobs:
       - name: Qualify save preservation, export and import with the packaged runtime
         run: |
           set -euo pipefail
+          umask 022
           mkdir -p "$E2E_ROOT/profiles" "$RUNNER_TEMP/fs-e2e-tiny"
           sudo mount -t tmpfs -o size=64m,mode=1777 tmpfs "$RUNNER_TEMP/fs-e2e-tiny"
           node desktop/qualification/make-profiles.mjs "$E2E_ROOT/profiles/profile-a.json" "$E2E_ROOT/profiles/profile-b.json"
