@@ -65,10 +65,12 @@ export function createController({ doc, multishot, getMenu, trainingNavigation, 
     get released() { return neutral; },
     powerHeld: (name) => !!powerHeld[name],
     settle,
-    update(frameTime, wallTime) {
-      const frame = [frameTime, wallTime];
-      const gap = previousFrame?.some((last, index) => frame[index] - last >= FRAME_GAP_MS);
-      previousFrame = frame;
+    update(frameTime) {
+      // Elapsed frame-gap detection uses monotonic frameTime only so benign wall-clock
+      // adjustments (NTP / Hyper-V sync) never spuriously pause active play. Real OS
+      // suspends are handled by steeped:runtime-suspend/resume, visibility and focus events.
+      const gap = previousFrame !== undefined && frameTime - previousFrame >= FRAME_GAP_MS;
+      previousFrame = frameTime;
       const available = !suspended && !doc.hidden && doc.hasFocus();
       if (gap || (wasAvailable && !available)) interrupt();
       wasAvailable = available;

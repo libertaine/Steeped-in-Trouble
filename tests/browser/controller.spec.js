@@ -141,10 +141,20 @@ test('delayed discovery, input ownership, disconnect, focus loss and focus-prese
   await page.evaluate(() => { delete document.hasFocus; });
   await pad.press(MENU);
   await phase(page, 'playing');
-  await page.evaluate(() => { window.__time = Date.now(); Date.now = () => window.__time + 5000; });
-  await phase(page, 'paused');
-  await pad.press(MENU);
+  // Benign wall-clock adjustments (forward or backward) must not pause active play or drop input.
+  await page.evaluate(() => {
+    window.__realDateNow = Date.now;
+    window.__wallOffset = 5000;
+    Date.now = () => window.__realDateNow() + window.__wallOffset;
+  });
+  await pad.set({ buttons: { [R2]: 1 } });
+  const beforeWall = await stats(page);
   await phase(page, 'playing');
+  await page.evaluate(() => { window.__wallOffset = -5000; });
+  await pad.set({ buttons: { [R2]: 0 } });
+  await phase(page, 'playing');
+  await page.evaluate(() => { Date.now = window.__realDateNow; delete window.__realDateNow; delete window.__wallOffset; });
+  expect((await stats(page)).fire).toBeGreaterThanOrEqual(beforeWall.fire);
 });
 
 test('a delayed pad replaces only fresh primary-touch defaults and restores keyboard prompts', async ({ page }) => {

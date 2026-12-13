@@ -450,7 +450,7 @@ function boot() {
     if (overlay.isOpen && !overlay.hasReturn && game.state.phase !== 'ready') {
       overlay.close();
     }
-    controller.update(frameTime, Date.now());
+    controller.update(frameTime);
     handleEvents();
     const blocked = title.blocked || presentation.blocked || potUI.blocked || overlay.blocked;
     if (!blocked && !strange.holding) game.update(dt, controller.active ? controller.held : controls.held);

@@ -101,6 +101,31 @@ async function run(win, errors) {
         return super.createOscillator();
       }
     };
+    // Passive monotonic/wall-clock and lifecycle telemetry (does not alter game timing).
+    const tel = window.__steepedProbeTelemetry = {
+      maxFrameGapMs: 0, frameGapsOver100Ms: [], wallClockSteps: [],
+      blurs: 0, visHidden: 0, runtimeSuspends: 0, runtimeResumes: 0,
+    };
+    window.addEventListener('blur', () => { tel.blurs++; });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) tel.visHidden++; });
+    window.addEventListener('steeped:runtime-suspend', () => { tel.runtimeSuspends++; });
+    window.addEventListener('steeped:runtime-resume', () => { tel.runtimeResumes++; });
+    let lastMono = performance.now(), lastWall = Date.now();
+    const watchFrame = (now) => {
+      const dMono = now - lastMono;
+      const wall = Date.now();
+      const dWall = wall - lastWall;
+      if (dMono > tel.maxFrameGapMs) tel.maxFrameGapMs = Math.round(dMono);
+      if (dMono >= 100 && tel.frameGapsOver100Ms.length < 32) tel.frameGapsOver100Ms.push(Math.round(dMono));
+      const drift = dWall - dMono;
+      if (Math.abs(drift) >= 500 && tel.wallClockSteps.length < 32) {
+        tel.wallClockSteps.push({ atMs: Math.round(now), driftMs: Math.round(drift) });
+      }
+      lastMono = now;
+      lastWall = wall;
+      requestAnimationFrame(watchFrame);
+    };
+    requestAnimationFrame(watchFrame);
   });
   await pad();
   assert.equal(await evaluate(() => navigator.getGamepads()[0].mapping), 'standard');
@@ -209,22 +234,32 @@ async function run(win, errors) {
 
     // Complete a cup through the existing simulation and checkpoint event. The
     // diagnostics are taken in the same renderer task, so they cannot change its timing.
+    // Verify active playing state before injection without silently resuming an unexpected pause.
     const completeCup = (inject) => {
       const game = window[Symbol.for('steeped-in-trouble')].game, s = game.state;
       const look = () => ({
         bodyPhase: document.body.dataset.phase, phase: s.phase, round: s.round, kills: s.kills, target: s.target,
         enemies: s.enemies.length, shots: s.shots.length, hidden: document.hidden, focused: document.hasFocus(),
         stored: !!localStorage.getItem('steeped-in-trouble:pot-save'),
+        telemetry: window.__steepedProbeTelemetry ?? null,
       });
       if (!inject) return look();
       const beforeCupCompletion = look();
+      if (beforeCupCompletion.phase !== 'playing' || beforeCupCompletion.bodyPhase !== 'playing') {
+        return { beforeCupCompletion, injected: false, afterCupCompletion: beforeCupCompletion };
+      }
       s.current = null; s.modifiers.laneDrift = false; s.kills = s.target - 1;
       s.enemies = [{ angle: s.angle, radius: 180, speed: 0, wiggle: 0, shifted: false, size: 10, alpha: 1 }];
       s.shots = [{ angle: s.angle, radius: 180, speed: 0, sugar: false, veer: 0, golden: false }];
       game.update(1 / 120);
-      return { beforeCupCompletion, afterCupCompletion: look() };
+      return { beforeCupCompletion, injected: true, afterCupCompletion: look() };
     };
     Object.assign(report, await evaluate(completeCup, true));
+    if (!report.injected) {
+      assert.fail(`unexpected product interruption before checkpoint injection: phase=${report.beforeCupCompletion.phase},`
+        + ` bodyPhase=${report.beforeCupCompletion.bodyPhase}, hidden=${report.beforeCupCompletion.hidden},`
+        + ` focused=${report.beforeCupCompletion.focused}, telemetry=${JSON.stringify(report.beforeCupCompletion.telemetry)}`);
+    }
     try {
       await poll(() => !!localStorage.getItem('steeped-in-trouble:pot-save'), true, 'game-written checkpoint');
     } catch (error) {
@@ -234,11 +269,12 @@ async function run(win, errors) {
         requestAnimationFrame(() => resolve({ frameAfterMs: Math.round(performance.now() - start), visibility: document.visibilityState }));
         setTimeout(() => resolve({ frameAfterMs: null, visibility: document.visibilityState }), 3000);
       }));
-      console.error(`checkpoint diagnostics: before=${JSON.stringify(report.beforeCupCompletion)}`
+      console.error(`checkpoint persistence failure diagnostics: before=${JSON.stringify(report.beforeCupCompletion)}`
         + ` after=${JSON.stringify(report.afterCupCompletion)} now=${JSON.stringify(await evaluate(completeCup, false))}`
         + ` frame=${JSON.stringify(frame)}`);
       throw error;
     }
+    report.telemetry = await evaluate(() => window.__steepedProbeTelemetry ?? null);
     report.saves = await evaluate(() => Object.fromEntries(
       Object.entries(localStorage).filter(([key]) => key.startsWith('steeped-in-trouble:')),
     ));
