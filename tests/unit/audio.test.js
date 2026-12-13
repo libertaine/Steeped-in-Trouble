@@ -160,4 +160,55 @@ describe('audio: one switch for music and effects', () => {
     expect(audio.unlock()).toBe(false);
     expect(() => { audio.handle(SOUND_EVENT); audio.update(playingGame().state, 1 / 60); audio.toggle(); audio.toggle(); }).not.toThrow();
   });
+
+  it('schedules discrete effects and Precision/Carom notes during async resume after trusted user activation, while gating autoplay-blocked contexts (F-19a)', () => {
+    function asyncResumeWindow({ hasBeenActive }) {
+      const { win, contexts } = fakeAudioWindow({ startState: 'suspended' });
+      const Base = win.AudioContext;
+      win.AudioContext = class extends Base {
+        resume() {
+          this.resumes++;
+          // Simulate slow-waking audio hardware or headless Firefox where resume() stays pending.
+          return new Promise(() => {});
+        }
+      };
+      win.navigator = { userActivation: { hasBeenActive, isActive: hasBeenActive } };
+      return { win, contexts };
+    }
+
+    // Untrusted unlock (e.g. gamepad before any trusted gesture under browser autoplay gate):
+    // neither effects nor music schedule while the context remains suspended.
+    const blocked = asyncResumeWindow({ hasBeenActive: false });
+    const blockedAudio = createAudio({ enabled: true, win: blocked.win });
+    blockedAudio.unlock();
+    blockedAudio.handle({ type: 'precisionHit', streak: 16, arrival: true });
+    blockedAudio.handle({ type: 'saucerCarom', streak: 2 });
+    blockedAudio.update(playingGame().state, 1 / 60);
+    expect(blocked.contexts).toHaveLength(1);
+    expect(blocked.contexts[0].state).toBe('suspended');
+    expect(sounding(blocked.contexts[0])).toBe(0);
+
+    // Trusted user gesture (e.g. clicking Sound On): discrete effects and Precision/Carom
+    // notes schedule instead of being silently dropped while resume() settles, while music
+    // waits for the running audio clock, and muting still silences immediately.
+    const activated = asyncResumeWindow({ hasBeenActive: true });
+    const activeAudio = createAudio({ enabled: false, win: activated.win });
+    activeAudio.toggle();
+    activeAudio.handle({ type: 'precisionHit', streak: 16, arrival: true });
+    activeAudio.handle({ type: 'dartWarn' });
+    activeAudio.handle({ type: 'precisionHit', streak: 17, arrival: false });
+    activeAudio.handle({ type: 'saucerCarom', streak: 2 });
+    const [ctx] = activated.contexts;
+    expect(ctx.state).toBe('suspended');
+    // 4 arrival sine notes + 1 dartWarn triangle + 1 saucerCarom triangle = 6 oscillators;
+    // streak 17 is suppressed by dartWarn's quiet window.
+    expect(ctx.made.osc).toHaveLength(6);
+    const beforeMusic = sounding(ctx);
+    activeAudio.update(playingGame().state, 1 / 60);
+    expect(sounding(ctx)).toBe(beforeMusic); // continuous music waits for running clock
+    activeAudio.toggle(); // mute
+    expect(activeAudio.snapshot().master).toBe(0);
+    activeAudio.handle(SOUND_EVENT);
+    expect(sounding(ctx)).toBe(beforeMusic);
+  });
 });

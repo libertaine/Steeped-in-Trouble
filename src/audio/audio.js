@@ -218,8 +218,24 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
     }
   }
 
-  /** The shared AudioContext; null while muted, before a gesture, or if unsupported. */
-  function audioContext() {
+  /**
+   * The shared AudioContext for discrete effects; null while muted, before a
+   * gesture, or while autoplay-blocked. Once the page has trusted user
+   * activation, a context whose async resume() is still settling (or waiting on
+   * a slow/absent audio output sink) still accepts discrete effect scheduling
+   * rather than silently dropping notes.
+   */
+  function effectContext() {
+    if (!enabled || !unlocked) return null;
+    const available = wake();
+    if (!available) return null;
+    if (available.state === 'running') return available;
+    if (available.state === 'suspended' && win?.navigator?.userActivation?.hasBeenActive) return available;
+    return null;
+  }
+
+  /** The shared AudioContext for the continuous soundtrack; waits until the audio clock is running. */
+  function musicContext() {
     if (!enabled || !unlocked) return null;
     const available = wake();
     return available?.state === 'running' ? available : null;
@@ -234,7 +250,7 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
     return voices;
   }
 
-  const precision = createPrecisionVoice(audioContext, out);
+  const precision = createPrecisionVoice(effectContext, out);
   const bossVoice = createBossVoice();
   const doc = win?.document;
   const onVisibility = () => { if (doc.visibilityState === 'hidden') { precision.cancel(); bossVoice.cancel(); } };
@@ -261,7 +277,7 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
    * way a reversed recording does. Same arguments as beep().
    */
   function swell([hz, duration, shape, gain, delay = 0, bend = 0.6]) {
-    if (!audioContext()) return;
+    if (!effectContext()) return;
     try {
       const now = context.currentTime + delay;
       const osc = context.createOscillator();
@@ -284,7 +300,7 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
   let hiss = null; // a second of soft noise, for the cup's breathing
   /** A breath: soft filtered noise swelling in, or sighing out. */
   function breathe(inhale, intensity) {
-    if (!audioContext()) return;
+    if (!effectContext()) return;
     try {
       if (!hiss || hiss.sampleRate !== context.sampleRate) {
         hiss = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
@@ -316,7 +332,7 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
   }
 
   function beep([hz, duration, shape, gain, delay = 0, bend = 0.6]) {
-    if (!audioContext()) return;
+    if (!effectContext()) return;
     try {
       const now = context.currentTime + delay;
       const osc = context.createOscillator();
@@ -391,7 +407,7 @@ export function createAudio({ enabled: startEnabled = false, win = globalThis.wi
         if (state.phase !== 'playing' || state.training || strange?.kind === 'rewind' || doc?.visibilityState === 'hidden') {
           precision.cancel();
         }
-        music.update(audioContext(), state, dt, strange, master);
+        music.update(musicContext(), state, dt, strange, master);
         bossVoice.update(dt);
       } catch {
         // Audio is optional.
