@@ -1,0 +1,45 @@
+name: DECK-R3A-C1 Gate B targeted diagnostics
+
+# Temporary, strictly-scoped diagnostic workflow for DECK-R3A-C1 Gate B.
+# Validates F-19(a) Firefox audio (tabletop.spec.js) and F-19(b) ambient crumb
+# (ambient.spec.js) on both hosted Ubuntu and Windows before full qualification.
+# Removed before freezing the final candidate source commit.
+on:
+  push:
+    branches: [feature/v0.29.0-deck-r3a-c1]
+
+permissions:
+  contents: read
+
+jobs:
+  targeted:
+    name: Targeted audio and ambient (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium firefox
+      - name: Run targeted Firefox audio and ambient crumb diagnostics (attempt 1, zero retries)
+        run: |
+          npx playwright test tests/browser/tabletop.spec.js tests/browser/ambient.spec.js --project=chromium --project=firefox --workers=2 --retries=0 --reporter=list
+      - name: Upload diagnostic traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: diag-c1-${{ matrix.os }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
