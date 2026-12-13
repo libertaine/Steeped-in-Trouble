@@ -16,8 +16,10 @@
 //   6. Durably mark the journal "committed".
 // On the next launch, recoverJournal() finishes the transaction from the journal:
 // "prepared" restores the pre-image and "committed" re-applies the post-image,
-// so an interruption at any point (including power loss) leaves either the old
-// or the new saves, never a mixture.
+// so a process interruption (such as SIGKILL or crash) at any point leaves either
+// the old or the new saves, never a mixture. Writes use temp-file + fsync + rename
+// for crash consistency; storage-device power-loss durability depends on OS/filesystem
+// and Chromium LevelDB flush semantics beyond process-level testing.
 
 const crypto = require('node:crypto');
 const nodeFs = require('node:fs');
@@ -349,11 +351,11 @@ async function recoverJournal({ storage, rules, journalPath, fs = nodeFs, hooks 
   try {
     journal = JSON.parse(text);
   } catch {
-    throw new TransferError(EXIT.RECOVERY, `The save import journal ${journalPath} is damaged. Your saves were not changed by this launch. Restore a backup with --import-saves=FILE --overwrite, or move the journal aside to continue.`);
+    throw new TransferError(EXIT.RECOVERY, `The save import journal ${journalPath} is damaged. Your saves were not changed by this launch. Move the damaged journal aside first (for example: mv -- "${journalPath}" "${journalPath}.damaged"), then launch the game or restore a backup with --import-saves=FILE --overwrite.`);
   }
   const check = saves.validateJournal(rules, journal);
   if (!check.ok) {
-    throw new TransferError(EXIT.RECOVERY, `The save import journal ${journalPath} cannot be used (${check.errors.slice(0, 3).join(' ')}). Your saves were not changed by this launch. Restore a backup with --import-saves=FILE --overwrite, or move the journal aside to continue.`);
+    throw new TransferError(EXIT.RECOVERY, `The save import journal ${journalPath} cannot be used (${check.errors.slice(0, 3).join(' ')}). Your saves were not changed by this launch. Move the damaged journal aside first (for example: mv -- "${journalPath}" "${journalPath}.damaged"), then launch the game or restore a backup with --import-saves=FILE --overwrite.`);
   }
   const image = journal.phase === 'committed' ? journal.postImage : journal.preImage;
   await hooks.at('recovery-start');

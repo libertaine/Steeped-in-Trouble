@@ -501,7 +501,7 @@ def set_hook(lab, point):
 
 def interrupted_import(cid, point, expected, recover_with):
     @case(cid, f"Import killed at '{point}' is {'finished' if expected == 'A' else 'rolled back'} by the next {recover_with}",
-          ["import", "interruption", "power-loss", "md-failed-import"])
+          ["import", "interruption", "process-kill", "md-failed-import"])
     def _(lab, out):
         config = lab.seeded(cid, "B")
         set_hook(lab, point)
@@ -534,7 +534,7 @@ interrupted_import("R07", "applied-3", "B", "launch")
 interrupted_import("R08", "committed", "A", "launch")
 
 
-@case("R09", "Recovery itself killed part-way is repeated safely", ["import", "interruption", "power-loss"])
+@case("R09", "Recovery itself killed part-way is repeated safely", ["import", "interruption", "process-kill"])
 def _(lab, out):
     config = lab.seeded("R09", "B")
     set_hook(lab, "applied-3")
@@ -549,6 +549,24 @@ def _(lab, out):
     check(lab.journal(config).exists(), "journal lost during an interrupted recovery")
     check(lab.entries(config) == lab.b, "previous saves not restored")
     check(not lab.journal(config).exists(), "journal left")
+
+
+@case("R10", "Damaged save journal refuses safely and primary move-aside remedy restores operation", ["import", "recovery", "damaged-journal"])
+def _(lab, out):
+    config = lab.seeded("R10", "B")
+    journal = lab.journal(config)
+    journal.write_text('{"format":"steeped-in-trouble-save-journal","phase":"prep')
+    code, output = lab.run(lab.exact, config, f"--export-saves={config.parent / 'r10-export.json'}")
+    out["damagedExit"] = code
+    out["message"] = output.strip().splitlines()[-1][:300] if output.strip() else ""
+    check(code == EXIT["RECOVERY"], f"expected exit 5, got {code}: {output[-300:]}")
+    check("Move the damaged journal aside first" in output and "mv --" in output, f"missing primary move-aside remedy: {output[-300:]}")
+    # Following the primary remedy (move journal aside) restores export and import cleanly.
+    journal.rename(Path(f"{journal}.damaged"))
+    check(lab.entries(config) == lab.b, "saves changed after moving damaged journal aside")
+    code2, output2 = lab.run(lab.exact, config, f"--import-saves={bundle_file(lab, lab.a, 'r10-a.json')}", "--overwrite")
+    check(code2 == 0, f"import after moving journal aside failed ({code2}): {output2[-300:]}")
+    lab.probe_profile(lab.probe, config, "verify", "A", label="R10-restored")
 
 
 # ---------------------------------------------------------------- network

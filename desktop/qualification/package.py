@@ -105,7 +105,7 @@ for size in (256, 512):
 
 # Qualification tools, fixtures, source maps, credentials and local configuration stay out.
 FORBIDDEN_NAMES = {"probe.cjs", "renderer.cjs", "profile-probe.cjs", "prepare-probe.py", "installer-safety.py",
-                   "save-transfer-e2e.py", "make-profiles.mjs", "package.py", "runtime.sh", "netlog.py",
+                   "installer-cross-uid.py", "save-transfer-e2e.py", "make-profiles.mjs", "package.py", "runtime.sh", "netlog.py",
                    ".env", ".npmrc", ".git", "id_rsa", "id_ed25519", "default_app.asar", ".DS_Store"}
 FORBIDDEN_SUFFIXES = (".map", ".pem", ".key", ".p12", ".pfx", ".netlog.json", ".log")
 for entry in names:

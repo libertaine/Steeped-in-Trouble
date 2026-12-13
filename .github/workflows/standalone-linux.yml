@@ -9,7 +9,7 @@ name: Standalone Linux qualification
 # logs, reports and the package's manifest, provenance and checksums are kept.
 on:
   push:
-    branches: [feature/v0.29.0-deck-r3a]
+    branches: [feature/v0.29.0-deck-r3a, feature/v0.29.0-deck-r3a-c1]
     paths:
       - desktop/**
       - src/**
@@ -29,13 +29,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  first-attempt-guard:
+    # A rerun is not a first-attempt qualification result; fail loudly instead of silently skipping.
+    if: github.run_attempt > 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Reject rerun as a substitute for first-attempt qualification
+        run: |
+          echo "ERROR: Standalone Linux qualification must pass on attempt 1 (observed run_attempt=${GITHUB_RUN_ATTEMPT}). Trigger a new workflow run instead of rerunning." >&2
+          exit 1
   linux:
-    # A rerun is not a first-attempt result; start a new run instead.
     if: github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       DECK_R2_COMMIT: 3424052188b10549ed5e319e0656a0877552db59
+      DECK_R2_SHA256: e7ceffd59342478513fb65bb265495e3ffc4df61b48d46af1e09497b9523930d
       E2E_ROOT: /opt/steeped-ci-e2e
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -80,8 +90,8 @@ jobs:
           npm ci
           npm run build
           python3 desktop/scripts/build-linux.py --runtime-zip ../electron.zip --output ../deck-r2
-          # For information: the accepted DECK-R2 archive is e7ceffd5...930d.
           sha256sum ../deck-r2/*.tar.gz | tee ../qualification/deck-r2-rebuild.sha256
+          printf '%s  %s\n' "$DECK_R2_SHA256" ../deck-r2/*.tar.gz | sha256sum -c -
       - name: Verify the archive and a user-local installation
         run: |
           set -euo pipefail
@@ -138,6 +148,13 @@ jobs:
             --legacy-archive tmp/deck-r2/*.tar.gz --work "$RUNNER_TEMP/installer-work" \
             --tight "$RUNNER_TEMP/fs-tight" --tiny "$RUNNER_TEMP/fs-tiny" \
             --report tmp/qualification/installer-safety.json | tee tmp/qualification/installer-safety.log
+      - name: Qualify cross-UID installer ownership checks
+        run: |
+          set -euo pipefail
+          sudo install -d -m 0755 -o "$(id -u)" -g "$(id -g)" /opt/steeped-ci-xuid
+          python3 desktop/qualification/installer-cross-uid.py --archive tmp/package/*.tar.gz \
+            --work /opt/steeped-ci-xuid --foreign-user nobody \
+            --report tmp/qualification/installer-cross-uid.json | tee tmp/qualification/installer-cross-uid.log
       - name: Qualify save preservation, export and import with the packaged runtime
         run: |
           set -euo pipefail

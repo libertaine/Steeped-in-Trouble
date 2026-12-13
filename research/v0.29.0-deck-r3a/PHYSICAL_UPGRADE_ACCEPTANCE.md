@@ -44,7 +44,7 @@ If you used a different port, use it in step 4 too.
 | --- | --- | --- |
 | 1 | **Record version and launcher.** In Desktop Mode, close the game and run `~/Applications/SteepedInTrouble/steeped-in-trouble --app-version` in Konsole. DECK-R2 prints `Steeped in Trouble 0.29.0-deck-r2, Electron 45.6.1, Chromium 156.0.8078.129`; note what it prints. In Steam, note the shortcut's Target and Launch Options. | |
 | 2 | **Non-default state.** In Gaming Mode, note your current pot (cup and round on **Continue**), mode, sound setting, a best score or round, and one other setting you changed. Exit the game with **Exit Game**. | |
-| 3 | **Back up your saves (game closed).** In Konsole: `cp -a ~/.config/steeped-in-trouble ~/steeped-r2-saves-backup` then `diff -r ~/.config/steeped-in-trouble ~/steeped-r2-saves-backup && echo BACKUP-OK`. It must print `BACKUP-OK`. If `~/steeped-r2-saves-backup` already exists, use a new name in both commands. Leave this copy in place. | |
+| 3 | **Back up your saves (game closed).** In Konsole: `cp -a ~/.config/steeped-in-trouble ~/steeped-r2-saves-backup` then `diff -r --no-dereference ~/.config/steeped-in-trouble ~/steeped-r2-saves-backup && echo BACKUP-OK`. It must print `BACKUP-OK` (`--no-dereference` avoids false failures on dangling Chromium `Singleton*` symlinks). If `~/steeped-r2-saves-backup` already exists, use a new name in both commands. Leave this copy in place. | |
 | 4 | **Download the exact candidate** (Konsole, the PC server running): see the commands below. | |
 | 5 | **Checksum.** The `sha256sum -c` line below must print `OK`. If not, stop and report. | |
 | 6 | **Upgrade.** Run the installer as below. It should report `upgraded from 0.28.0 to 0.29.0` and `echo $?` should print `0`. | |

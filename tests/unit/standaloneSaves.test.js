@@ -313,7 +313,7 @@ describe('import', () => {
     await exportTo(createStorage(PROFILE_B));
     const target = createStorage(PROFILE_A);
     const { fs: crashing, state } = faultyFs();
-    const hooks = { at(name) { if (name === point) { target.dead = true; state.dead = true; throw new Error('power lost'); } } };
+    const hooks = { at(name) { if (name === point) { target.dead = true; state.dead = true; throw new Error('process interrupted'); } } };
     const failure = await importFrom(target, 'backup.json', { overwrite: true, fs: crashing, hooks }).then(() => null, (e) => e);
     expect(failure).not.toBeNull();
     // Relaunch on the same disk and storage.
@@ -412,7 +412,11 @@ describe('journal recovery', () => {
     const target = await preparedJournal();
     const partial = target.snapshot();
     fs.writeFileSync(journalPath, edit(fs.readFileSync(journalPath, 'utf8')));
-    await expectCode(transfer.recoverJournal({ storage: target, rules, journalPath }), EXIT.RECOVERY, /cannot be used|damaged/);
+    await expectCode(
+      transfer.recoverJournal({ storage: target, rules, journalPath }),
+      EXIT.RECOVERY,
+      /Move the damaged journal aside first.*mv -- .*--import-saves=FILE --overwrite/s,
+    );
     expect(target.snapshot()).toEqual(partial);
     expect(exists(journalPath)).toBe(true);
   });
