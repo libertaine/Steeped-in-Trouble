@@ -831,6 +831,160 @@ def _(s, c):
     txn.unlink()
 
 
+@case("A06", "Tampered v2 journal with staging path traversal into HOME is refused without deleting files (F-01/A01)", ["artifacts", "traversal", "security"])
+def _(s, c):
+    c.run(s.new / "install.sh", expect=0)
+    precious = c.home / "Documents/precious"
+    precious.mkdir(parents=True)
+    (precious / "thesis.txt").write_text("irreplaceable\n")
+    (c.target.parent / f".{BASE}.staging.AAAAAAAA").mkdir()
+    txn = c.target.parent / f".{BASE}.txn"
+    txn.write_text(
+        f"version=2\ntarget={c.target}\n"
+        f"staging={c.target.parent}/.{BASE}.staging.AAAAAAAA/../../Documents/precious\n"
+        f"backup={c.target.parent}/.{BASE}.previous.BBBBBBBB\n"
+        f"previous_kind=install\nnonce=abcdef01\nphase=staging\n"
+    )
+    c.run(s.new / "install.sh", expect=5)
+    c.run(c.target / "uninstall.sh", expect=5)
+    c.check((precious / "thesis.txt").read_text() == "irreplaceable\n", "precious folder inside HOME was modified or deleted")
+    c.installed(s.version)
+
+
+@case("A07", "Tampered v2 journal with staging path traversal outside HOME is refused (F-01/A01b)", ["artifacts", "traversal", "security"])
+def _(s, c):
+    c.run(s.new / "install.sh", expect=0)
+    outside = c.dir / "outside-sentinel"
+    outside.mkdir()
+    (outside / "sentinel.txt").write_text("outside home\n")
+    (c.target.parent / f".{BASE}.staging.AAAAAAAA").mkdir()
+    rel = os.path.relpath(outside, c.target.parent / f".{BASE}.staging.AAAAAAAA")
+    txn = c.target.parent / f".{BASE}.txn"
+    txn.write_text(
+        f"version=2\ntarget={c.target}\n"
+        f"staging={c.target.parent}/.{BASE}.staging.AAAAAAAA/{rel}\n"
+        f"backup={c.target.parent}/.{BASE}.previous.BBBBBBBB\n"
+        f"previous_kind=install\nnonce=abcdef01\nphase=staging\n"
+    )
+    c.run(s.new / "install.sh", expect=5)
+    c.check((outside / "sentinel.txt").read_text() == "outside home\n", "sentinel outside HOME was deleted")
+    c.installed(s.version)
+
+
+@case("A08", "Committed v2 journal naming a foreign backup directory is refused and preserves content (F-01/A03)", ["artifacts", "security"])
+def _(s, c):
+    c.run(s.new / "install.sh", expect=0)
+    foreign = c.target.parent / f".{BASE}.previous.EEEEEEEE"
+    foreign.mkdir()
+    (foreign / "my-notes.txt").write_text("user content in backup-shaped folder\n")
+    txn = c.target.parent / f".{BASE}.txn"
+    txn.write_text(
+        f"version=2\ntarget={c.target}\n"
+        f"staging={c.target.parent}/.{BASE}.staging.FFFFFFFF\n"
+        f"backup={foreign}\n"
+        f"previous_kind=install\nnonce=abcdef01\nphase=committed\n"
+    )
+    c.run(s.new / "install.sh", expect=5)
+    c.run(c.target / "uninstall.sh", expect=5)
+    c.check((foreign / "my-notes.txt").read_text() == "user content in backup-shaped folder\n", "foreign backup-shaped folder was deleted")
+    c.installed(s.version)
+
+
+@case("A09", "v2 journal rejects empty staging without marker and staging with wrong nonce (F-01)", ["artifacts", "security"])
+def _(s, c):
+    c.run(s.new / "install.sh", expect=0)
+    stage = c.target.parent / f".{BASE}.staging.11223344"
+    stage.mkdir()
+    txn = c.target.parent / f".{BASE}.txn"
+    txn.write_text(
+        f"version=2\ntarget={c.target}\n"
+        f"staging={stage}\n"
+        f"backup={c.target.parent}/.{BASE}.previous.55667788\n"
+        f"previous_kind=install\nnonce=deadbeef\nphase=staging\n"
+    )
+    c.run(s.new / "install.sh", expect=5)
+    c.check(stage.is_dir(), "empty staging without marker was removed under v2 journal")
+    (stage / ".steeped-in-trouble-staging").write_text(f"nonce=00000000\ntarget={c.target}\n")
+    c.run(s.new / "install.sh", expect=5)
+    c.check(stage.is_dir(), "staging with mismatched nonce was removed")
+    c.installed(s.version)
+
+
+@case("A10", "World-writable non-sticky destination parent is refused (F-01)", ["destination", "permission", "security"])
+def _(s, c):
+    shared = c.dir / "shared-non-sticky"
+    shared.mkdir()
+    shared.chmod(0o777)
+    try:
+        c.run(s.new / "install.sh", "--dir", shared / BASE, expect=2)
+        c.check(not (shared / BASE).exists(), "installed into world-writable non-sticky parent")
+    finally:
+        shared.chmod(0o755)
+
+
+@case("A11", "Fresh pid-less lock returns busy; aged pid-less lock recovers cleanly (F-08)", ["busy", "lock"])
+def _(s, c):
+    c.run(s.new / "install.sh", expect=0)
+    lock = c.target.parent / f".{BASE}.lock"
+    lock.mkdir()
+    code, out = c.run(s.new / "install.sh", expect=3)
+    c.check("empty lock directory" in out or "currently in progress" in out, "missing lock guidance")
+    c.run(c.target / "uninstall.sh", expect=3)
+    old = time.time() - 120
+    os.utime(lock, (old, old))
+    c.run(s.new / "install.sh", expect=0)
+    c.installed(s.version)
+    c.no_leftovers()
+
+
+@case("A12", "Inline Python ignores planted modules in CWD, HOME, and PYTHONPATH (F-12)", ["security", "isolation"])
+def _(s, c):
+    marker = c.dir / "pwned.txt"
+    payload = f"from pathlib import Path\nPath({str(marker)!r}).write_text('imported')\n"
+    (c.dir / "json.py").write_text(payload)
+    (c.home / "hashlib.py").write_text(payload)
+    extra_py = c.dir / "py-inject"
+    extra_py.mkdir()
+    (extra_py / "re.py").write_text(payload)
+    (extra_py / "sitecustomize.py").write_text(payload)
+    c.run(s.new / "install.sh", extra={"PYTHONPATH": str(extra_py)}, expect=0)
+    c.run(c.target / "uninstall.sh", extra={"PYTHONPATH": str(extra_py)}, expect=0)
+    c.check(not marker.exists(), "inline Python imported caller-controlled module")
+    c.no_leftovers()
+
+
+@case("A13", "Interrupted recovery interrupted a second time still completes cleanly (F-01)", ["interruption", "recovery"])
+def _(s, c):
+    c.run(s.new / "install.sh", expect=0)
+    c.shim("mv", 'case "$#:$2" in 3:*/tree) fire; "$real" "$@"; die;; esac')
+    code1, _ = c.run(s.new / "install.sh", shims=True)
+    c.check(code1 == -9 and c.fired("mv"), "first kill did not fire")
+    c.clear_shims()
+    c.shim("mv", f'case "$#:$3" in 3:*/tree) fire; "$real" "$@"; die;; esac')
+    code2, _ = c.run(s.new / "install.sh", shims=True)
+    c.check(code2 == -9 and c.fired("mv"), "second kill during recovery did not fire")
+    c.clear_shims()
+    c.run(s.new / "install.sh", expect=0)
+    c.installed(s.version)
+    c.no_leftovers()
+
+
+@case("A14", "Partial uninstall or retained modified files provide Steam-shortcut-preserving recovery guidance (F-07)", ["uninstall", "recovery"])
+def _(s, c):
+    c.run(s.new / "install.sh", expect=0)
+    (c.target / "my-mod.txt").write_text("keep me\n")
+    code, out = c.run(c.target / "uninstall.sh", expect=0)
+    c.check("aside" in out, "uninstall did not mention moving folder aside")
+    code2, out2 = c.run(s.new / "install.sh", expect=2)
+    c.check("aside" in out2 and "Steam shortcut" in out2, "install refusal missing Steam-shortcut-preserving recovery advice")
+    aside = c.target.parent / f"{BASE}.aside"
+    c.target.rename(aside)
+    c.run(s.new / "install.sh", expect=0)
+    c.installed(s.version)
+    c.check((aside / "my-mod.txt").read_text() == "keep me\n", "user file in moved-aside folder lost")
+    c.no_leftovers()
+
+
 # ---------------------------------------------------------------- uninstall
 
 @case("U01", "Default uninstall removes the application and keeps saves", ["uninstall"])

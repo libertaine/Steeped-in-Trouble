@@ -31,6 +31,8 @@ EXIT_REFUSED=2
 EXIT_BUSY=3
 EXIT_RECOVERY=5
 MARKER_NAME=".steeped-in-trouble-staging"
+INVOKING_UID="$(id -u)"
+STALE_LOCK_SECONDS=60
 
 usage() {
   cat <<EOF
@@ -189,6 +191,54 @@ is_empty_dir() {
   [ -d "$_d" ] && [ ! -L "$_d" ] && [ -z "$(ls -A "$_d" 2>/dev/null)" ]
 }
 
+is_owned_by_me() {
+  _owner_uid="$(stat -c %u -- "$1" 2>/dev/null)" || return 1
+  [ "$_owner_uid" = "$INVOKING_UID" ]
+}
+
+check_safe_parent_dir() {
+  _pdir="$1"
+  [ -d "$_pdir" ] && [ ! -L "$_pdir" ] || return 1
+  _pinfo="$(stat -c '%u %a' -- "$_pdir" 2>/dev/null)" || return 1
+  _puid="${_pinfo%% *}"
+  _pmode="${_pinfo#* }"
+  _pstatus="$(awk -v uid="$_puid" -v me="$INVOKING_UID" -v mode="$_pmode" 'BEGIN {
+    n = length(mode);
+    o = (n >= 1) ? substr(mode, n, 1) + 0 : 0;
+    g = (n >= 2) ? substr(mode, n - 1, 1) + 0 : 0;
+    s = (n >= 4) ? substr(mode, n - 3, 1) + 0 : 0;
+    sticky = (s == 1 || s == 3 || s == 5 || s == 7);
+    world_w = (o == 2 || o == 3 || o == 6 || o == 7);
+    group_w = (g == 2 || g == 3 || g == 6 || g == 7);
+    if (world_w && !sticky) { print "world"; exit 0; }
+    if (group_w && uid != me && !sticky) { print "group"; exit 0; }
+    print "ok";
+  }')"
+  case "$_pstatus" in
+    ok) return 0 ;;
+    world)
+      printf 'Error: refusing world-writable non-sticky destination parent directory: %s\n' "$_pdir" >&2
+      return 1 ;;
+    *)
+      printf 'Error: refusing shared group-writable destination parent directory not owned by you: %s\n' "$_pdir" >&2
+      return 1 ;;
+  esac
+}
+
+is_valid_existing_install() {
+  _dir="$1"
+  [ -d "$_dir" ] && [ ! -L "$_dir" ] || return 1
+  for _f in "steeped-in-trouble" "steeped-in-trouble-bin" "resources/app/manifest.json" "resources/app/package.json"; do
+    [ -f "$_dir/$_f" ] && [ ! -L "$_dir/$_f" ] || return 1
+  done
+  [ ! -L "$_dir/resources" ] && [ -d "$_dir/resources" ] || return 1
+  [ ! -L "$_dir/resources/app" ] && [ -d "$_dir/resources/app" ] || return 1
+  grep -q '"name"[[:space:]]*:[[:space:]]*"steeped-in-trouble"' "$_dir/resources/app/package.json" 2>/dev/null || return 1
+  grep -q '"main"[[:space:]]*:[[:space:]]*"main.cjs"' "$_dir/resources/app/package.json" 2>/dev/null || return 1
+  grep -q '"edition"[[:space:]]*:[[:space:]]*"standalone-linux-x64"' "$_dir/resources/app/manifest.json" 2>/dev/null || return 1
+  return 0
+}
+
 read_txn_field() {
   _file="$1"
   _key="$2"
@@ -247,6 +297,7 @@ validate_install_dir() {
   for _req in "steeped-in-trouble" "steeped-in-trouble-bin" "resources/app/manifest.json" "resources/app/package.json" "resources/app/install-inventory.sha256"; do
     if [ ! -f "$_vdir/$_req" ] || [ -L "$_vdir/$_req" ]; then
       printf 'Error: refusing to remove %s — it does not contain a valid Steeped in Trouble installation ownership inventory (missing %s).\n' "$_vdir" "$_req" >&2
+      printf 'Nothing was changed. If an earlier uninstall was interrupted or kept custom files, inspect %s, move it aside (for example: mv -- "%s" "%s.aside"), and then run ./install.sh to reinstall at the same Steam shortcut path.\n' "$_vdir" "$_vdir" "$_vdir" >&2
       return 1
     fi
   done
@@ -288,7 +339,7 @@ validate_install_dir() {
   fi
   # Pre-verify no existing inventory-owned file or managed parent directory was replaced by a symlink.
   if command -v python3 >/dev/null 2>&1; then
-    if ! python3 - "$_vdir" <<'PY'
+    if ! python3 -I - "$_vdir" <<'PY'
 import errno, os, stat, sys
 
 target = sys.argv[1]
@@ -382,7 +433,7 @@ remove_verified_install_dir() {
   _rdir="$1"
   _rinv="$_rdir/resources/app/install-inventory.sha256"
   if command -v python3 >/dev/null 2>&1; then
-    python3 - "$_rdir" <<'PY'
+    python3 -I - "$_rdir" <<'PY'
 import errno, hashlib, os, stat, sys
 
 target = sys.argv[1]
@@ -433,15 +484,27 @@ try:
         os.close(inv_parent_fd)
 
     owned_files = []
+    deferred_identity = []
+    identity_set = {
+        'resources/app/manifest.json',
+        'resources/app/package.json',
+        'steeped-in-trouble-bin',
+        'steeped-in-trouble',
+    }
     managed_dirs = set()
     for line in inv_lines:
         digest, rel = line[:64], line[66:]
         parts = rel.split('/')
         if not parts or any(p in ('', '.', '..') or '\\' in p for p in parts):
             raise RuntimeError(f'unsafe inventory path: {rel}')
-        owned_files.append((parts, digest))
+        if rel in identity_set:
+            deferred_identity.append((parts, digest))
+        else:
+            owned_files.append((parts, digest))
         for depth in range(1, len(parts)):
             managed_dirs.add(tuple(parts[:depth]))
+    # Unlink identity files and the inventory last so an interrupted uninstall stays re-runnable.
+    owned_files.extend(deferred_identity)
     owned_files.append((['resources', 'app', 'install-inventory.sha256'], None))
     managed_dirs.add(('resources',))
     managed_dirs.add(('resources', 'app'))
@@ -512,6 +575,7 @@ try:
         if exc.errno in (errno.ENOTEMPTY, errno.EEXIST):
             leftovers = sorted(os.listdir(target))
             print(f'Removed Steeped in Trouble application files from {target}, but preserved unowned user file(s): {", ".join(leftovers[:8])}')
+            print(f'To reinstall at this same Steam shortcut path later, move "{target}" aside first so your kept files stay safe.')
         else:
             raise
 finally:
@@ -520,7 +584,17 @@ PY
   else
     _inv_list="$(mktemp)"
     _hash_list="$(mktemp)"
-    cp "$_rinv" "$_hash_list"
+    awk '
+      {
+        rel = substr($0, 67);
+        if (rel == "resources/app/manifest.json" || rel == "resources/app/package.json" || rel == "steeped-in-trouble-bin" || rel == "steeped-in-trouble") {
+          tail[++n] = $0;
+        } else {
+          print $0;
+        }
+      }
+      END { for (i = 1; i <= n; i++) print tail[i]; }
+    ' "$_rinv" > "$_hash_list"
     {
       sed 's/^[0-9a-f]\{64\}  //' "$_rinv"
       printf '%s\n' "resources/app/install-inventory.sha256"
@@ -558,17 +632,74 @@ PY
       printf 'Removed application directory: %s\n' "$_rdir"
     else
       printf 'Removed Steeped in Trouble application files from %s, but preserved unowned user files inside it.\n' "$_rdir"
+      printf 'To reinstall at this same Steam shortcut path later, move "%s" aside first so your kept files stay safe.\n' "$_rdir"
     fi
   fi
 }
 
+is_direct_managed_sibling() {
+  _sib_path="$1"
+  _sib_kind="$2"
+  [ -n "$_sib_path" ] || return 1
+  case "$_sib_path" in
+    *"
+"*) return 1 ;;
+  esac
+  _sib_dir="$(dirname -- "$_sib_path")"
+  _sib_base="$(basename -- "$_sib_path")"
+  [ "$_sib_dir" = "$TARGET_PARENT" ] || return 1
+  if [ "$TARGET_PARENT" = "/" ]; then
+    _sib_expect="/$_sib_base"
+  else
+    _sib_expect="$TARGET_PARENT/$_sib_base"
+  fi
+  [ "$_sib_path" = "$_sib_expect" ] || return 1
+  _sib_tok=""
+  if [ "$_sib_kind" = "staging-legacy" ]; then
+    _sib_prefix=".${TARGET_BASE}.staging."
+    _sib_rprefix=".${TARGET_BASE}.staging.rollback."
+    case "$_sib_base" in
+      "${_sib_rprefix}"????????) _sib_tok="${_sib_base#"$_sib_rprefix"}" ;;
+      "${_sib_prefix}"????????) _sib_tok="${_sib_base#"$_sib_prefix"}" ;;
+      *) return 1 ;;
+    esac
+  else
+    _sib_prefix=".${TARGET_BASE}.${_sib_kind}."
+    case "$_sib_base" in
+      "${_sib_prefix}"????????) _sib_tok="${_sib_base#"$_sib_prefix"}" ;;
+      *) return 1 ;;
+    esac
+  fi
+  case "$_sib_tok" in
+    ''|*[!A-Za-z0-9]*) return 1 ;;
+  esac
+  return 0
+}
+
+is_enumerated_sibling() {
+  _want_sib="$1"
+  _want_kind="$2"
+  _glob_kind="$_want_kind"
+  [ "$_glob_kind" = "staging-legacy" ] && _glob_kind="staging"
+  for _enum in "$TARGET_PARENT/.${TARGET_BASE}.${_glob_kind}."*; do
+    [ -e "$_enum" ] || [ -L "$_enum" ] || continue
+    if [ "$_enum" = "$_want_sib" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 remove_verified_staging_dir() {
   _sdir="$1"
+  is_direct_managed_sibling "$_sdir" staging-legacy || return 1
   [ -d "$_sdir" ] && [ ! -L "$_sdir" ] || return 1
-  case "$_sdir" in
-    "$TARGET_PARENT/.${TARGET_BASE}.staging."*) ;;
-    *) return 1 ;;
-  esac
+  is_owned_by_me "$_sdir" || return 1
+  is_enumerated_sibling "$_sdir" staging-legacy || return 1
+  _sdir_phys="$(resolve_physical_for_overlap "$_sdir")"
+  if paths_overlap "$_sdir" "$SAVE_DIR" || paths_overlap "$_sdir_phys" "$PHYS_SAVE"; then
+    return 1
+  fi
   if is_empty_dir "$_sdir"; then
     rmdir -- "$_sdir"
   else
@@ -579,12 +710,21 @@ remove_verified_staging_dir() {
 
 remove_committed_backup() {
   _bdir="$1"
+  is_direct_managed_sibling "$_bdir" previous || return 1
   [ -d "$_bdir" ] && [ ! -L "$_bdir" ] || return 1
-  case "$_bdir" in
-    "$TARGET_PARENT/.${TARGET_BASE}.previous."*) ;;
-    *) return 1 ;;
-  esac
-  rm -rf --one-file-system -- "$_bdir"
+  is_owned_by_me "$_bdir" || return 1
+  is_enumerated_sibling "$_bdir" previous || return 1
+  _bdir_phys="$(resolve_physical_for_overlap "$_bdir")"
+  if paths_overlap "$_bdir" "$SAVE_DIR" || paths_overlap "$_bdir_phys" "$PHYS_SAVE"; then
+    return 1
+  fi
+  if is_empty_dir "$_bdir"; then
+    rmdir -- "$_bdir"
+  elif is_valid_existing_install "$_bdir"; then
+    rm -rf --one-file-system -- "$_bdir"
+  else
+    return 1
+  fi
 }
 
 SCRIPT_PATH="$0"
@@ -682,11 +822,15 @@ HAS_STAGING=0
 TXN_NONCE=""
 TXN_PHASE=""
 TXN_BACKUP=""
+TXN_STAGING=""
+TXN_PREV_KIND=""
 
 is_recoverable_empty_backup() {
   _dir="$1"
+  is_direct_managed_sibling "$_dir" previous || return 1
   is_empty_dir "$_dir" || return 1
-  [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ] || return 1
+  is_owned_by_me "$_dir" || return 1
+  [ -f "$TXN_FILE" ] && [ ! -L "$TXN_FILE" ] && is_owned_by_me "$TXN_FILE" || return 1
   _txn_target="$(read_txn_field "$TXN_FILE" "target" 2>/dev/null || true)"
   _txn_backup="$(read_txn_field "$TXN_FILE" "backup" 2>/dev/null || true)"
   _txn_prev_kind="$(read_txn_field "$TXN_FILE" "previous_kind" 2>/dev/null || true)"
@@ -696,19 +840,24 @@ is_recoverable_empty_backup() {
   return 0
 }
 
-# Staging left by install.sh: empty, or holding only its ownership marker and the
-# staged tree, with a marker naming this installation and the journal's nonce.
+# Staging left by install.sh: owned by invoking user, holding only its ownership marker
+# and the staged tree, with a marker naming this installation and the journal's nonce.
+# Without a v2 journal nonce, an empty direct staging sibling or a marker-only sibling is accepted.
 is_safe_managed_staging() {
   _dir="$1"
+  is_direct_managed_sibling "$_dir" staging || return 1
   [ -d "$_dir" ] && [ ! -L "$_dir" ] || return 1
-  is_empty_dir "$_dir" && return 0
+  is_owned_by_me "$_dir" || return 1
+  if [ -z "$TXN_NONCE" ] && is_empty_dir "$_dir"; then
+    return 0
+  fi
   _marker="$_dir/$MARKER_NAME"
-  [ -f "$_marker" ] && [ ! -L "$_marker" ] || return 1
+  [ -f "$_marker" ] && [ ! -L "$_marker" ] && is_owned_by_me "$_marker" || return 1
   for _entry in "$_dir"/* "$_dir"/.[!.]* "$_dir"/..?*; do
     [ -e "$_entry" ] || [ -L "$_entry" ] || continue
     case "$_entry" in
       "$_marker") ;;
-      "$_dir/tree") [ -d "$_entry" ] && [ ! -L "$_entry" ] || return 1 ;;
+      "$_dir/tree") [ -d "$_entry" ] && [ ! -L "$_entry" ] && is_owned_by_me "$_entry" || return 1 ;;
       *) return 1 ;;
     esac
   done
@@ -716,16 +865,47 @@ is_safe_managed_staging() {
   if [ -n "$TXN_NONCE" ]; then
     [ "$(read_txn_field "$_marker" nonce 2>/dev/null || true)" = "$TXN_NONCE" ]
   else
-    [ ! -e "$_dir/tree" ]
+    [ ! -e "$_dir/tree" ] && [ ! -L "$_dir/tree" ]
   fi
 }
 
 cleanup_lock() {
   if [ "$LOCK_HELD" -eq 1 ]; then
-    rm -f "$LOCK_DIR/pid" 2>/dev/null || true
-    rmdir "$LOCK_DIR" 2>/dev/null || true
+    rm -f -- "$LOCK_DIR/pid" "$LOCK_DIR"/pid.* 2>/dev/null || true
+    rmdir -- "$LOCK_DIR" 2>/dev/null || true
     LOCK_HELD=0
   fi
+}
+
+write_lock_pid() {
+  _pid_tmp="$LOCK_DIR/pid.$$"
+  printf '%s\n' "$$" > "$_pid_tmp" && mv -f -- "$_pid_tmp" "$LOCK_DIR/pid"
+}
+
+is_stale_pidless_lock() {
+  _ldir="$1"
+  [ -d "$_ldir" ] && [ ! -L "$_ldir" ] || return 1
+  is_owned_by_me "$_ldir" || return 1
+  [ ! -e "$_ldir/pid" ] && [ ! -L "$_ldir/pid" ] || return 1
+  for _lentry in "$_ldir"/* "$_ldir"/.[!.]* "$_ldir"/..?*; do
+    [ -e "$_lentry" ] || [ -L "$_lentry" ] || continue
+    case "$(basename -- "$_lentry")" in
+      pid.[0-9]*)
+        [ -f "$_lentry" ] && [ ! -L "$_lentry" ] && is_owned_by_me "$_lentry" || return 1
+        _tmp_pid="${_lentry##*.}"
+        if [ -d "/proc/$_tmp_pid" ] || kill -0 "$_tmp_pid" 2>/dev/null; then
+          return 1
+        fi
+        ;;
+      *) return 1 ;;
+    esac
+  done
+  _lmtime="$(stat -c %Y -- "$_ldir" 2>/dev/null)" || return 1
+  _now="$(date +%s 2>/dev/null)" || return 1
+  case "$_lmtime:$_now" in
+    ''|*[!0-9:]*|:*|*:) return 1 ;;
+  esac
+  [ $((_now - _lmtime)) -ge "$STALE_LOCK_SECONDS" ]
 }
 
 acquire_lock() {
@@ -737,28 +917,44 @@ acquire_lock() {
     printf 'Error: refusing non-directory lock path: %s\n' "$LOCK_DIR" >&2
     exit "$EXIT_RECOVERY"
   fi
-  if mkdir "$LOCK_DIR" 2>/dev/null; then
+  if [ -e "$LOCK_DIR" ] && ! is_owned_by_me "$LOCK_DIR"; then
+    printf 'Error: refusing lock directory not owned by invoking user: %s\n' "$LOCK_DIR" >&2
+    exit "$EXIT_RECOVERY"
+  fi
+  if mkdir -m 0700 "$LOCK_DIR" 2>/dev/null; then
     LOCK_HELD=1
-    printf '%s\n' "$$" > "$LOCK_DIR/pid"
+    write_lock_pid || exit "$EXIT_FAILED"
     return 0
   fi
-  # Recover stale lock only when recorded PID is confirmed dead.
-  if [ -d "$LOCK_DIR" ] && [ ! -L "$LOCK_DIR" ] && [ -f "$LOCK_DIR/pid" ] && [ ! -L "$LOCK_DIR/pid" ]; then
+  if [ -e "$LOCK_DIR" ] && ! is_owned_by_me "$LOCK_DIR"; then
+    printf 'Error: refusing lock directory not owned by invoking user: %s\n' "$LOCK_DIR" >&2
+    exit "$EXIT_RECOVERY"
+  fi
+  # Recover stale lock only when recorded PID is confirmed dead, or pid-less lock aged out.
+  if [ -d "$LOCK_DIR" ] && [ ! -L "$LOCK_DIR" ] && [ -f "$LOCK_DIR/pid" ] && [ ! -L "$LOCK_DIR/pid" ] && is_owned_by_me "$LOCK_DIR/pid"; then
     _lock_pid="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
     case "$_lock_pid" in
       ''|0|*[!0-9]*) _lock_pid="" ;;
     esac
     if [ -n "$_lock_pid" ] && [ ! -d "/proc/$_lock_pid" ] && ! kill -0 "$_lock_pid" 2>/dev/null; then
-      rm -f "$LOCK_DIR/pid" 2>/dev/null || true
-      rmdir "$LOCK_DIR" 2>/dev/null || true
-      if mkdir "$LOCK_DIR" 2>/dev/null; then
+      rm -f -- "$LOCK_DIR/pid" "$LOCK_DIR"/pid.* 2>/dev/null || true
+      rmdir -- "$LOCK_DIR" 2>/dev/null || true
+      if mkdir -m 0700 "$LOCK_DIR" 2>/dev/null; then
         LOCK_HELD=1
-        printf '%s\n' "$$" > "$LOCK_DIR/pid"
+        write_lock_pid || exit "$EXIT_FAILED"
         return 0
       fi
     fi
+  elif is_stale_pidless_lock "$LOCK_DIR"; then
+    rm -f -- "$LOCK_DIR"/pid.* 2>/dev/null || true
+    rmdir -- "$LOCK_DIR" 2>/dev/null || true
+    if mkdir -m 0700 "$LOCK_DIR" 2>/dev/null; then
+      LOCK_HELD=1
+      write_lock_pid || exit "$EXIT_FAILED"
+      return 0
+    fi
   fi
-  printf 'Error: another Steeped in Trouble installation or removal is currently in progress (%s).\n' "$LOCK_DIR" >&2
+  printf 'Error: another Steeped in Trouble installation or removal is currently in progress (%s). If no installer or uninstaller is running, wait one minute or inspect and remove that empty lock directory before retrying.\n' "$LOCK_DIR" >&2
   exit "$EXIT_BUSY"
 }
 
@@ -808,12 +1004,14 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
         exit "$EXIT_REFUSED"
       fi
     else
+      check_safe_parent_dir "$TARGET_PARENT" || exit "$EXIT_REFUSED"
       acquire_lock
     fi
   fi
 else
   # On --desktop-only, still serialize against an active installer lock when parent is writable.
   if [ -d "$TARGET_PARENT" ] && [ ! -L "$TARGET_PARENT" ] && [ -w "$TARGET_PARENT" ]; then
+    check_safe_parent_dir "$TARGET_PARENT" || exit "$EXIT_REFUSED"
     acquire_lock
   fi
 fi
@@ -826,6 +1024,10 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
       printf 'Error: refusing unsafe or symlinked transaction file: %s\n' "$TXN_FILE" >&2
       exit "$EXIT_RECOVERY"
     fi
+    if [ -f "$TXN_FILE" ] && ! is_owned_by_me "$TXN_FILE"; then
+      printf 'Error: refusing transaction file not owned by invoking user: %s\n' "$TXN_FILE" >&2
+      exit "$EXIT_RECOVERY"
+    fi
     if [ -f "$TXN_FILE" ]; then
       _txn_target_check="$(read_txn_field "$TXN_FILE" "target" 2>/dev/null || true)"
       if [ "$_txn_target_check" != "$LEX_TARGET" ]; then
@@ -836,26 +1038,34 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
         TXN_NONCE="$(read_txn_field "$TXN_FILE" nonce 2>/dev/null || true)"
         TXN_PHASE="$(read_txn_field "$TXN_FILE" phase 2>/dev/null || true)"
         TXN_BACKUP="$(read_txn_field "$TXN_FILE" backup 2>/dev/null || true)"
+        TXN_STAGING="$(read_txn_field "$TXN_FILE" staging 2>/dev/null || true)"
+        TXN_PREV_KIND="$(read_txn_field "$TXN_FILE" previous_kind 2>/dev/null || true)"
         case "$TXN_NONCE" in
           ''|*[!0-9a-f]*) TXN_NONCE="" ;;
         esac
-        case "$TXN_PHASE" in
-          staging|swapping|committed) ;;
+        case "$TXN_PREV_KIND:$TXN_PHASE" in
+          none:staging|none:swapping|none:committed|empty:staging|empty:swapping|empty:committed|install:staging|install:swapping|install:committed) ;;
           *)
             printf 'Error: installation journal %s is malformed; refusing automatic cleanup.\n' "$TXN_FILE" >&2
             exit "$EXIT_RECOVERY"
             ;;
         esac
-        if [ -z "$TXN_NONCE" ]; then
-          printf 'Error: installation journal %s is malformed; refusing automatic cleanup.\n' "$TXN_FILE" >&2
+        if [ -z "$TXN_NONCE" ] || ! is_direct_managed_sibling "$TXN_STAGING" staging || ! is_direct_managed_sibling "$TXN_BACKUP" previous; then
+          printf 'Error: installation journal %s is malformed or names an unsafe path; refusing automatic cleanup.\n' "$TXN_FILE" >&2
           exit "$EXIT_RECOVERY"
+        fi
+        if [ -e "$TXN_STAGING" ] || [ -L "$TXN_STAGING" ]; then
+          if ! is_safe_managed_staging "$TXN_STAGING"; then
+            printf 'Error: staging directory %s does not match the installation journal; refusing automatic cleanup.\n' "$TXN_STAGING" >&2
+            exit "$EXIT_RECOVERY"
+          fi
         fi
       fi
     fi
     for _tmp in "$TXN_FILE".tmp.*; do
       [ -e "$_tmp" ] || [ -L "$_tmp" ] || continue
-      if [ -L "$_tmp" ] || [ ! -f "$_tmp" ]; then
-        printf 'Error: unexpected entry at %s; refusing automatic cleanup.\n' "$_tmp" >&2
+      if [ -L "$_tmp" ] || [ ! -f "$_tmp" ] || ! is_owned_by_me "$_tmp"; then
+        printf 'Error: unexpected or foreign entry at %s; refusing automatic cleanup.\n' "$_tmp" >&2
         exit "$EXIT_RECOVERY"
       fi
     done
@@ -863,8 +1073,8 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
     _backup_count=0
     for _cand in "$TARGET_PARENT/.${TARGET_BASE}.previous."*; do
       [ -e "$_cand" ] || [ -L "$_cand" ] || continue
-      if [ -L "$_cand" ] || [ ! -d "$_cand" ]; then
-        printf 'Error: unexpected symlink or non-directory backup artifact found: %s\n' "$_cand" >&2
+      if [ -L "$_cand" ] || [ ! -d "$_cand" ] || ! is_owned_by_me "$_cand" || ! is_direct_managed_sibling "$_cand" previous; then
+        printf 'Error: unexpected symlink, foreign or non-directory backup artifact found: %s\n' "$_cand" >&2
         exit "$EXIT_RECOVERY"
       fi
       _backup_count=$((_backup_count + 1))
@@ -880,8 +1090,10 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
       elif is_recoverable_empty_backup "$FOUND_BACKUP"; then
         BACKUP_KIND="empty"
       elif [ "$TXN_PHASE" = "committed" ] && [ "$FOUND_BACKUP" = "$TXN_BACKUP" ] \
-        && [ -d "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ] && validate_install_dir "$LEX_TARGET" >/dev/null 2>&1; then
-        # The upgrade committed and was removing this backup when it was interrupted.
+        && [ -d "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ] && validate_install_dir "$LEX_TARGET" >/dev/null 2>&1 \
+        && { { [ "$TXN_PREV_KIND" = "install" ] && is_valid_existing_install "$FOUND_BACKUP"; } \
+          || { [ "$TXN_PREV_KIND" = "empty" ] && is_empty_dir "$FOUND_BACKUP"; }; }; then
+        # The upgrade committed and was removing this verified backup when it was interrupted.
         BACKUP_KIND="committed"
       else
         printf 'Error: interrupted installation backup at %s is neither a valid Steeped in Trouble installation nor a verified empty-directory backup; refusing automatic cleanup.\n' "$FOUND_BACKUP" >&2
@@ -892,8 +1104,8 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
 
     for _st in "$TARGET_PARENT/.${TARGET_BASE}.staging."*; do
       [ -e "$_st" ] || [ -L "$_st" ] || continue
-      if [ -L "$_st" ] || [ ! -d "$_st" ]; then
-        printf 'Error: unexpected symlink or non-directory staging artifact found: %s\n' "$_st" >&2
+      if [ -L "$_st" ] || [ ! -d "$_st" ] || ! is_owned_by_me "$_st"; then
+        printf 'Error: unexpected symlink, foreign or non-directory staging artifact found: %s\n' "$_st" >&2
         exit "$EXIT_RECOVERY"
       fi
       if ! is_safe_managed_staging "$_st"; then
@@ -907,6 +1119,10 @@ if [ "$DESKTOP_ONLY" -eq 0 ]; then
   if [ ! -e "$LEX_TARGET" ] && [ ! -L "$LEX_TARGET" ]; then
     TARGET_ABSENT=1
   else
+    if ! is_owned_by_me "$LEX_TARGET"; then
+      printf 'Error: refusing to remove %s — directory is not owned by the invoking user.\n' "$LEX_TARGET" >&2
+      exit "$EXIT_REFUSED"
+    fi
     validate_install_dir "$LEX_TARGET" || exit "$EXIT_REFUSED"
   fi
 

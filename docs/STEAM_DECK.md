@@ -141,4 +141,14 @@ Remove the Steam shortcut from inside Steam: right-click the game, choose **Mana
 - **"Steeped in Trouble appears to be running"**: quit the game from its title screen (**Exit Game**) or from Steam, then try again.
 - **"The extracted package is incomplete or damaged"**: delete the extracted folder and extract the verified archive again into your home folder.
 - **"not enough free space"**: the new version is copied in full before the old one is removed, so about 300 MB must be free.
+- **Reinstalling after an interrupted uninstall or kept custom files (exit 2)**: if an uninstall was interrupted or preserved files you added or edited inside `~/Applications/SteepedInTrouble`, both `install.sh` and `uninstall.sh` refuse to overwrite or delete the remaining folder automatically. To keep your existing Steam shortcut path without losing any files you want to keep, move the folder aside and reinstall:
+
+  ```sh
+  mv -- "$HOME/Applications/SteepedInTrouble" "$HOME/Applications/SteepedInTrouble.aside"
+  ./install.sh
+  ```
+
+  Inspect `~/Applications/SteepedInTrouble.aside` afterward and delete it only once you no longer need anything inside it.
+- **If `install.sh` returns exit 5**: exit 5 means an earlier interrupted installation or unexpected sibling artifact needs attention and **nothing was deleted**. Your saves in `~/.config/steeped-in-trouble` were not touched. Do not delete your saves or run `rm -rf` blindly. Inspect the installation folder and hidden siblings with `ls -la ~/Applications` (look for `.SteepedInTrouble.txn`, `.SteepedInTrouble.previous.*`, or `.SteepedInTrouble.staging.*`), keep a copy of the exact error message, and resolve or move aside any unrecognized files before re-running `install.sh`.
+- **Stale lock directory (exit 3)**: if `install.sh` or `uninstall.sh` reports another operation is in progress after an abrupt crash and no installer or game process is running (`pgrep -af SteepedInTrouble`), wait one minute for an empty lock directory to age out automatically, or inspect and remove the empty `~/.Applications/.SteepedInTrouble.lock` (default: `~/Applications/.SteepedInTrouble.lock`) directory before retrying.
 - **On other Linux distributions**: some distributions restrict unprivileged user namespaces, which Chromium's sandbox needs, and the game then refuses to start. Do not turn the sandbox off. These systems are not supported; SteamOS is.
